@@ -73,7 +73,7 @@
         .legend-item { display: inline-flex; align-items: center; gap: 4px; color: #718093; font-size: 8px; }
         .legend-dot { width: 6px; height: 6px; border-radius: 50%; background: #21a778; }
         .legend-dot.nap { background: #3978f6; }
-        .legend-dot.subscriber { background: #e8a93a; }
+        .legend-dot.olt { background: #7556c8; }
         .map-tools { position: relative; z-index: 600; display: flex; min-height: 52px; align-items: center; justify-content: flex-end; gap: 11px; padding: 8px 12px; border-bottom: 1px solid #edf0f4; background: #fff; }
         .basemaps { display: flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid #e7ebf0; border-radius: 8px; background: #f6f8fb; }
         .basemap { min-height: 26px; padding: 0 9px; border: 0; border-radius: 5px; background: transparent; color: #78879a; font-size: 9px; font-weight: 620; }
@@ -81,6 +81,11 @@
         .basemap.active { background: #fff; color: #356ed5; box-shadow: 0 1px 4px #17253616; }
         .map-option { display: inline-flex; align-items: center; gap: 7px; color: #67778a; font-size: 9px; }
         .map-option select { height: 29px; padding: 0 23px 0 8px; border: 1px solid #e1e7ee; border-radius: 7px; background: #fff; color: #52647a; font-size: 9px; }
+        .location-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 13px; border-bottom: 1px solid #edf0f4; background: #fbfcfe; }
+        .location-picker label { color: #51647b; font-size: 10px; font-weight: 700; }
+        .location-picker input { width: min(430px,100%); height: 34px; padding: 0 10px; border: 1px solid #dce4ed; border-radius: 7px; background: #fff; color: #34465b; font-size: 10px; }
+        .location-picker button { min-height: 34px; padding: 0 12px; border: 1px solid #3978f6; border-radius: 7px; background: #3978f6; color: #fff; font-size: 10px; font-weight: 650; }
+        .location-picker small { flex-basis: 100%; color: #8290a1; font-size: 9px; }
         .map-canvas { position: relative; height: min(66vh, 690px); min-height: 460px; background: #d8e4e6; }
         #network-map { width: 100%; height: 100%; background: #d8e4e6; }
         .map-search-wrap { position: absolute; right: 13px; bottom: 14px; left: 13px; z-index: 500; display: flex; pointer-events: none; }
@@ -100,10 +105,36 @@
         .marker { position: relative; display: grid; width: 27px; height: 27px; place-items: center; border: 2px solid white; border-radius: 50% 50% 50% 4px; background: #3978f6; box-shadow: 0 2px 7px #183c7955; color: white; transform: rotate(-45deg); }
         .marker svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(45deg); }
         .marker.lcp { background: #1ca980; }
-        .marker.subscriber { width: 18px; height: 18px; border-width: 2px; background: #e7a63b; }
-        .marker.subscriber svg { width: 9px; height: 9px; }
+        .marker.olt { background: #7556c8; }
         .popup-title { margin-bottom: 5px; color: #24364b; font-size: 12px; font-weight: 700; }
-        .popup-detail { color: #738296; font-size: 10px; line-height: 1.6; }
+        .popup-detail { color: #738296; font-size: 10px; line-height: 1.6; white-space: pre-line; }
+        .location-results { padding: 15px; border-bottom: 1px solid #e7ebf0; background: #f8fafc; }
+        .location-results[hidden] { display: none; }
+        .location-results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .location-results-head h2 { margin: 0; font-size: 12px; }
+        .location-results-head span { color: #6f8094; font-size: 10px; }
+        .location-summary { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+        .location-summary span { padding: 5px 8px; border: 1px solid #dce5f0; border-radius: 20px; background: #fff; color: #415873; font-size: 9px; font-weight: 650; }
+        .location-columns { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+        .location-group { min-width: 0; overflow: hidden; border: 1px solid #e1e7ef; border-radius: 9px; background: #fff; }
+        .location-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 11px; border-bottom: 1px solid #e9edf3; }
+        .location-group-head h3 { margin: 0; font-size: 10px; }
+        .location-group-head span { color: #718198; font-size: 9px; }
+        .location-list { display: grid; max-height: 350px; gap: 8px; overflow: auto; padding: 9px; }
+        .location-record { padding: 9px; border: 1px solid #edf0f4; border-radius: 7px; background: #fbfcfe; }
+        .location-record h4 { margin: 0 0 6px; color: #24384f; font-size: 10px; }
+        .location-record p { margin: 3px 0; color: #65758b; font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+        .location-record .record-status { color: #11835f; font-weight: 700; text-transform: capitalize; }
+        .location-record .record-status.inactive { color: #be5964; }
+        .location-empty { padding: 16px 8px; color: #8794a3; font-size: 9px; text-align: center; }
+        body.dark-mode .location-picker,body.dark-mode .location-results { border-color:#334154; background:#131d2a; }
+        body.dark-mode .location-picker label,body.dark-mode .location-results-head h2 { color:#e7edf6; }
+        body.dark-mode .location-picker input { border-color:#334154; background:#182332; color:#e7edf6; }
+        body.dark-mode .location-results-head span,body.dark-mode .location-record p,body.dark-mode .location-empty { color:#a8b5c5; }
+        body.dark-mode .location-summary span { border-color:#405671; background:#26384f; color:#f1f6fd; }
+        body.dark-mode .location-group,body.dark-mode .location-record { border-color:#334154; background:#182332; }
+        body.dark-mode .location-group-head { border-color:#334154; }
+        body.dark-mode .location-group-head h3,body.dark-mode .location-record h4 { color:#e7edf6; }
         .leaflet-popup-content-wrapper { border-radius: 9px !important; }
         .leaflet-popup-content { margin: 11px 13px !important; }
         @media (max-width: 1020px) {
@@ -118,6 +149,7 @@
             .topbar { padding: 0 17px; }
             .page { padding: 17px; }
             .toolbar { align-items: flex-start; flex-direction: column; }
+            .location-picker input { flex: 1 1 220px; }
             .filterbar { align-items: flex-start; flex-direction: column; }
             .map-canvas { height: 62vh; }
         }
@@ -140,6 +172,9 @@
             .filterbar { gap: 8px; padding: 8px; }
             .filters, .legend { gap: 9px; }
             .map-tools { align-items: flex-start; flex-direction: column; gap: 8px; padding: 9px; }
+            .location-picker { align-items: stretch; }
+            .location-picker label,.location-picker input,.location-picker button { width: 100%; }
+            .location-columns { grid-template-columns: 1fr; }
             .basemaps { width: 100%; }
             .basemap { flex: 1; padding: 0 5px; }
             .map-canvas { height: 65vh; min-height: 410px; }
@@ -245,7 +280,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 
     <div class="page">
         <section class="map-card" aria-labelledby="map-title">
-            <div class="map-heading"><h1 id="map-title">Network Map</h1><span class="demo-tag"><i></i>Sample locations</span></div>
+            <div class="map-heading"><h1 id="map-title">Network Map</h1><span class="demo-tag"><i></i>Database locations</span></div>
             <div class="toolbar">
                 <div class="toolgroup">
                     <button class="tool-button selected" id="place-marker" type="button" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M10 18s6-5 6-10a6 6 0 1 0-12 0c0 5 6 10 6 10Z"/><circle cx="10" cy="8" r="2"/></svg>Click on map</button>
@@ -255,14 +290,20 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 </div>
                 <div class="toolgroup"><span class="map-option">Nearby radius <select id="radius-select" aria-label="Nearby radius"><option value="200">200 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></span></div>
             </div>
+            <form class="location-picker" id="location-form">
+                <label for="location-query">Pinpoint a location or coordinates</label>
+                <input id="location-query" type="search" placeholder="6.904565, 122.076419 or City Hall, Zamboanga City" autocomplete="off" required>
+                <button type="submit">Locate and inspect</button>
+                <small>Enter latitude, longitude; search a place; or enable “Click on map” and choose a point. Nearby OLT, LCP, and NAP records use the selected radius.</small>
+            </form>
             <div class="filterbar">
                 <div class="filters" aria-label="Map layers">
-                    <label class="filter"><input type="checkbox" data-layer="lcp" checked><span>LCPs</span><b>59</b></label>
-                    <label class="filter"><input type="checkbox" data-layer="nap" checked><span>NAPs</span><b>224</b></label>
-                    <label class="filter"><input type="checkbox" data-layer="subscriber"><span>Subscribers</span><b>1,158</b></label>
+                    <label class="filter"><input type="checkbox" data-layer="olt" checked><span>OLTs</span><b>{{ number_format($mapCounts['olts']) }}</b></label>
+                    <label class="filter"><input type="checkbox" data-layer="lcp" checked><span>LCPs</span><b>{{ number_format($mapCounts['lcps']) }}</b></label>
+                    <label class="filter"><input type="checkbox" data-layer="nap" checked><span>NAPs</span><b>{{ number_format($mapCounts['naps']) }}</b></label>
                     <label class="filter"><input type="checkbox" id="nearby-toggle" checked><span>Nearby coverage</span></label>
                 </div>
-                <div class="legend"><span class="legend-label">Status</span><span class="legend-item"><i class="legend-dot"></i>Active</span><span class="legend-item"><i class="legend-dot nap"></i>NAP</span><span class="legend-item"><i class="legend-dot subscriber"></i>Subscriber</span></div>
+                <div class="legend"><span class="legend-label">Layers</span><span class="legend-item"><i class="legend-dot olt"></i>OLT</span><span class="legend-item"><i class="legend-dot"></i>LCP</span><span class="legend-item"><i class="legend-dot nap"></i>NAP</span></div>
             </div>
             <div class="map-tools">
                 <div class="basemaps" role="group" aria-label="Map style">
@@ -274,11 +315,20 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 <label class="map-option"><input type="checkbox" id="nearby-naps" checked> NAPs</label>
             </div>
             <div class="map-canvas">
-                <div id="network-map" role="region" aria-label="Interactive network map of the demo fiber network"></div>
+                <div id="network-map" role="region" aria-label="Interactive network map of database OLT, LCP, and NAP locations"></div>
                 <div class="map-message" id="map-message" role="status" aria-live="polite"></div>
-                <div class="map-search-wrap"><label class="map-search"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="map-search" type="search" placeholder="Search for LCPs, NAPs, or subscribers..." autocomplete="off" aria-label="Search map locations"></label></div>
+                <div class="map-search-wrap"><label class="map-search"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="map-search" type="search" placeholder="Find an OLT, LCP, or NAP..." autocomplete="off" aria-label="Search network equipment"></label></div>
             </div>
-            <div class="map-footer"><span>Illustrative map data (not live equipment)</span><span>Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"><strong>OpenStreetMap contributors</strong></a></span></div>
+            <section class="location-results" id="location-results" aria-live="polite" hidden>
+                <div class="location-results-head"><h2>Network within selected location</h2><span id="selected-location-text"></span></div>
+                <div class="location-summary" id="location-summary"></div>
+                <div class="location-columns">
+                    <section class="location-group"><div class="location-group-head"><h3>OLTs</h3><span id="olt-result-count">0</span></div><div class="location-list" id="olt-results"></div></section>
+                    <section class="location-group"><div class="location-group-head"><h3>LCPs</h3><span id="lcp-result-count">0</span></div><div class="location-list" id="lcp-results"></div></section>
+                    <section class="location-group"><div class="location-group-head"><h3>NAPs</h3><span id="nap-result-count">0</span></div><div class="location-list" id="nap-results"></div></section>
+                </div>
+            </section>
+            <div class="map-footer"><span>Markers use saved coordinates. OLT map positions are estimated from their geolocated LCPs.</span><span>Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"><strong>OpenStreetMap contributors</strong></a></span></div>
         </section>
     </div>
 </main>
@@ -295,7 +345,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             return;
         }
 
-        const defaultCenter = [6.9214, 122.0790];
+        const defaultCenter = [6.9045647, 122.0764194];
         const defaultZoom = 12;
         const map = L.map(mapElement, { zoomControl: false, preferCanvas: true }).setView(defaultCenter, defaultZoom);
         L.control.zoom({ position: 'topleft' }).addTo(map);
@@ -323,53 +373,82 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 
         let activeBaseMap = baseMaps.street.addTo(map);
         const layerGroups = {
+            olt: L.layerGroup().addTo(map),
             lcp: L.layerGroup().addTo(map),
             nap: L.layerGroup().addTo(map),
-            subscriber: L.layerGroup(),
         };
-        const networkPoints = [
-            { name: 'Zamboanga Central LCP', type: 'lcp', coords: [6.9214, 122.0790], detail: 'LCP - Zamboanga City, Philippines' },
-            { name: 'Tetuan LCP', type: 'lcp', coords: [6.9077, 122.0753], detail: 'LCP - Tetuan, Zamboanga City' },
-            { name: 'Putik LCP', type: 'lcp', coords: [6.9388, 122.1012], detail: 'LCP - Putik, Zamboanga City' },
-            { name: 'Guiwan LCP', type: 'lcp', coords: [6.9131, 122.0862], detail: 'LCP - Guiwan, Zamboanga City' },
-            { name: 'ZAM-NAP-014', type: 'nap', coords: [6.9250, 122.0710], detail: 'NAP - Capacity 16 - Active' },
-            { name: 'ZAM-NAP-028', type: 'nap', coords: [6.9142, 122.0877], detail: 'NAP - Capacity 16 - Active' },
-            { name: 'ZAM-NAP-006', type: 'nap', coords: [6.9410, 122.0924], detail: 'NAP - Capacity 8 - Active' },
-            { name: 'ZAM-NAP-019', type: 'nap', coords: [6.8998, 122.0781], detail: 'NAP - Capacity 16 - Active' },
-            { name: 'ZAM-NAP-011', type: 'nap', coords: [6.9306, 122.1064], detail: 'NAP - Capacity 8 - Active' },
-            { name: 'SUB-1001', type: 'subscriber', coords: [6.9198, 122.0834], detail: 'Subscriber - Active - 150 Mbps' },
-            { name: 'SUB-1032', type: 'subscriber', coords: [6.9089, 122.0682], detail: 'Subscriber - Active - 70 Mbps' },
-            { name: 'SUB-1088', type: 'subscriber', coords: [6.9364, 122.0771], detail: 'Subscriber - Active - 250 Mbps' },
-        ];
+        const mapOlts = @js($mapOlts);
+        const mapLcps = @js($mapLcps);
+        const mapNaps = @js($mapNaps);
+        const lcpsById = new Map(mapLcps.map((lcp) => [lcp.id, lcp]));
         const markers = [];
 
-        function makeMarker(point) {
-            const iconMarkup = point.type === 'subscriber'
-                ? '<span class="marker subscriber"><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3"/><path d="M4 17v-1a6 6 0 0 1 12 0v1"/></svg></span>'
-                : '<span class="marker ' + point.type + '"><svg viewBox="0 0 20 20"><path d="M10 18s6-5 6-10a6 6 0 1 0-12 0c0 5 6 10 6 10Z"/><circle cx="10" cy="8" r="2"/></svg></span>';
-            const marker = L.marker(point.coords, {
-                icon: L.divIcon({ className: '', html: iconMarkup, iconSize: point.type === 'subscriber' ? [18, 18] : [27, 27], iconAnchor: point.type === 'subscriber' ? [9, 9] : [13, 25] }),
-                title: point.name,
+        function recordCoordinates(record) {
+            return Number.isFinite(record.lat) && Number.isFinite(record.lng) ? [record.lat, record.lng] : null;
+        }
+
+        function displayStatus(status) {
+            return status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown';
+        }
+
+        function makeMarker(record, type, coordinates, details) {
+            if (!coordinates) return null;
+            const iconMarkup = '<span class="marker ' + type + '"><svg viewBox="0 0 20 20"><path d="M10 18s6-5 6-10a6 6 0 1 0-12 0c0 5 6 10 6 10Z"/><circle cx="10" cy="8" r="2"/></svg></span>';
+            const marker = L.marker(coordinates, {
+                icon: L.divIcon({ className: '', html: iconMarkup, iconSize: [27, 27], iconAnchor: [13, 25] }),
+                title: record.name,
             });
             const popup = document.createElement('div');
             const title = document.createElement('div');
             title.className = 'popup-title';
-            title.textContent = point.name;
+            title.textContent = record.name;
             const detail = document.createElement('div');
             detail.className = 'popup-detail';
-            detail.textContent = point.detail;
+            detail.textContent = details;
             popup.append(title, detail);
-            marker.bindPopup(popup).addTo(layerGroups[point.type]);
-            markers.push({ ...point, marker });
+            marker.bindPopup(popup).addTo(layerGroups[type]);
+            const point = { record, type, coords: coordinates, detail: details, name: record.name, marker };
+            marker.on('click', () => selectLocation(coordinates, record.name));
+            markers.push(point);
+            return point;
         }
 
-        networkPoints.forEach(makeMarker);
+        mapLcps.forEach((lcp) => makeMarker(lcp, 'lcp', recordCoordinates(lcp), [
+            'OLT: ' + (lcp.oltName || 'Unassigned'),
+            'Frame / slot / port: ' + [lcp.frame, lcp.slot, lcp.port].join(' / '),
+            'NAPs: ' + lcp.napCount + ' / ' + lcp.maxNaps,
+            'Status: ' + displayStatus(lcp.status),
+            lcp.address || '',
+        ].filter(Boolean).join('\n')));
+        mapNaps.forEach((nap) => makeMarker(nap, 'nap', recordCoordinates(nap), [
+            'LCP: ' + (nap.lcpName || 'Unassigned'),
+            'OLT: ' + (nap.oltName || 'Unassigned'),
+            'LCP port: ' + nap.lcpPort,
+            'Subscribers: ' + nap.subscriberCount + ' / ' + nap.capacity,
+            'Status: ' + displayStatus(nap.status),
+            nap.address || '',
+        ].filter(Boolean).join('\n')));
+        mapOlts.forEach((olt) => {
+            if (olt.lcpCoordinates.length === 0) return;
+            const derivedCoordinates = [
+                olt.lcpCoordinates.reduce((total, coordinates) => total + coordinates[0], 0) / olt.lcpCoordinates.length,
+                olt.lcpCoordinates.reduce((total, coordinates) => total + coordinates[1], 0) / olt.lcpCoordinates.length,
+            ];
+            makeMarker(olt, 'olt', derivedCoordinates, [
+                'Approximate position from ' + olt.lcpCoordinates.length + ' mapped LCP(s)',
+                'IP: ' + (olt.ip || 'Not set'),
+                'Location: ' + (olt.location || 'Not set'),
+                'Status: ' + displayStatus(olt.status),
+            ].join('\n'));
+        });
+        let selectedCoordinates = defaultCenter;
+        let selectedLocationLabel = 'Zamboanga City';
+        let selectedLocationMarker = null;
         const nearbyCircle = L.circle(defaultCenter, { radius: 200, color: '#d59b31', weight: 1.5, dashArray: '5 5', fillColor: '#efc86d', fillOpacity: 0.12 }).addTo(map);
         let clickMode = false;
         let measureMode = false;
         let measurePoints = [];
         let measurement = null;
-        let placedMarker = null;
         let messageTimer;
 
         function showMessage(message) {
@@ -377,6 +456,169 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             messageElement.classList.add('visible');
             window.clearTimeout(messageTimer);
             messageTimer = window.setTimeout(() => messageElement.classList.remove('visible'), 3200);
+        }
+
+        function distanceMeters(from, to) {
+            const radians = (degrees) => degrees * Math.PI / 180;
+            const earthRadius = 6371000;
+            const latitudeDelta = radians(to[0] - from[0]);
+            const longitudeDelta = radians(to[1] - from[1]);
+            const a = Math.sin(latitudeDelta / 2) ** 2
+                + Math.cos(radians(from[0])) * Math.cos(radians(to[0])) * Math.sin(longitudeDelta / 2) ** 2;
+
+            return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function addLocationRecord(container, name, rows) {
+            const article = document.createElement('article');
+            article.className = 'location-record';
+            const title = document.createElement('h4');
+            title.textContent = name;
+            article.append(title);
+
+            rows.forEach(([label, value, status = false]) => {
+                if (value === null || value === undefined || value === '') return;
+                const row = document.createElement('p');
+                if (status) row.className = 'record-status' + (value.toLowerCase() === 'inactive' ? ' inactive' : '');
+                row.textContent = label + ': ' + value;
+                article.append(row);
+            });
+
+            container.append(article);
+        }
+
+        function renderLocationGroup(containerId, countId, records, renderRecord, emptyMessage) {
+            const container = document.getElementById(containerId);
+            container.replaceChildren();
+            document.getElementById(countId).textContent = String(records.length);
+
+            if (records.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'location-empty';
+                empty.textContent = emptyMessage;
+                container.append(empty);
+                return;
+            }
+
+            records.forEach((record) => renderRecord(container, record));
+        }
+
+        function renderLocationResults(coordinates, locationLabel) {
+            const radius = Number(radiusSelect.value);
+            const nearbyLcps = mapLcps
+                .map((lcp) => ({ record: lcp, coords: recordCoordinates(lcp) }))
+                .filter((item) => item.coords && distanceMeters(coordinates, item.coords) <= radius)
+                .map((item) => ({ ...item, distance: Math.round(distanceMeters(coordinates, item.coords)), relation: 'Within radius' }));
+            const nearbyNaps = mapNaps
+                .map((nap) => ({ record: nap, coords: recordCoordinates(nap) }))
+                .filter((item) => item.coords && distanceMeters(coordinates, item.coords) <= radius)
+                .map((item) => ({ ...item, distance: Math.round(distanceMeters(coordinates, item.coords)) }));
+
+            const lcpResults = new Map(nearbyLcps.map((item) => [item.record.id, item]));
+            nearbyNaps.forEach((item) => {
+                const parentLcp = lcpsById.get(item.record.lcpId);
+                if (!parentLcp || lcpResults.has(parentLcp.id)) return;
+                const parentCoordinates = recordCoordinates(parentLcp);
+                lcpResults.set(parentLcp.id, {
+                    record: parentLcp,
+                    coords: parentCoordinates,
+                    distance: parentCoordinates ? Math.round(distanceMeters(coordinates, parentCoordinates)) : null,
+                    relation: 'Parent of a nearby NAP',
+                });
+            });
+
+            const oltReasons = new Map();
+            nearbyLcps.forEach((item) => oltReasons.set(item.record.oltId, 'Connected to a nearby LCP'));
+            nearbyNaps.forEach((item) => oltReasons.set(item.record.oltId, 'Connected to a nearby NAP'));
+            const nearbyOltIds = new Set(oltReasons.keys());
+            mapOlts.forEach((olt) => {
+                if (olt.lcpCoordinates.length === 0) return;
+                const averageCoordinates = [
+                    olt.lcpCoordinates.reduce((total, point) => total + point[0], 0) / olt.lcpCoordinates.length,
+                    olt.lcpCoordinates.reduce((total, point) => total + point[1], 0) / olt.lcpCoordinates.length,
+                ];
+                if (distanceMeters(coordinates, averageCoordinates) <= radius) {
+                    nearbyOltIds.add(olt.id);
+                    oltReasons.set(olt.id, 'Estimated position within radius');
+                }
+            });
+            const oltResults = mapOlts.filter((olt) => nearbyOltIds.has(olt.id));
+            const lcpResultItems = Array.from(lcpResults.values());
+            const summary = document.getElementById('location-summary');
+            summary.replaceChildren();
+            [
+                `${nearbyLcps.length} LCP${nearbyLcps.length === 1 ? '' : 's'} within ${radius} m`,
+                `${nearbyNaps.length} NAP${nearbyNaps.length === 1 ? '' : 's'} within ${radius} m`,
+                `${oltResults.length} connected OLT${oltResults.length === 1 ? '' : 's'}`,
+            ].forEach((text) => {
+                const badge = document.createElement('span');
+                badge.textContent = text;
+                summary.append(badge);
+            });
+
+            document.getElementById('selected-location-text').textContent = `${locationLabel} · ${coordinates[0].toFixed(6)}, ${coordinates[1].toFixed(6)} · ${radius} m radius`;
+            renderLocationGroup('olt-results', 'olt-result-count', oltResults, (container, olt) => {
+                const derivedCoordinates = olt.lcpCoordinates.length > 0
+                    ? [olt.lcpCoordinates.reduce((total, point) => total + point[0], 0) / olt.lcpCoordinates.length, olt.lcpCoordinates.reduce((total, point) => total + point[1], 0) / olt.lcpCoordinates.length]
+                    : null;
+                const distance = derivedCoordinates ? Math.round(distanceMeters(coordinates, derivedCoordinates)) + ' m from estimated position' : oltReasons.get(olt.id);
+                addLocationRecord(container, olt.name, [
+                    ['Relationship', oltReasons.get(olt.id)],
+                    ['Distance', distance],
+                    ['IP address', olt.ip || 'Not set'],
+                    ['Location', olt.location || 'Not set'],
+                    ['Device', [olt.manufacturer, olt.deviceModel].filter(Boolean).join(' ') || 'Custom configuration'],
+                    ['Hardware', `${olt.frames} frame(s) · ${olt.slotsPerFrame} slot(s)/frame · ${olt.portsPerSlot} port(s)/slot`],
+                    ['Total ports', olt.totalPorts],
+                    ['Connected LCPs / NAPs', `${olt.lcpCount} / ${olt.napCount}`],
+                    ['Status', displayStatus(olt.status), true],
+                ]);
+            }, 'No OLT is associated with network points in this radius.');
+            renderLocationGroup('lcp-results', 'lcp-result-count', lcpResultItems, (container, item) => {
+                const lcp = item.record;
+                addLocationRecord(container, lcp.name, [
+                    ['Relationship', item.relation],
+                    ['Distance', item.distance === null ? 'Coordinates not recorded' : `${item.distance} m`],
+                    ['Parent OLT', lcp.oltName || 'Unassigned'],
+                    ['OLT IP / location', [lcp.oltIp, lcp.oltLocation].filter(Boolean).join(' · ') || 'Not recorded'],
+                    ['Frame / slot / port', `${lcp.frame} / ${lcp.slot} / ${lcp.port}`],
+                    ['Address', lcp.address || 'Not recorded'],
+                    ['Coordinates', item.coords ? `${item.coords[0].toFixed(6)}, ${item.coords[1].toFixed(6)}` : 'Not recorded'],
+                    ['NAPs / maximum', `${lcp.napCount} / ${lcp.maxNaps}`],
+                    ['Status', displayStatus(lcp.status), true],
+                ]);
+            }, 'No geolocated LCPs are in this radius.');
+            renderLocationGroup('nap-results', 'nap-result-count', nearbyNaps, (container, item) => {
+                const nap = item.record;
+                addLocationRecord(container, nap.name, [
+                    ['Distance', `${item.distance} m`],
+                    ['NAP number / LCP port', `${nap.number} / ${nap.lcpPort}`],
+                    ['Parent LCP', nap.lcpName || 'Unassigned'],
+                    ['Parent OLT', nap.oltName || 'Unassigned'],
+                    ['OLT IP / location', [nap.oltIp, nap.oltLocation].filter(Boolean).join(' · ') || 'Not recorded'],
+                    ['Address', nap.address || 'Not recorded'],
+                    ['Coordinates', `${item.coords[0].toFixed(6)}, ${item.coords[1].toFixed(6)}`],
+                    ['Subscribers / capacity', `${nap.subscriberCount} / ${nap.capacity}`],
+                    ['Status', displayStatus(nap.status), true],
+                ]);
+            }, 'No geolocated NAPs are in this radius.');
+
+            const results = document.getElementById('location-results');
+            results.hidden = false;
+            selectedCoordinates = coordinates;
+            nearbyCircle.setLatLng(coordinates);
+            nearbyCircle.setRadius(radius);
+            if (nearbyToggle.checked && nearbyNaps.checked) nearbyCircle.addTo(map);
+            else map.removeLayer(nearbyCircle);
+        }
+
+        function selectLocation(coordinates, locationLabel = 'Selected map point') {
+            selectedCoordinates = coordinates;
+            selectedLocationLabel = locationLabel;
+            if (selectedLocationMarker) map.removeLayer(selectedLocationMarker);
+            selectedLocationMarker = L.marker(coordinates, { zIndexOffset: 1000 }).addTo(map).bindPopup('Selected location').openPopup();
+            document.getElementById('location-query').value = `${coordinates[0].toFixed(6)}, ${coordinates[1].toFixed(6)}`;
+            renderLocationResults(coordinates, locationLabel);
         }
 
         document.querySelectorAll('[data-basemap]').forEach((button) => {
@@ -408,7 +650,9 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             const showNearby = nearbyToggle.checked && nearbyNaps.checked;
             if (showNearby) nearbyCircle.addTo(map);
             else map.removeLayer(nearbyCircle);
+            nearbyCircle.setLatLng(selectedCoordinates);
             nearbyCircle.setRadius(Number(radiusSelect.value));
+            if (!document.getElementById('location-results').hidden) renderLocationResults(selectedCoordinates, selectedLocationLabel);
         };
         nearbyToggle.addEventListener('change', updateNearby);
         nearbyNaps.addEventListener('change', updateNearby);
@@ -422,7 +666,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             event.currentTarget.classList.toggle('selected', clickMode);
             event.currentTarget.setAttribute('aria-pressed', String(clickMode));
             map.getContainer().style.cursor = clickMode ? 'crosshair' : '';
-            showMessage(clickMode ? 'Click the map to place a temporary marker.' : 'Map click mode turned off.');
+            showMessage(clickMode ? 'Click the map to inspect OLT, LCP, and NAP records around that point.' : 'Map click mode turned off.');
         });
 
         document.getElementById('measure-distance').addEventListener('click', (event) => {
@@ -441,9 +685,9 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 
         map.on('click', (event) => {
             if (clickMode) {
-                if (placedMarker) map.removeLayer(placedMarker);
-                placedMarker = L.marker(event.latlng).addTo(map).bindPopup('Temporary map marker').openPopup();
-                showMessage('Temporary marker added. It will not be saved.');
+                const coordinates = [event.latlng.lat, event.latlng.lng];
+                selectLocation(coordinates);
+                showMessage('Nearby network records updated for the selected point.');
             }
             if (measureMode) {
                 measurePoints.push(event.latlng);
@@ -468,10 +712,70 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             );
         });
 
-        document.getElementById('reset-map').addEventListener('click', () => map.setView(defaultCenter, defaultZoom));
+        document.getElementById('reset-map').addEventListener('click', () => {
+            clickMode = false;
+            document.getElementById('place-marker').classList.remove('selected');
+            document.getElementById('place-marker').setAttribute('aria-pressed', 'false');
+            map.getContainer().style.cursor = '';
+            map.setView(defaultCenter, defaultZoom);
+            selectedCoordinates = defaultCenter;
+            selectedLocationLabel = 'Zamboanga City';
+            nearbyCircle.setLatLng(defaultCenter);
+            nearbyCircle.setRadius(Number(radiusSelect.value));
+            if (selectedLocationMarker) map.removeLayer(selectedLocationMarker);
+            selectedLocationMarker = null;
+            document.getElementById('location-results').hidden = true;
+            document.getElementById('location-query').value = '';
+        });
         document.getElementById('reload-map').addEventListener('click', () => {
             map.invalidateSize();
             showMessage('Map view refreshed.');
+        });
+
+        document.getElementById('location-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const input = document.getElementById('location-query');
+            const query = input.value.trim();
+            const coordinatesMatch = query.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*$/);
+
+            if (coordinatesMatch) {
+                const coordinates = [Number(coordinatesMatch[1]), Number(coordinatesMatch[2])];
+                if (coordinates[0] < -90 || coordinates[0] > 90 || coordinates[1] < -180 || coordinates[1] > 180) {
+                    showMessage('Enter a latitude from -90 to 90 and longitude from -180 to 180.');
+                    return;
+                }
+                map.setView(coordinates, 15);
+                selectLocation(coordinates, 'Coordinates');
+                return;
+            }
+
+            const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            showMessage('Searching for that place…');
+
+            try {
+                const searchUrl = new URL('https://photon.komoot.io/api/');
+                searchUrl.searchParams.set('q', query);
+                searchUrl.searchParams.set('limit', '1');
+                searchUrl.searchParams.set('lat', String(map.getCenter().lat));
+                searchUrl.searchParams.set('lon', String(map.getCenter().lng));
+                const response = await fetch(searchUrl, { headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error('Place search is unavailable.');
+                const result = (await response.json()).features?.[0];
+                if (!result) {
+                    showMessage('No matching place was found. Try coordinates or click directly on the map.');
+                    return;
+                }
+                const [longitude, latitude] = result.geometry.coordinates;
+                const coordinates = [latitude, longitude];
+                const placeName = [result.properties.name, result.properties.city, result.properties.state, result.properties.country].filter(Boolean).join(', ');
+                map.setView(coordinates, 15);
+                selectLocation(coordinates, placeName || 'Searched place');
+            } catch (error) {
+                showMessage(error.message || 'Place search failed. Use coordinates or click directly on the map.');
+            } finally {
+                submitButton.disabled = false;
+            }
         });
 
         document.getElementById('map-search').addEventListener('keydown', (event) => {
@@ -480,10 +784,11 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             if (!query) return;
             const result = markers.find((point) => point.name.toLowerCase().includes(query) || point.detail.toLowerCase().includes(query));
             if (!result) {
-                showMessage('No matching demo network locations.');
+                showMessage('No geolocated OLT, LCP, or NAP matches that search.');
                 return;
             }
-            map.setView(result.coords, 13);
+            map.setView(result.coords, 15);
+            selectLocation(result.coords, result.record.name);
             result.marker.openPopup();
         });
 

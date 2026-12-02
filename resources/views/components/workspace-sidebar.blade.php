@@ -67,7 +67,10 @@
         body.dark-mode:has(.app-sidebar) td{border-color:#334154!important;color:#dce5f1!important}
         body.dark-mode:has(.app-sidebar) :is(input:not([type=checkbox]),select,textarea,.member-select,.secondary,.row-action,.mini,.bulk-button,.button:not(.primary),.close,.profile-dialog-close){border-color:#334154!important;background:#131d2a!important;color:#dce5f1!important}
         body.dark-mode:has(.app-sidebar) :is(.row-action.delete,.danger,.delete){border-color:#70404a!important;background:#33232b!important;color:#ffadb6!important}
-        body.dark-mode:has(.app-sidebar) :is(.badge,.pill){color:#dce5f1}
+        body.dark-mode:has(.app-sidebar) :is(.badge,.pill){border:1px solid #405671!important;background:#26384f!important;color:#f1f6fd!important}
+        body.dark-mode:has(.app-sidebar) :is(.badge.system,.badge.active,.pill.active,.pill.success){border-color:#28634f!important;background:#173d34!important;color:#aaf0d3!important}
+        body.dark-mode:has(.app-sidebar) :is(.badge.inactive,.badge.danger,.pill.inactive,.pill.danger){border-color:#70404a!important;background:#3a2930!important;color:#ffc0c8!important}
+        body.dark-mode:has(.app-sidebar) :is(.badge.warning,.pill.warning){border-color:#705a32!important;background:#3b321f!important;color:#ffe09a!important}
         @media(max-width:680px){body:has(.app-sidebar) :is(.content,.page){padding:20px 12px 36px}}
     </style>
 @endif
