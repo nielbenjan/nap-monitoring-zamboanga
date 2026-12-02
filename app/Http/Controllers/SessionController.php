@@ -59,6 +59,11 @@ class SessionController extends Controller
         }
 
         $isAdministrator = $user->role === 'ADMIN';
+        if ($user->role === 'SUBSCRIBER') {
+            Auth::logout();
+
+            return back()->withErrors(['email' => 'Subscriber accounts must use the subscriber portal sign-in page.'])->onlyInput('email');
+        }
         if ($isAdministrator !== $administratorLogin || ! $user->roleDefinition?->is_active) {
             Auth::logout();
 
@@ -72,12 +77,16 @@ class SessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        $isAdministrator = $request->user()?->role === 'ADMIN';
+        $role = $request->user()?->role;
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route($isAdministrator ? 'admin.login' : 'login');
+        return redirect()->route(match ($role) {
+            'ADMIN' => 'admin.login',
+            'SUBSCRIBER' => 'subscriber.login',
+            default => 'login',
+        });
     }
 
     private function homeFor(?User $user): RedirectResponse
@@ -87,6 +96,9 @@ class SessionController extends Controller
         }
         if ($user->role === 'ADMIN') {
             return redirect()->route('dashboard');
+        }
+        if ($user->role === 'SUBSCRIBER' && $user->subscriber_id && $user->is_active) {
+            return redirect()->route('subscriber.dashboard');
         }
 
         foreach (['olts' => 'olts.index', 'lcps' => 'lcps.index', 'naps' => 'naps.index', 'subscribers' => 'subscribers.index'] as $permission => $route) {

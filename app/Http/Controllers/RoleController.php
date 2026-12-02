@@ -87,8 +87,12 @@ class RoleController extends Controller
 
     public function assign(Request $request, User $user): RedirectResponse
     {
+        if ($user->role === 'SUBSCRIBER') {
+            throw ValidationException::withMessages(['role_key' => 'Subscriber portal accounts cannot be assigned a staff role.']);
+        }
+
         $data = $request->validate([
-            'role_key' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)],
+            'role_key' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('role_key', '<>', 'SUBSCRIBER')],
         ]);
 
         if ($user->is($request->user()) && $data['role_key'] !== 'ADMIN') {

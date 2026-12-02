@@ -12,13 +12,19 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SubscriberController;
+use App\Http\Controllers\SubscriberPortalController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Middleware\EnsureAdministrator;
 use App\Http\Middleware\EnsureRolePermission;
+use App\Http\Middleware\EnsureSubscriber;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
+    Route::get('/subscriber/login', [SubscriberPortalController::class, 'login'])->name('subscriber.login');
+    Route::post('/subscriber/login', [SubscriberPortalController::class, 'authenticate'])->middleware('throttle:5,1')->name('subscriber.login.store');
+    Route::get('/subscriber/register', [SubscriberPortalController::class, 'register'])->name('subscriber.register');
+    Route::post('/subscriber/register', [SubscriberPortalController::class, 'store'])->middleware('throttle:3,1')->name('subscriber.register.store');
     Route::get('/login', [SessionController::class, 'create'])->name('login');
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
     Route::get('/admin/login', [SessionController::class, 'createAdmin'])->name('admin.login');
@@ -32,6 +38,14 @@ Route::view('/', 'landing')->name('landing');
 
 Route::middleware('auth')->group(function (): void {
     Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
+
+    Route::prefix('subscriber')->name('subscriber.')->middleware(EnsureSubscriber::class)->group(function (): void {
+        Route::get('/dashboard', [SubscriberPortalController::class, 'dashboard'])->name('dashboard');
+        Route::get('/packages', [SubscriberPortalController::class, 'packages'])->name('packages');
+        Route::patch('/package', [SubscriberPortalController::class, 'updatePackage'])->name('package.update');
+        Route::get('/profile', [SubscriberPortalController::class, 'profile'])->name('profile');
+        Route::patch('/profile', [SubscriberPortalController::class, 'updateProfile'])->name('profile.update');
+    });
 
     Route::middleware(EnsureAdministrator::class)->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

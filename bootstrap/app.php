@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($user?->role === 'ADMIN') {
                 return route('dashboard');
             }
+            if ($user?->role === 'SUBSCRIBER' && $user->subscriber_id && $user->is_active) {
+                return route('subscriber.dashboard');
+            }
 
             foreach (['olts' => 'olts.index', 'lcps' => 'lcps.index', 'naps' => 'naps.index', 'subscribers' => 'subscribers.index'] as $permission => $route) {
                 if ($user?->hasPermission($permission)) {

@@ -15,7 +15,7 @@ class UserManagementController extends Controller
 {
     public function index(Request $request): View
     {
-        $roles = Role::query()->orderBy('name')->get();
+        $roles = Role::query()->where('role_key', '<>', 'SUBSCRIBER')->orderBy('name')->get();
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'role' => ['nullable', Rule::in($roles->pluck('role_key')->push('all')->all())],
@@ -24,7 +24,7 @@ class UserManagementController extends Controller
         $search = trim($filters['search'] ?? '');
         $roleFilter = $filters['role'] ?? 'all';
         $statusFilter = $filters['status'] ?? 'all';
-        $users = User::query()->with(['roleDefinition', 'department']);
+        $users = User::query()->where('role', '<>', 'SUBSCRIBER')->with(['roleDefinition', 'department']);
 
         if ($search !== '') {
             $searchTerm = '%'.$search.'%';
@@ -63,7 +63,7 @@ class UserManagementController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNot('role_key', 'ADMIN')],
+            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNotIn('role_key', ['ADMIN', 'SUBSCRIBER'])],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
         abort_if($data['role'] === 'ADMIN', 403);
@@ -85,10 +85,14 @@ class UserManagementController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        if ($user->role === 'SUBSCRIBER') {
+            throw ValidationException::withMessages(['user' => 'Subscriber portal accounts are managed through their subscriber records.']);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
-            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNot('role_key', 'ADMIN')],
+            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNotIn('role_key', ['ADMIN', 'SUBSCRIBER'])],
             'password' => ['nullable', 'string', 'min:12', 'confirmed'],
         ]);
 
@@ -115,6 +119,10 @@ class UserManagementController extends Controller
 
     public function toggleActive(User $user): RedirectResponse
     {
+        if ($user->role === 'SUBSCRIBER') {
+            throw ValidationException::withMessages(['user' => 'Subscriber portal accounts are managed through their subscriber records.']);
+        }
+
         if ($user->role === 'ADMIN') {
             throw ValidationException::withMessages(['user' => 'Administrator accounts are managed separately.']);
         }
