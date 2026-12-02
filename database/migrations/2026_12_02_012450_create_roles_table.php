@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('roles', function (Blueprint $table): void {
-            $table->string('role_key', 50)->collation('utf8mb4_unicode_ci')->primary();
+            $table->string('role_key', 50)->primary();
             $table->string('name', 100)->unique();
             $table->string('description', 255)->nullable();
             $table->boolean('is_system')->default(false);
