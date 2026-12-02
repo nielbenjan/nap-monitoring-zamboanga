@@ -7,7 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101d2b">
-    <title>{{ config('app.name', 'NAP Monitoring') }} — Archived records</title>
+    <title>{{ config('app.name', 'NAP Monitoring') }} - Archived records</title>
     <style>
         :root { --ink:#172536; --muted:#8290a1; --line:#e5eaf0; --nav:#101d2b; --blue:#3978f6; }
         * { box-sizing:border-box; }
@@ -42,26 +42,26 @@
 </head>
 <body>
 <aside class="sidebar">
-    <a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark">NM</span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>
+    @if (auth()->user()->role === 'ADMIN')<a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark">NM</span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>@endif
     <div class="workspace"><span class="workspace-avatar">NM</span><span class="workspace-copy"><strong>Network workspace</strong><small>Demo environment</small></span></div>
     <div class="nav-label">Workspace</div>
     <nav class="nav" aria-label="Workspace navigation">
-        <a href="{{ route('dashboard') }}">◫ <span>Dashboard</span></a>
-        <a href="{{ route('network-map') }}">⌖ <span>Network map</span></a>
-        <a href="{{ route('olts.index') }}">▤ <span>OLT management</span></a>
-        <a href="{{ route('lcps.index') }}">⌘ <span>LCP management</span></a>
-        <a href="{{ route('naps.index') }}">⌖ <span>NAP management</span></a>
-        <a href="{{ route('subscribers.index') }}">♧ <span>Subscribers</span></a>
-        <a href="{{ route('packages.index') }}">▣ <span>Packages</span></a>
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">â—« <span>Dashboard</span></a>@endif
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('network-map') }}">– <span>Network map</span></a>@endif
+        @if (auth()->user()->hasPermission('olts'))<a href="{{ route('olts.index') }}">â–¤ <span>OLT management</span></a>@endif
+        @if (auth()->user()->hasPermission('lcps'))<a href="{{ route('lcps.index') }}">˜ <span>LCP management</span></a>@endif
+        @if (auth()->user()->hasPermission('naps'))<a href="{{ route('naps.index') }}">– <span>NAP management</span></a>@endif
+        @if (auth()->user()->hasPermission('subscribers'))<a href="{{ route('subscribers.index') }}">§ <span>Subscribers</span></a>@endif
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('packages.index') }}">â–£ <span>Packages</span></a>@endif
     </nav>
     <div class="nav-separator"></div><div class="nav-label">Management</div>
-    <nav class="nav"><a href="{{ route('reports.index') }}">⌁ <span>Reports &amp; activity</span></a><a class="active" href="{{ route('archive.index') }}">▱ <span>Archived</span></a></nav>
-    <div class="sidebar-spacer"></div><div class="sidebar-status">● All systems operational</div>
+    <nav class="nav">@if (auth()->user()->role === 'ADMIN')<a href="{{ route('reports.index') }}"> <span>Reports &amp; activity</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('roles.index') }}">™ <span>Roles</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a class="active" href="{{ route('archive.index') }}">â–± <span>Archived</span></a>@endif</nav>
+    @if (auth()->user()->role === 'ADMIN')<nav class="nav"><a href="{{ route('users.index') }}"><span>Users</span></a></nav>@endif<div class="sidebar-spacer"></div><div class="sidebar-status"><span class="online-dot"></span> All systems operational</div>
 </aside>
 <button class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
 <main class="main">
     <header class="topbar">
-        <div class="crumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><a href="{{ route('dashboard') }}">Workspace</a><span>/</span><strong>Archived</strong></div>
+        <div class="crumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>@if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Workspace</a>@endif<span>/</span><strong>Archived</strong></div>
         <div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">NO</span><strong>{{ auth()->user()->name }}</strong></span></div>
     </header>
     <div class="content">

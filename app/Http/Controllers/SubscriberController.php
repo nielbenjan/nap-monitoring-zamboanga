@@ -8,6 +8,8 @@ use App\Models\Package;
 use App\Models\Subscriber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SubscriberController extends Controller
@@ -43,9 +45,9 @@ class SubscriberController extends Controller
 
         return view('subscribers', [
             'subscribers' => $query->paginate(min(max($request->integer('per_page', 25), 10), 100))->withQueryString(),
-            'naps' => Nap::query()->orderBy('nap_name')->get(),
+            'naps' => Nap::query()->where('status', 'ACTIVE')->with(['lcp.olt', 'subscribers'])->orderBy('nap_name')->get(),
             'packages' => Package::query()->where('status', true)->orderBy('name')->get(),
-            'modems' => Modem::query()->where('status', 'Available')->orderBy('serial_number')->get(),
+            'modems' => Modem::query()->whereIn('status', ['Available', 'In Use'])->orderBy('serial_number')->get(),
             'subscriberTotals' => [
                 'total' => Subscriber::query()->count(),
                 'active' => Subscriber::query()->where('status', 'ACTIVE')->count(),
@@ -61,36 +63,105 @@ class SubscriberController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'account_no' => ['nullable', 'string', 'size:6'],
-            'subscriber_name' => ['required', 'string', 'max:100'],
-            'subscriber_phone' => ['nullable', 'string', 'max:20'],
-            'subscriber_email' => ['nullable', 'email', 'max:100'],
-            'subscriber_address' => ['nullable', 'string', 'max:255'],
-            'nap_id' => ['nullable', 'string', 'exists:naps,nap_id'],
-            'package_id' => ['nullable', 'string', 'exists:packages,package_id'],
-            'modem_id' => ['nullable', 'string', 'exists:modems,id'],
-            'billing_frequency' => ['required', 'in:monthly,quarterly,semi_annual,annual'],
-            'payment_terms' => ['required', 'in:prepaid,postpaid'],
-            'status' => ['required', 'in:ACTIVE,INACTIVE,SUSPENDED,DISCONNECTED'],
-            'activation_date' => ['nullable', 'date'],
-            'green_tag' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $this->validatedData($request);
         $data['user_id'] = $request->user()->getKey();
-        Subscriber::query()->create($data);
+
+        DB::transaction(function () use ($data): void {
+            $subscriber = new Subscriber;
+            $this->synchronizeAssignments($data, $subscriber);
+            $subscriber->fill($data)->save();
+        });
 
         return back()->with('success', 'Subscriber created.');
     }
 
     public function update(Request $request, Subscriber $subscriber): RedirectResponse
     {
-        $data = $request->validate([
+        $data = $this->validatedData($request);
+
+        DB::transaction(function () use ($data, $subscriber): void {
+            $lockedSubscriber = Subscriber::query()->lockForUpdate()->findOrFail($subscriber->getKey());
+            $this->synchronizeAssignments($data, $lockedSubscriber);
+            $lockedSubscriber->update($data);
+        });
+
+        return back()->with('success', 'Subscriber updated.');
+    }
+
+    public function destroy(Subscriber $subscriber): RedirectResponse
+    {
+        DB::transaction(function () use ($subscriber): void {
+            $lockedSubscriber = Subscriber::query()->lockForUpdate()->findOrFail($subscriber->getKey());
+
+            if ($lockedSubscriber->modem_id) {
+                Modem::query()->whereKey($lockedSubscriber->modem_id)->update(['status' => 'Available']);
+            }
+
+            $lockedSubscriber->original_port = $lockedSubscriber->nap_port;
+            $lockedSubscriber->port_freed_at = now();
+            $lockedSubscriber->nap_port = null;
+            $lockedSubscriber->delete();
+        });
+
+        return back()->with('success', 'Subscriber moved to archive.');
+    }
+
+    public function restore(string $subscriber): RedirectResponse
+    {
+        DB::transaction(function () use ($subscriber): void {
+            $record = Subscriber::onlyTrashed()->where('subscriber_id', $subscriber)->lockForUpdate()->firstOrFail();
+
+            if ($record->nap_id && $record->status !== 'DISCONNECTED') {
+                $nap = Nap::query()->lockForUpdate()->findOrFail($record->nap_id);
+                $occupiedPorts = Subscriber::query()->where('nap_id', $nap->getKey())
+                    ->whereNotNull('nap_port')->where('status', '!=', 'DISCONNECTED')->pluck('nap_port')->map(fn ($port): int => (int) $port)->all();
+                $port = (int) $record->original_port;
+
+                if ($port < 1 || $port > $nap->max_subscribers || in_array($port, $occupiedPorts, true)) {
+                    $port = 0;
+                    for ($candidate = 1; $candidate <= $nap->max_subscribers; $candidate++) {
+                        if (! in_array($candidate, $occupiedPorts, true)) {
+                            $port = $candidate;
+                            break;
+                        }
+                    }
+                }
+
+                if ($port === 0) {
+                    throw ValidationException::withMessages(['subscriber' => 'This subscriber cannot be restored because the NAP has no available port.']);
+                }
+
+                $record->nap_port = $port;
+            }
+
+            if ($record->modem_id) {
+                $modem = Modem::query()->lockForUpdate()->find($record->modem_id);
+                if (! $modem || $modem->status !== 'Available') {
+                    throw ValidationException::withMessages(['subscriber' => 'This subscriber cannot be restored because its modem is no longer available.']);
+                }
+                $modem->update(['status' => 'In Use']);
+            }
+
+            $record->port_freed_at = null;
+            $record->restore();
+            $record->save();
+        });
+
+        return back()->with('success', 'Subscriber restored.');
+    }
+
+    /** @return array<string, int|string|float|bool|null> */
+    private function validatedData(Request $request): array
+    {
+        return $request->validate([
             'account_no' => ['nullable', 'string', 'size:6'],
+            'serial_no' => ['nullable', 'string', 'max:50'],
             'subscriber_name' => ['required', 'string', 'max:100'],
             'subscriber_phone' => ['nullable', 'string', 'max:20'],
             'subscriber_email' => ['nullable', 'email', 'max:100'],
             'subscriber_address' => ['nullable', 'string', 'max:255'],
             'nap_id' => ['nullable', 'string', 'exists:naps,nap_id'],
+            'nap_port' => ['nullable', 'integer', 'min:1'],
             'package_id' => ['nullable', 'string', 'exists:packages,package_id'],
             'modem_id' => ['nullable', 'string', 'exists:modems,id'],
             'billing_frequency' => ['required', 'in:monthly,quarterly,semi_annual,annual'],
@@ -98,24 +169,76 @@ class SubscriberController extends Controller
             'status' => ['required', 'in:ACTIVE,INACTIVE,SUSPENDED,DISCONNECTED'],
             'activation_date' => ['nullable', 'date'],
             'green_tag' => ['nullable', 'integer', 'min:0'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
-        $data['updated_by'] = $request->user()->getKey();
-        $subscriber->update($data);
-
-        return back()->with('success', 'Subscriber updated.');
     }
 
-    public function destroy(Subscriber $subscriber): RedirectResponse
+    /** @param array<string, int|string|float|bool|null> $data */
+    private function synchronizeAssignments(array &$data, Subscriber $subscriber): void
     {
-        $subscriber->delete();
+        if (! empty($data['nap_id']) && $data['status'] !== 'DISCONNECTED') {
+            $nap = Nap::query()->where('status', 'ACTIVE')->lockForUpdate()->findOrFail($data['nap_id']);
+            $occupiedPorts = Subscriber::query()
+                ->where('nap_id', $nap->getKey())
+                ->whereNotNull('nap_port')
+                ->where('status', '!=', 'DISCONNECTED')
+                ->when($subscriber->exists, fn ($query) => $query->where('subscriber_id', '!=', $subscriber->getKey()))
+                ->pluck('nap_port')
+                ->map(fn ($port): int => (int) $port)
+                ->all();
+            $selectedPort = isset($data['nap_port']) ? (int) $data['nap_port'] : null;
 
-        return back()->with('success', 'Subscriber moved to trash.');
-    }
+            if ($selectedPort !== null && in_array($selectedPort, $occupiedPorts, true)) {
+                throw ValidationException::withMessages([
+                    'nap_port' => 'That NAP port is already assigned to another subscriber.',
+                ]);
+            }
 
-    public function restore(string $subscriber): RedirectResponse
-    {
-        Subscriber::onlyTrashed()->where('subscriber_id', $subscriber)->firstOrFail()->restore();
+            if ($selectedPort === null) {
+                for ($port = 1; $port <= $nap->max_subscribers; $port++) {
+                    if (! in_array($port, $occupiedPorts, true)) {
+                        $selectedPort = $port;
+                        break;
+                    }
+                }
+            }
 
-        return back()->with('success', 'Subscriber restored.');
+            if ($selectedPort === null || $selectedPort > $nap->max_subscribers) {
+                throw ValidationException::withMessages([
+                    'nap_id' => 'The selected NAP has no available subscriber ports.',
+                ]);
+            }
+
+            $data['nap_port'] = $selectedPort;
+            $data['original_port'] = $selectedPort;
+            $data['port_freed_at'] = null;
+        } else {
+            $data['nap_port'] = null;
+        }
+
+        $previousModemId = $subscriber->modem_id;
+        $selectedModemId = $data['modem_id'] ?? null;
+
+        if ($selectedModemId !== null) {
+            $modem = Modem::query()->lockForUpdate()->findOrFail($selectedModemId);
+
+            if ($modem->status !== 'Available' && $selectedModemId !== $previousModemId) {
+                throw ValidationException::withMessages([
+                    'modem_id' => 'The selected modem is no longer available.',
+                ]);
+            }
+
+            $modem->update(['status' => 'In Use']);
+            $data['serial_no'] = $modem->serial_number;
+        }
+
+        if ($previousModemId !== null && $previousModemId !== $selectedModemId) {
+            Modem::query()->whereKey($previousModemId)->update(['status' => 'Available']);
+        }
+
+        if (isset($data['latitude'], $data['longitude'])) {
+            $data['coordinates'] = $data['latitude'].', '.$data['longitude'];
+        }
     }
 }

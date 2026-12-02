@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101d2b">
-    <title>{{ config('app.name', 'NAP Monitoring') }} â€” Packages</title>
+    <title>{{ config('app.name', 'NAP Monitoring') }} - Packages</title>
     <style>
         :root { --ink:#172536; --muted:#8290a1; --line:#e5eaf0; --blue:#3978f6; --nav:#101d2b; }
         * { box-sizing:border-box; }
@@ -150,33 +150,33 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 </head>
 <body>
 <aside class="sidebar">
-    <a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V6l8 8V6m0 12V6l8 8V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>
+    @if (auth()->user()->role === 'ADMIN')<a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V6l8 8V6m0 12V6l8 8V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>@endif
     <div class="workspace"><span class="workspace-avatar">NM</span><span class="workspace-copy"><strong>Network workspace</strong><small>Demo environment</small></span></div><div class="nav-label">Workspace</div>
     <nav class="nav" aria-label="Workspace navigation">
-        <a href="{{ route('dashboard') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Dashboard</span></a>
-        <a href="{{ route('network-map') }}"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Network map</span></a>
-        <a href="{{ route('olts.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 17.5h.01m4-10h6m-6 10h6"/></svg><span>OLT management</span></a>
-        <a href="{{ route('lcps.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4a2 2 0 0 1 2 2v7m-6 3H8a2 2 0 0 1-2-2V9"/></svg><span>LCP management</span></a>
-        <a href="{{ route('naps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>NAP management</span></a>
-        <a href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg><span>Subscribers</span></a>
-        <a class="active" href="{{ route('packages.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2m-4 5v3"/></svg><span>Packages</span></a>
-    </nav><div class="nav-separator"></div><div class="nav-label">Management</div><nav class="nav"><a href="{{ route('reports.index') }}"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/></svg><span>Reports &amp; activity</span></a></nav><div class="sidebar-spacer"></div><div class="sidebar-status"><span class="online-dot"></span>All systems operational</div>
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Dashboard</span></a>@endif
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('network-map') }}"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Network map</span></a>@endif
+        @if (auth()->user()->hasPermission('olts'))<a href="{{ route('olts.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 17.5h.01m4-10h6m-6 10h6"/></svg><span>OLT management</span></a>@endif
+        @if (auth()->user()->hasPermission('lcps'))<a href="{{ route('lcps.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4a2 2 0 0 1 2 2v7m-6 3H8a2 2 0 0 1-2-2V9"/></svg><span>LCP management</span></a>@endif
+        @if (auth()->user()->hasPermission('naps'))<a href="{{ route('naps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>NAP management</span></a>@endif
+        @if (auth()->user()->hasPermission('subscribers'))<a href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg><span>Subscribers</span></a>@endif
+        @if (auth()->user()->role === 'ADMIN')<a class="active" href="{{ route('packages.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2m-4 5v3"/></svg><span>Packages</span></a>@endif
+    </nav><div class="nav-separator"></div><div class="nav-label">Management</div><nav class="nav">@if (auth()->user()->role === 'ADMIN')<a href="{{ route('reports.index') }}"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/></svg><span>Reports &amp; activity</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('roles.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/></svg><span>Roles</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('users.index') }}">Users</a>@endif</nav><div class="sidebar-spacer"></div><div class="sidebar-status"><span class="online-dot"></span> All systems operational</div>
 </aside>
 <button class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
 
 <main class="main">
-    <header class="topbar"><div class="crumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><svg viewBox="0 0 20 20" fill="none"><path d="M3 5h2m3 0h9M3 10h2m3 0h9M3 15h2m3 0h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Packages Management</div><div class="top-right"><button class="icon-button" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></button><button class="billing" type="button"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h4"/></svg>BillingâŒ„</button><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">NO</span>{{ auth()->user()->name }}</span><form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="signout-submit" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-8"/></svg><span>Sign out</span></button></form></div></header>
+    <header class="topbar"><div class="crumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><svg viewBox="0 0 20 20" fill="none"><path d="M3 5h2m3 0h9M3 10h2m3 0h9M3 15h2m3 0h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Packages Management</div><div class="top-right"><button class="icon-button" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></button><button class="billing" type="button"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h4"/></svg>Billing„</button><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">NO</span>{{ auth()->user()->name }}</span><form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="signout-submit" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-8"/></svg><span>Sign out</span></button></form></div></header>
     <div class="content">
-        <section class="page-heading"><div><h1>Packages</h1><p>Manage internet plans, speeds, and subscriber assignments.</p></div><div class="heading-actions"><button class="primary" id="open-package" type="button"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg>Add new package</button></div></section>
+        <section class="page-heading"><div><h1>Packages</h1><p>Manage internet plans, speeds, and subscriber assignments.</p></div><div class="heading-actions"><a class="bulk-button deactivate" href="{{ route('archive.index', ['type' =>Archived</a><button class="primary" id="open-package" type="button"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg>Add new package</button></div></section>
         <section class="stats" aria-label="Package totals">
             <article class="stat blue"><span class="stat-label">Total packages</span><strong id="total-packages">{{ $totalPackages }}</strong><small>Active &amp; inactive</small><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 5V3m8 2V3"/></svg></article>
             <article class="stat green"><span class="stat-label">Active</span><strong id="active-packages">{{ $activePackages }}</strong><small>Published</small><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></article>
             <article class="stat yellow"><span class="stat-label">Inactive</span><strong id="inactive-packages">{{ $inactivePackages }}</strong><small>Unpublished</small><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg></article>
             <article class="stat red"><span class="stat-label">Deleted</span><strong>{{ $deletedPackages }}</strong><small>In trash</small><svg viewBox="0 0 24 24"><path d="M4 7h16m-10 0V4h4v3m-8 0 1 14h10l1-14"/></svg></article>
         </section>
-        <div class="section-heading"><h2><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 4V3m8 1V3m-8 5h8"/></svg>Internet Packages</h2><span>Package catalog Â· illustrative demo data</span></div>
+        <div class="section-heading"><h2><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 4V3m8 1V3m-8 5h8"/></svg>Internet Packages</h2><span>Package catalog · connected database</span></div>
         <section class="list-card">
-            <div class="list-tools"><label class="search"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="package-search" placeholder="Search by name, speed, price, or description..." aria-label="Search packages"></label><select class="select-control" id="status-filter"><option value="all">All Status</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select><label class="show-count">Show <select id="page-size"><option>10</option><option>25</option><option>50</option></select></label></div>
+            <form class="list-tools" id="package-filter" method="GET" action="{{ route('packages.index') }}"><label class="search"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="package-search" name="search" value="{{ request('search') }}" placeholder="Search by name, speed, or description..." aria-label="Search packages"></label><select class="select-control" id="status-filter" name="status"><option value="all" @selected(request('status', 'all') === 'all')>All Status</option><option value="Active" @selected(request('status') === 'Active')>Active</option><option value="Inactive" @selected(request('status') === 'Inactive')>Inactive</option></select><label class="show-count">Show <select id="page-size" name="per_page"><option value="10" @selected(request('per_page', 10) == 10)>10</option><option value="25" @selected(request('per_page') == 25)>25</option><option value="50" @selected(request('per_page') == 50)>50</option></select></label><button class="bulk-button activate" type="submit">Apply</button></form>
             <div class="bulk-bar"><strong>Bulk actions:</strong><button class="bulk-button activate" id="bulk-activate" type="button" disabled>Activate</button><button class="bulk-button deactivate" id="bulk-deactivate" type="button" disabled>Deactivate</button><span><b id="selected-count">0</b> selected</span></div>
             <div class="table-wrap"><table><thead><tr><th><input class="row-check" id="select-all" type="checkbox" aria-label="Select all packages"></th><th>Package name</th><th>Speed</th><th>Price (PHP)</th><th>Subscribers</th><th>Status</th><th>Created by</th><th>Updated by</th><th>Actions</th></tr></thead><tbody id="package-rows">
             @forelse ($packages as $package)
@@ -185,20 +185,17 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 <tr><td colspan="9">No packages have been created yet.</td></tr>
             @endforelse
             </tbody></table></div>
-            <div class="table-footer"><span id="table-summary">Showing 1 to 10 of 10 demo packages</span><div class="pagination"><button class="active" type="button">1</button></div></div>
+            <div class="table-footer"><span id="table-summary">Showing {{ $packages->firstItem() ?? 0 }} to {{ $packages->lastItem() ?? 0 }} of {{ $packages->total() }} packages</span>{{ $packages->links() }}</div>
         </section>
         <p class="demo-note">Package records and subscriber counts are loaded from the connected database.</p>
     </div>
 </main>
 <dialog class="dialog" id="package-dialog"><form id="package-form" method="POST" action="{{ route('packages.store') }}" data-update-url="{{ route('packages.update', ['package' => '__ID__']) }}">@csrf<input type="hidden" name="_method" value="POST"><div class="dialog-head"><div><h2 id="package-dialog-title">Add package</h2><p>Configure an internet package for subscribers.</p></div><button class="close-button" id="close-package" type="button" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="form-grid">
-    <div class="field"><label for="package-name">Package name</label><input id="package-name" name="name" required maxlength="80" placeholder="e.g. 150 MBPS_FTTH"></div><div class="field"><label for="package-speed">Speed / plan</label><input id="package-speed" name="speed" required maxlength="60" placeholder="e.g. 150 Mbps"></div>
-    <div class="field"><label for="package-price">Monthly price (PHP)</label><input id="package-price" name="price" type="number" min="0" step="0.01" required placeholder="0.00"></div><div class="field"><label for="package-status">Status</label><select id="package-status" name="status"><option>Active</option><option>Inactive</option></select></div>
-    <div class="field full"><label for="package-description">Description</label><input id="package-description" name="description" maxlength="160" placeholder="Short plan description"></div><p class="form-note">Package changes are saved to the connected database.</p>
+    <div class="field"><label for="package-name">Package name</label><input id="package-name" name="name" required maxlength="255" placeholder="e.g. 150 MBPS_FTTH"></div><div class="field"><label for="package-speed">Speed / plan</label><input id="package-speed" name="speed" required maxlength="255" placeholder="e.g. 150 Mbps"></div>
+    <div class="field"><label for="package-price">Monthly price (PHP)</label><input id="package-price" name="price" type="number" min="0" step="0.01" required placeholder="0.00"></div><div class="field"><label for="package-status">Status</label><select id="package-status" name="status"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+    <div class="field full"><label for="package-description">Description</label><textarea id="package-description" name="description" maxlength="5000" placeholder="Describe package features and terms"></textarea></div><p class="form-note">Package changes are saved to the connected database.</p>
 </div><div class="dialog-actions"><button class="secondary" id="cancel-package" type="button">Cancel</button><button class="primary" type="submit">Save package</button></div></form></dialog>
 
-<script>
-    document.addEventListener('submit', (event) => { if (event.target?.id === 'package-form') event.stopImmediatePropagation(); }, true);
-</script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const body = document.body;
@@ -212,20 +209,11 @@ body.text-size-large { zoom: 1; font-size: 15px; }
         const rows = document.getElementById('package-rows');
         const search = document.getElementById('package-search');
         const statusFilter = document.getElementById('status-filter');
+        const filterForm = document.getElementById('package-filter');
         const dialog = document.getElementById('package-dialog');
         const form = document.getElementById('package-form');
         let editingRow = null;
 
-        function refreshFilter() {
-            let visible = 0;
-            const query = search.value.trim().toLowerCase();
-            rows.querySelectorAll('tr').forEach((row) => {
-                const text = [row.dataset.name,row.dataset.desc,row.dataset.speed].join(' ').toLowerCase();
-                const match = text.includes(query) && (statusFilter.value === 'all' || row.dataset.status === statusFilter.value);
-                row.hidden = !match; if (match) visible++;
-            });
-            document.getElementById('table-summary').textContent = 'Showing ' + (visible ? '1 to ' + visible : '0') + ' of ' + visible + ' demo packages';
-        }
         function updateBulkState() {
             const selected = rows.querySelectorAll('.row-check:checked').length;
             document.getElementById('selected-count').textContent = String(selected);
@@ -241,44 +229,38 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             form.elements.speed.value = row?.dataset.speed ?? '';
             form.elements.price.value = row?.dataset.price ?? '';
             form.elements.description.value = row?.dataset.desc ?? '';
-            form.elements.status.value = row?.dataset.status ?? 'Active';
+            form.elements.status.value = row?.dataset.status === 'Inactive' ? '0' : '1';
             dialog.showModal();
-        }
-        function setRowStatus(row, status) {
-            row.dataset.status = status;
-            const statusCell = row.cells[5];
-            statusCell.innerHTML = '<span class="status ' + (status === 'Inactive' ? 'inactive' : '') + '"><i></i>' + status.toUpperCase() + '</span>';
-        }
-        function makeRow(data) {
-            const row = document.createElement('tr');
-            row.dataset.name = data.name; row.dataset.desc = data.description; row.dataset.speed = data.speed; row.dataset.price = data.price; row.dataset.subscribers = '0'; row.dataset.status = data.status;
-            row.innerHTML = '<td><input class="row-check" type="checkbox" aria-label="Select package"></td><td><span class="package-name"></span><span class="package-desc"></span></td><td class="speed"></td><td class="price"></td><td><span class="subscriber-count">â™Ÿ 0</span></td><td></td><td><span class="created">Demo user<small>Just now</small></span></td><td><span class="updated">Never updated</span></td><td><div class="actions"><button class="row-action edit-package" type="button" title="Edit package" aria-label="Edit package"><svg viewBox="0 0 20 20"><path d="m12 4 4 4M3 17l3.5-.7L16 6.8 13.2 4 3.7 13.5 3 17Z"/></svg></button></div></td>';
-            row.querySelector('.package-name').textContent = data.name;
-            row.querySelector('.package-desc').textContent = data.description;
-            row.querySelector('.speed').textContent = data.speed;
-            row.querySelector('.price').textContent = 'â‚±' + Number(data.price).toFixed(2);
-            setRowStatus(row, data.status);
-            return row;
         }
         document.getElementById('open-package').addEventListener('click', () => openPackage());
         document.getElementById('close-package').addEventListener('click', () => dialog.close());
         document.getElementById('cancel-package').addEventListener('click', () => dialog.close());
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const data = { name:form.elements.name.value.trim(), speed:form.elements.speed.value.trim(), price:form.elements.price.value, description:form.elements.description.value.trim(), status:form.elements.status.value };
-            if (editingRow) {
-                const updated = makeRow(data); updated.dataset.subscribers = editingRow.dataset.subscribers; updated.cells[4].innerHTML = editingRow.cells[4].innerHTML; editingRow.replaceWith(updated);
-            } else rows.prepend(makeRow(data));
-            dialog.close(); refreshFilter(); updateBulkState();
-        });
         rows.addEventListener('change', (event) => { if (event.target.matches('.row-check')) updateBulkState(); });
         rows.addEventListener('click', (event) => { const button = event.target.closest('.edit-package'); if (button) openPackage(button.closest('tr')); });
         document.getElementById('select-all').addEventListener('change', (event) => { rows.querySelectorAll('.row-check').forEach((checkbox) => { checkbox.checked = event.currentTarget.checked; }); updateBulkState(); });
-        function bulkSet(status) { rows.querySelectorAll('.row-check:checked').forEach((checkbox) => setRowStatus(checkbox.closest('tr'), status)); updateBulkState(); }
-        document.getElementById('bulk-activate').addEventListener('click', () => bulkSet('Active'));
-        document.getElementById('bulk-deactivate').addEventListener('click', () => bulkSet('Inactive'));
-        search.addEventListener('input', refreshFilter); statusFilter.addEventListener('change', refreshFilter);
-        refreshFilter(); updateBulkState();
+        function bulkSet(status) {
+            const selected = Array.from(rows.querySelectorAll('.row-check:checked')).map((checkbox) => checkbox.value).filter(Boolean);
+            if (selected.length === 0) return;
+            const bulkForm = document.createElement('form');
+            bulkForm.method = 'POST';
+            bulkForm.action = @js(route('packages.bulk-status'));
+            const fields = { _token: form.elements.namedItem('_token').value, status };
+            Object.entries(fields).forEach(([name, value]) => {
+                const input = document.createElement('input'); input.type = 'hidden'; input.name = name; input.value = value; bulkForm.append(input);
+            });
+            selected.forEach((id) => {
+                const input = document.createElement('input'); input.type = 'hidden'; input.name = 'package_ids[]'; input.value = id; bulkForm.append(input);
+            });
+            document.body.append(bulkForm);
+            bulkForm.submit();
+        }
+        document.getElementById('bulk-activate').addEventListener('click', () => bulkSet('1'));
+        document.getElementById('bulk-deactivate').addEventListener('click', () => bulkSet('0'));
+        let searchTimeout;
+        search.addEventListener('input', () => { window.clearTimeout(searchTimeout); searchTimeout = window.setTimeout(() => filterForm.requestSubmit(), 350); });
+        statusFilter.addEventListener('change', () => filterForm.requestSubmit());
+        document.getElementById('page-size').addEventListener('change', () => filterForm.requestSubmit());
+        updateBulkState();
     });
 </script>
 @include('components.account-menu')

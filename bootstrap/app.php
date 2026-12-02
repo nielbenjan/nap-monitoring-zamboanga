@@ -12,7 +12,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->redirectUsersTo(function (Request $request): string {
+            $user = $request->user();
+            if ($user?->role === 'ADMIN') {
+                return route('dashboard');
+            }
+
+            foreach (['olts' => 'olts.index', 'lcps' => 'lcps.index', 'naps' => 'naps.index', 'subscribers' => 'subscribers.index'] as $permission => $route) {
+                if ($user?->hasPermission($permission)) {
+                    return route($route);
+                }
+            }
+
+            return route('landing');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

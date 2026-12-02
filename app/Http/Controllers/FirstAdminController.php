@@ -13,7 +13,7 @@ class FirstAdminController extends Controller
     public function create(): View|RedirectResponse
     {
         if (User::withTrashed()->exists()) {
-            return redirect()->route('login');
+            return redirect()->route('admin.login');
         }
 
         return view('auth.setup');

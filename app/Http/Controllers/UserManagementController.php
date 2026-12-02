@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Department;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class UserManagementController extends Controller
+{
+    public function index(): View
+    {
+        return view('users', [
+            'users' => User::query()->with(['roleDefinition', 'department'])->orderBy('name')->get(),
+            'roles' => Role::query()->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN')->orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN')],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+        abort_if($data['role'] === 'ADMIN', 403);
+
+        $role = Role::query()->findOrFail($data['role']);
+        $department = Department::query()->where('code', $role->role_key)->where('status', 'ACTIVE')->firstOrFail();
+
+        User::query()->create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'role' => $role->role_key,
+            'department_id' => $department?->department_id,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'User account created. Share the temporary password securely.');
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
+            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN')],
+            'password' => ['nullable', 'string', 'min:12', 'confirmed'],
+        ]);
+
+        if ($user->role === 'ADMIN') {
+            throw ValidationException::withMessages(['role' => 'Administrator accounts cannot be changed from this screen.']);
+        }
+        abort_if($data['role'] === 'ADMIN', 403);
+
+        $role = Role::query()->findOrFail($data['role']);
+        $department = Department::query()->where('code', $role->role_key)->where('status', 'ACTIVE')->firstOrFail();
+        $updates = [
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'role' => $role->role_key,
+            'department_id' => $department?->department_id,
+        ];
+        if (! empty($data['password'])) {
+            $updates['password'] = $data['password'];
+        }
+        $user->update($updates);
+
+        return back()->with('success', 'User account updated.');
+    }
+
+    public function toggleActive(User $user): RedirectResponse
+    {
+        if ($user->role === 'ADMIN') {
+            throw ValidationException::withMessages(['user' => 'Administrator accounts are managed separately.']);
+        }
+
+        $user->update(['is_active' => ! $user->is_active]);
+
+        return back()->with('success', $user->is_active ? 'User account activated.' : 'User account deactivated.');
+    }
+}

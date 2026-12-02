@@ -11,6 +11,8 @@ use App\Models\Subscriber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ArchiveController extends Controller
@@ -84,7 +86,49 @@ class ArchiveController extends Controller
         abort_unless(array_key_exists($type, self::ARCHIVE_TYPES), 404);
 
         $model = self::ARCHIVE_TYPES[$type]['model'];
-        $model::onlyTrashed()->whereKey($record)->firstOrFail()->restore();
+
+        if ($type === 'subscribers') {
+            DB::transaction(function () use ($record): void {
+                $subscriber = Subscriber::onlyTrashed()->whereKey($record)->lockForUpdate()->firstOrFail();
+
+                if ($subscriber->nap_id && $subscriber->status !== 'DISCONNECTED') {
+                    $nap = Nap::query()->lockForUpdate()->findOrFail($subscriber->nap_id);
+                    $occupiedPorts = Subscriber::query()->where('nap_id', $nap->getKey())
+                        ->whereNotNull('nap_port')->where('status', '!=', 'DISCONNECTED')->pluck('nap_port')->map(fn ($port): int => (int) $port)->all();
+                    $port = (int) $subscriber->original_port;
+
+                    if ($port < 1 || $port > $nap->max_subscribers || in_array($port, $occupiedPorts, true)) {
+                        $port = 0;
+                        for ($candidate = 1; $candidate <= $nap->max_subscribers; $candidate++) {
+                            if (! in_array($candidate, $occupiedPorts, true)) {
+                                $port = $candidate;
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($port === 0) {
+                        throw ValidationException::withMessages(['archive' => 'This subscriber cannot be restored because the NAP has no available port.']);
+                    }
+
+                    $subscriber->nap_port = $port;
+                }
+
+                if ($subscriber->modem_id) {
+                    $modem = Modem::query()->lockForUpdate()->find($subscriber->modem_id);
+                    if (! $modem || $modem->status !== 'Available') {
+                        throw ValidationException::withMessages(['archive' => 'This subscriber cannot be restored because its modem is no longer available.']);
+                    }
+                    $modem->update(['status' => 'In Use']);
+                }
+
+                $subscriber->port_freed_at = null;
+                $subscriber->restore();
+                $subscriber->save();
+            });
+        } else {
+            $model::onlyTrashed()->whereKey($record)->firstOrFail()->restore();
+        }
 
         return redirect()->route('archive.index', ['type' => $request->query('filter', $type)])
             ->with('success', self::ARCHIVE_TYPES[$type]['label'].' record restored.');

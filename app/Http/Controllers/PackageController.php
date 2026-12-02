@@ -9,13 +9,25 @@ use Illuminate\View\View;
 
 class PackageController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:all,Active,Inactive'],
+            'per_page' => ['nullable', 'integer', 'in:10,25,50'],
+        ]);
         $packages = Package::query()
             ->withCount('subscribers')
             ->when(request()->boolean('trash'), fn ($query) => $query->onlyTrashed())
+            ->when(! empty($filters['search']), function ($query) use ($filters): void {
+                $term = '%'.$filters['search'].'%';
+                $query->where(function ($nested) use ($term): void {
+                    $nested->where('name', 'like', $term)->orWhere('speed', 'like', $term)->orWhere('description', 'like', $term);
+                });
+            })
+            ->when(($filters['status'] ?? 'all') !== 'all', fn ($query) => $query->where('status', $filters['status'] === 'Active'))
             ->orderBy('name')
-            ->paginate(25)
+            ->paginate((int) ($filters['per_page'] ?? 10))
             ->withQueryString();
 
         return view('packages', [

@@ -32,19 +32,23 @@
 <body>
 <main class="auth-card">
     <div class="brand">NAP Monitoring<span>Network operations</span></div>
-    <h1>Welcome back</h1>
-    <p class="intro">Sign in to continue to your network dashboard.</p>
+    <h1>{{ ($adminLogin ?? false) ? 'Administrator sign in' : 'Staff sign in' }}</h1>
+    <p class="intro">{{ ($adminLogin ?? false) ? 'Use your administrator account to manage the complete network workspace.' : 'Sign in with the account provided by your administrator.' }}</p>
     @if ($errors->any())
         <p class="error" role="alert">{{ $errors->first() }}</p>
     @endif
-    <form method="POST" action="{{ route('login.store') }}">
+    <form method="POST" action="{{ ($adminLogin ?? false) ? route('admin.login.store') : route('login.store') }}">
         @csrf
         <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus></div>
         <div class="field"><label for="password">Password</label><div class="password-input"><input id="password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
         <label class="remember"><input type="checkbox" name="remember" value="1">Remember me</label>
         <button class="submit" type="submit">Sign in</button>
     </form>
-    <p class="notice">If this is the first run, <a href="{{ route('setup') }}">set up the first administrator account</a>.</p>
+    @if (($adminLogin ?? false) === false)
+        <p class="notice">Administrator? <a href="{{ route('admin.login') }}">Use administrator sign in</a>. If this is the first run, <a href="{{ route('setup') }}">set up the first administrator account</a>.</p>
+    @else
+        <p class="notice"><a href="{{ route('login') }}">Staff sign in</a></p>
+    @endif
 </main>
 <script>
     document.querySelectorAll('.password-toggle').forEach((button) => {

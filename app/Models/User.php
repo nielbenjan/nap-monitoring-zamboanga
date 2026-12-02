@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -38,11 +39,25 @@ class User extends Authenticatable
 
     public function getRoleLabelAttribute(): string
     {
-        return match ($this->role) {
-            'ADMIN' => 'Network administrator',
-            'MANAGER' => 'Network manager',
-            'OPERATOR' => 'Network operator',
-            default => 'Network viewer',
-        };
+        return $this->roleDefinition?->name ?? 'Network user';
+    }
+
+    public function roleDefinition(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role', 'role_key');
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'department_id', 'department_id');
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->role === 'ADMIN') {
+            return true;
+        }
+
+        return in_array($permission, $this->roleDefinition?->permissions ?? [], true);
     }
 }

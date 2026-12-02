@@ -6,6 +6,8 @@ use App\Models\Device;
 use App\Models\Olt;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OltController extends Controller
@@ -29,7 +31,7 @@ class OltController extends Controller
 
     public function update(Request $request, Olt $olt): RedirectResponse
     {
-        $data = $this->validatedData($request);
+        $data = $this->validatedData($request, $olt);
         $data['updated_by'] = $request->user()->getKey();
         $olt->update($data);
 
@@ -44,26 +46,39 @@ class OltController extends Controller
     }
 
     /** @return array<string, int|string|null> */
-    private function validatedData(Request $request): array
+    private function validatedData(Request $request, ?Olt $olt = null): array
     {
         $input = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'ip' => ['required', 'ip', 'max:50'],
+            'name' => ['required', 'string', 'max:100', Rule::unique('olts', 'olt_name')->ignore($olt?->getKey(), 'olt_id')],
+            'device_id' => ['nullable', 'string', 'exists:devices,device_id'],
+            'ip' => ['required', 'ip', 'max:50', Rule::unique('olts', 'olt_ip')->ignore($olt?->getKey(), 'olt_id')],
             'location' => ['required', 'string', 'max:255'],
-            'configuration' => ['required', 'regex:/^\s*\d+\s*F\s*\/\s*\d+\s*S\s*\/\s*\d+\s*P\s*$/i'],
-            'total' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'frames' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'slots_per_frame' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'ports_per_slot' => ['nullable', 'integer', 'min:1', 'max:32'],
+            'status' => ['required', 'in:ACTIVE,INACTIVE'],
         ]);
-        preg_match('/(\d+)\s*F\s*\/\s*(\d+)\s*S\s*\/\s*(\d+)\s*P/i', $input['configuration'], $parts);
+        $device = isset($input['device_id']) ? Device::query()->find($input['device_id']) : null;
+        $frames = $input['frames'] ?? $device?->default_total_frames;
+        $slotsPerFrame = $input['slots_per_frame'] ?? $device?->default_slots_per_frame;
+        $portsPerSlot = $input['ports_per_slot'] ?? $device?->default_ports_per_slot;
+
+        if (! $frames || ! $slotsPerFrame || ! $portsPerSlot) {
+            throw ValidationException::withMessages([
+                'frames' => 'Choose a device model or enter all hardware configuration values.',
+            ]);
+        }
 
         return [
             'olt_name' => $input['name'],
+            'device_id' => $input['device_id'] ?? null,
             'olt_ip' => $input['ip'],
             'location' => $input['location'],
-            'total_frames' => (int) $parts[1],
-            'slots_per_frame' => (int) $parts[2],
-            'ports_per_slot' => (int) $parts[3],
-            'total_ports' => (int) $parts[1] * (int) $parts[2] * (int) $parts[3],
-            'status' => 'ACTIVE',
+            'total_frames' => (int) $frames,
+            'slots_per_frame' => (int) $slotsPerFrame,
+            'ports_per_slot' => (int) $portsPerSlot,
+            'total_ports' => (int) $frames * (int) $slotsPerFrame * (int) $portsPerSlot,
+            'status' => $input['status'],
         ];
     }
 }

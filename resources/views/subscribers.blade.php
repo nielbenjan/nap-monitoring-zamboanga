@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101d2b">
-    <title>{{ config('app.name', 'NAP Monitoring') }} â€” Subscribers</title>
+    <title>{{ config('app.name', 'NAP Monitoring') }} - Subscribers</title>
     <style>
         :root { --ink:#172536; --muted:#8290a1; --line:#e5eaf0; --blue:#3978f6; --nav:#101d2b; }
         * { box-sizing:border-box; }
@@ -205,17 +205,17 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 </head>
 <body>
 <aside class="sidebar">
-    <a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V6l8 8V6m0 12V6l8 8V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>
+    @if (auth()->user()->role === 'ADMIN')<a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V6l8 8V6m0 12V6l8 8V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>@endif
     <div class="workspace"><span class="workspace-avatar">NM</span><span class="workspace-copy"><strong>Network workspace</strong><small>Demo environment</small></span></div>
     <div class="nav-label">Workspace</div><nav class="nav" aria-label="Workspace navigation">
-        <a href="{{ route('dashboard') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Dashboard</span></a>
-        <a href="{{ route('network-map') }}"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Network map</span></a>
-        <a href="{{ route('olts.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 17.5h.01m4-10h6m-6 10h6"/></svg><span>OLT management</span></a>
-        <a href="{{ route('lcps.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4a2 2 0 0 1 2 2v7m-6 3H8a2 2 0 0 1-2-2V9"/></svg><span>LCP management</span></a>
-        <a href="{{ route('naps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>NAP management</span></a>
-        <a class="active" href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg><span>Subscribers</span></a>
-        <a href="{{ route('packages.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2m-4 5v3"/></svg><span>Packages</span></a>
-    </nav><div class="nav-separator"></div><div class="nav-label">Management</div><nav class="nav"><a href="{{ route('reports.index') }}"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/></svg><span>Reports &amp; activity</span></a></nav><div class="sidebar-spacer"></div><div class="sidebar-status"><span class="online-dot"></span>All systems operational</div>
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Dashboard</span></a>@endif
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('network-map') }}"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Network map</span></a>@endif
+        @if (auth()->user()->hasPermission('olts'))<a href="{{ route('olts.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 17.5h.01m4-10h6m-6 10h6"/></svg><span>OLT management</span></a>@endif
+        @if (auth()->user()->hasPermission('lcps'))<a href="{{ route('lcps.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4a2 2 0 0 1 2 2v7m-6 3H8a2 2 0 0 1-2-2V9"/></svg><span>LCP management</span></a>@endif
+        @if (auth()->user()->hasPermission('naps'))<a href="{{ route('naps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>NAP management</span></a>@endif
+        @if (auth()->user()->hasPermission('subscribers'))<a class="active" href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg><span>Subscribers</span></a>@endif
+        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('packages.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2m-4 5v3"/></svg><span>Packages</span></a>@endif
+    </nav><div class="nav-separator"></div><div class="nav-label">Management</div><nav class="nav">@if (auth()->user()->role === 'ADMIN')<a href="{{ route('reports.index') }}"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/></svg><span>Reports &amp; activity</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('roles.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/></svg><span>Roles</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('users.index') }}">Users</a>@endif</nav><div class="sidebar-spacer"></div><div class="sidebar-status"><span class="online-dot"></span> All systems operational</div>
 </aside>
 <button class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
 
@@ -231,22 +231,22 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             <article class="stat gray"><span class="stat-label">Disconnected</span><strong id="stat-disconnected">{{ number_format($subscriberTotals['disconnected']) }}</strong><small>All records</small><svg viewBox="0 0 24 24"><path d="M8 3v6m8-6v6M5 9h14v3a7 7 0 0 1-14 0V9Zm7 10v3"/></svg></article>
             <article class="stat cyan"><span class="stat-label">Filtered</span><strong id="stat-filtered">{{ number_format($filteredTotal) }}</strong><small>With active filters</small><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/></svg></article>
         </section>
-        <section class="filter-card" aria-label="Subscriber filters">
-            <div class="filter-grid"><label class="field-control"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5"/></svg><input id="subscriber-search" placeholder="Search by name, phone, email, account, tag..." aria-label="Search subscribers"></label><label class="field-control"><select id="status-filter"><option value="all">All Status</option><option>Active</option><option>Inactive</option><option>Suspended</option><option>Disconnected</option></select></label><label class="field-control"><select id="nap-filter"><option value="all">All NAPs</option><option>GIN NAP 01</option><option>GIN NAP 02</option></select></label><label class="field-control"><select id="frequency-filter"><option value="all">All Frequencies</option><option>Monthly</option><option>Prepaid</option></select></label><button class="filter-action" id="apply-filter" type="button"><svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="5"/><path d="m12 12 5 5"/></svg>Filter</button></div>
-            <div class="filter-grid"><label class="field-control"><select id="tag-filter"><option value="all">All Tags</option><option>Green Tag</option><option>Red Tag</option></select></label><label class="field-control"><input id="tag-value" placeholder="Tag value" aria-label="Tag value"></label><label class="field-control"><select id="page-size"><option>50 per page</option><option>25 per page</option><option>100 per page</option></select></label><label class="field-control"><select id="date-filter"><option value="all">Any date</option><option>Today</option><option>Last 7 days</option><option>Last 30 days</option></select></label><button class="filter-action reset" id="reset-filter" type="button"><svg viewBox="0 0 20 20"><path d="M4 7a7 7 0 1 1-1 5M4 3v4h4"/></svg>Reset</button></div>
-        </section>
+        <form class="filter-card" method="GET" action="{{ route('subscribers.index') }}" aria-label="Subscriber filters">
+            <div class="filter-grid"><label class="field-control"><input name="search" value="{{ request('search') }}" placeholder="Search by name, phone, email, or account..." aria-label="Search subscribers"></label><label class="field-control"><select name="status"><option value="all">All statuses</option>@foreach (['ACTIVE' => 'Active', 'INACTIVE' => 'Inactive', 'SUSPENDED' => 'Suspended', 'DISCONNECTED' => 'Disconnected'] as $value => $label)<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select></label><label class="field-control"><select name="nap_id"><option value="">All NAPs</option>@foreach ($naps as $nap)<option value="{{ $nap->getKey() }}" @selected(request('nap_id') === $nap->getKey())>{{ $nap->nap_name }}</option>@endforeach</select></label><label class="field-control"><select name="billing_frequency"><option value="all">All frequencies</option>@foreach (['monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'semi_annual' => 'Semi-annual', 'annual' => 'Annual'] as $value => $label)<option value="{{ $value }}" @selected(request('billing_frequency') === $value)>{{ $label }}</option>@endforeach</select></label><button class="filter-action" type="submit">Filter</button></div>
+            <div class="filter-grid"><label class="field-control"><input name="date_from" type="date" value="{{ request('date_from') }}" aria-label="From date"></label><label class="field-control"><input name="date_to" type="date" value="{{ request('date_to') }}" aria-label="To date"></label><label class="field-control"><select name="per_page"><option value="25" @selected(request('per_page', 25) == 25)>25 per page</option><option value="50" @selected(request('per_page') == 50)>50 per page</option><option value="100" @selected(request('per_page') == 100)>100 per page</option></select></label>@if (auth()->user()->hasPermission('subscribers'))<a class="filter-action reset" href="{{ route('subscribers.index') }}">Clear</a>@endif</div>
+        </form>
         <div class="list-toolbar"><div><button class="trash-button" id="trash-button" type="button"><svg viewBox="0 0 20 20"><path d="M3 5h14M8 5V3h4v2m-7 0 1 12h8l1-12m-6 3v6m3-6v6"/></svg>Trash ({{ $subscriberTotals['trash'] }})</button><a class="show-trash" id="show-trash" href="{{ route('subscribers.index', ['trash' => ! $showTrash]) }}"><svg viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg>{{ $showTrash ? 'Show live records' : 'Show trash' }}</a></div><span class="demo-tag">{{ $showTrash ? 'Trash' : 'Live records' }}</span></div>
         <section class="list-card">
             <div class="section-title"><svg viewBox="0 0 20 20" fill="none"><path d="M3 5h2m3 0h9M3 10h2m3 0h9M3 15h2m3 0h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Subscriber List <span id="list-count" style="margin-left:auto;color:#8a97a6;font-size:8px;font-weight:500">0 records</span></div>
-            <div class="empty-state" id="empty-state"><span class="empty-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg></span><h2>No Subscribers Found</h2><p>Click â€œAdd Subscriberâ€ to create your first subscriber.</p><button class="primary" type="button" id="add-first"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg>Add First Subscriber</button></div>
+            <div class="empty-state" id="empty-state"><span class="empty-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg></span><h2>No Subscribers Found</h2><p>Use Add Subscriber to create your first subscriber.</p><button class="primary" type="button" id="add-first"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg>Add First Subscriber</button></div>
             <div class="subscriber-table-wrap" id="subscriber-table-wrap"><table><thead><tr><th>Subscriber</th><th>Account</th><th>Phone</th><th>NAP</th><th>Package</th><th>Frequency</th><th>Status</th><th>Actions</th></tr></thead><tbody id="subscriber-rows">
                 @forelse ($subscribers as $subscriber)
-                <tr data-id="{{ $subscriber->getKey() }}" data-name="{{ $subscriber->subscriber_name }}" data-account="{{ $subscriber->account_no }}" data-phone="{{ $subscriber->subscriber_phone }}" data-email="{{ $subscriber->subscriber_email }}" data-nap="{{ $subscriber->nap?->nap_name }}" data-package="{{ $subscriber->package?->name }}" data-frequency="{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}" data-status="{{ ucfirst(strtolower($subscriber->status)) }}">
+                <tr data-id="{{ $subscriber->getKey() }}" data-name="{{ $subscriber->subscriber_name }}" data-account="{{ $subscriber->account_no }}" data-phone="{{ $subscriber->subscriber_phone }}" data-email="{{ $subscriber->subscriber_email }}" data-nap="{{ $subscriber->nap?->nap_name }}" data-nap-id="{{ $subscriber->nap_id }}" data-nap-port="{{ $subscriber->nap_port }}" data-package="{{ $subscriber->package?->name }}" data-package-id="{{ $subscriber->package_id }}" data-frequency="{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}" data-frequency-value="{{ $subscriber->billing_frequency }}" data-status="{{ ucfirst(strtolower($subscriber->status)) }}" data-status-value="{{ $subscriber->status }}" data-modem-id="{{ $subscriber->modem_id }}" data-serial="{{ $subscriber->serial_no }}" data-address="{{ $subscriber->subscriber_address }}" data-activation="{{ $subscriber->activation_date?->format('Y-m-d') }}" data-latitude="{{ $subscriber->latitude }}" data-longitude="{{ $subscriber->longitude }}" data-terms="{{ $subscriber->payment_terms }}">
                     <td class="name-cell"><strong>{{ $subscriber->subscriber_name }}</strong><small>{{ $subscriber->subscriber_email ?? 'No email' }}</small></td><td>{{ $subscriber->account_no ?? '?' }}</td><td>{{ $subscriber->subscriber_phone ?? '?' }}</td><td>{{ $subscriber->nap?->nap_name ?? '?' }}</td><td>{{ $subscriber->package?->name ?? '?' }}</td><td>{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}</td><td><span class="status-pill">{{ ucfirst(strtolower($subscriber->status)) }}</span></td><td>
                     @if ($showTrash)
                         <form method="POST" action="{{ route('subscribers.restore', $subscriber->getKey()) }}">@csrf<button class="row-action" type="submit">Restore</button></form>
                     @else
-                        <form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" onsubmit="return confirm('Move this subscriber to trash?')">@csrf @method('DELETE')<button class="row-action" type="submit">Delete</button></form>
+                        <button class="row-action edit-subscriber" type="button">Edit</button><form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" onsubmit="return confirm('Move this subscriber to archive?')">@csrf @method('DELETE')<button class="row-action" type="submit">Archive</button></form>
                     @endif
                     </td>
                 </tr>
@@ -258,17 +258,21 @@ body.text-size-large { zoom: 1; font-size: 15px; }
     </div>
 </main>
 
-<dialog class="dialog" id="subscriber-dialog"><form id="subscriber-form" method="POST" action="{{ route('subscribers.store') }}">@csrf<div class="dialog-head"><div><h2>Add subscriber</h2><p>Enter the subscriberâ€™s account and service details.</p></div><button class="close-button" id="close-dialog" type="button" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="form-grid">
-    <div class="field"><label for="subscriber-name">Full name</label><input id="subscriber-name" name="subscriber_name" required maxlength="100" placeholder="Subscriber name"></div><div class="field"><label for="subscriber-account">Account number</label><input id="subscriber-account" name="account_no" maxlength="6" placeholder="Account ID"></div>
+<dialog class="dialog" id="subscriber-dialog"><form id="subscriber-form" method="POST" action="{{ route('subscribers.store') }}" data-update-url="{{ route('subscribers.update', ['subscriber' => '__ID__']) }}">@csrf<input type="hidden" name="_method" value="POST"><div class="dialog-head"><div><h2 id="subscriber-dialog-title">Add subscriber</h2><p>Assign the subscriber to an available NAP port, package, and modem.</p></div><button class="close-button" id="close-dialog" type="button" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="form-grid">
+    <div class="field"><label for="subscriber-name">Full name *</label><input id="subscriber-name" name="subscriber_name" required maxlength="100" placeholder="Subscriber name"></div><div class="field"><label for="subscriber-account">Account number</label><input id="subscriber-account" name="account_no" maxlength="6" placeholder="6 character account ID"></div>
     <div class="field"><label for="subscriber-phone">Phone</label><input id="subscriber-phone" name="subscriber_phone" maxlength="20" placeholder="Phone number"></div><div class="field"><label for="subscriber-email">Email</label><input id="subscriber-email" name="subscriber_email" type="email" maxlength="100" placeholder="Email address"></div>
-    <div class="field"><label for="subscriber-nap">NAP</label><select id="subscriber-nap" name="nap_id"><option value="">Unassigned</option>@foreach ($naps as $nap)<option value="{{ $nap->getKey() }}">{{ $nap->nap_name }}</option>@endforeach</select></div><div class="field"><label for="subscriber-package">Package</label><select id="subscriber-package" name="package_id"><option value="">Unassigned</option>@foreach ($packages as $package)<option value="{{ $package->getKey() }}">{{ $package->name }}</option>@endforeach</select></div>
-    <div class="field"><label for="subscriber-frequency">Frequency</label><select id="subscriber-frequency" name="billing_frequency"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="semi_annual">Semi-annual</option><option value="annual">Annual</option></select></div><div class="field"><label for="subscriber-status">Status</label><select id="subscriber-status" name="status"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option><option value="DISCONNECTED">Disconnected</option></select></div>
-    <div class="field"><label for="payment-terms">Payment terms</label><select id="payment-terms" name="payment_terms"><option value="postpaid">Postpaid</option><option value="prepaid">Prepaid</option></select></div>
-</div><div class="dialog-actions"><button class="secondary" id="cancel-dialog" type="button">Cancel</button><button class="primary" type="submit">Add subscriber</button></div></form></dialog>
-
-<script>
-    document.addEventListener('submit', (event) => { if (event.target?.id === 'subscriber-form') event.stopImmediatePropagation(); }, true);
-</script>
+    <div class="field"><label for="subscriber-nap">NAP</label><select id="subscriber-nap" name="nap_id"><option value="">Unassigned</option>@foreach ($naps as $nap)<option value="{{ $nap->getKey() }}" data-capacity="{{ $nap->max_subscribers }}">{{ $nap->nap_name }} · {{ $nap->lcp?->lcp_name }}</option>@endforeach</select></div>
+    <div class="field"><label for="subscriber-nap-port">NAP port</label><input id="subscriber-nap-port" name="nap_port" type="number" min="1" placeholder="Auto-assign first available"></div>
+    <div class="field"><label for="subscriber-package">Package</label><select id="subscriber-package" name="package_id"><option value="">Unassigned</option>@foreach ($packages as $package)<option value="{{ $package->getKey() }}">{{ $package->name }} · {{ $package->speed }}</option>@endforeach</select></div>
+    <div class="field"><label for="subscriber-modem">Modem</label><select id="subscriber-modem" name="modem_id"><option value="">No modem assigned</option>@foreach ($modems as $modem)<option value="{{ $modem->getKey() }}" data-status="{{ $modem->status }}" @disabled($modem->status !== 'Available')>{{ $modem->serial_number }} · {{ $modem->model }} · {{ $modem->status }}</option>@endforeach</select></div>
+    <div class="field"><label for="subscriber-serial">Serial number</label><input id="subscriber-serial" name="serial_no" maxlength="50" placeholder="Optional if a modem is selected"></div>
+    <div class="field"><label for="subscriber-frequency">Billing frequency *</label><select id="subscriber-frequency" name="billing_frequency" required><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="semi_annual">Semi-annual</option><option value="annual">Annual</option></select></div>
+    <div class="field"><label for="subscriber-status">Status *</label><select id="subscriber-status" name="status" required><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option><option value="DISCONNECTED">Disconnected</option></select></div>
+    <div class="field"><label for="payment-terms">Payment terms *</label><select id="payment-terms" name="payment_terms" required><option value="postpaid">Postpaid</option><option value="prepaid">Prepaid</option></select></div>
+    <div class="field"><label for="subscriber-activation">Activation date</label><input id="subscriber-activation" name="activation_date" type="date"></div>
+    <div class="field full"><label for="subscriber-address">Service address</label><input id="subscriber-address" name="subscriber_address" maxlength="255" placeholder="Street, barangay, city"></div>
+    <div class="field"><label for="subscriber-latitude">Latitude</label><input id="subscriber-latitude" name="latitude" type="number" min="-90" max="90" step="any"></div><div class="field"><label for="subscriber-longitude">Longitude</label><input id="subscriber-longitude" name="longitude" type="number" min="-180" max="180" step="any"></div>
+</div><div class="dialog-actions"><button class="secondary" id="cancel-dialog" type="button">Cancel</button><button class="primary" type="submit">Save subscriber</button></div></form></dialog>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const body = document.body;
@@ -281,78 +285,41 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 
         const dialog = document.getElementById('subscriber-dialog');
         const form = document.getElementById('subscriber-form');
-        const rows = document.getElementById('subscriber-rows');
-        const search = document.getElementById('subscriber-search');
-        const statusFilter = document.getElementById('status-filter');
-        const napFilter = document.getElementById('nap-filter');
-        const frequencyFilter = document.getElementById('frequency-filter');
-        let activeFiltersApplied = false;
-
-        function openDialog() { form.reset(); dialog.showModal(); document.getElementById('subscriber-name').focus(); }
-        function filterRows() {
-            const query = search.value.trim().toLowerCase();
-            let visible = 0;
-            rows.querySelectorAll('tr').forEach((row) => {
-                const matches = [row.dataset.name,row.dataset.account,row.dataset.phone,row.dataset.email].join(' ').toLowerCase().includes(query)
-                    && (statusFilter.value === 'all' || row.dataset.status === statusFilter.value)
-                    && (napFilter.value === 'all' || row.dataset.nap === napFilter.value)
-                    && (frequencyFilter.value === 'all' || row.dataset.frequency === frequencyFilter.value);
-                row.hidden = !matches;
-                if (matches) visible++;
+        function openDialog(row = null) {
+            form.reset();
+            form.action = row ? form.dataset.updateUrl.replace('__ID__', row.dataset.id) : @js(route('subscribers.store'));
+            form.elements.namedItem('_method').value = row ? 'PUT' : 'POST';
+            document.getElementById('subscriber-dialog-title').textContent = row ? 'Edit subscriber' : 'Add subscriber';
+            if (row) {
+                form.elements.namedItem('subscriber_name').value = row.dataset.name;
+                form.elements.namedItem('account_no').value = row.dataset.account;
+                form.elements.namedItem('subscriber_phone').value = row.dataset.phone;
+                form.elements.namedItem('subscriber_email').value = row.dataset.email;
+                form.elements.namedItem('nap_id').value = row.dataset.napId;
+                form.elements.namedItem('nap_port').value = row.dataset.napPort;
+                form.elements.namedItem('package_id').value = row.dataset.packageId;
+                form.elements.namedItem('billing_frequency').value = row.dataset.frequencyValue;
+                form.elements.namedItem('status').value = row.dataset.statusValue;
+                form.elements.namedItem('modem_id').value = row.dataset.modemId;
+                form.elements.namedItem('serial_no').value = row.dataset.serial;
+                form.elements.namedItem('subscriber_address').value = row.dataset.address;
+                form.elements.namedItem('activation_date').value = row.dataset.activation;
+                form.elements.namedItem('latitude').value = row.dataset.latitude;
+                form.elements.namedItem('longitude').value = row.dataset.longitude;
+                form.elements.namedItem('payment_terms').value = row.dataset.terms;
+            }
+            const modemSelect = form.elements.namedItem('modem_id');
+            Array.from(modemSelect.options).forEach((option) => {
+                option.disabled = option.dataset.status === 'In Use' && option.value !== (row?.dataset.modemId ?? '');
             });
-            const hasRows = rows.querySelectorAll('tr').length > 0;
-            document.getElementById('subscriber-table-wrap').style.display = hasRows ? 'block' : 'none';
-            document.getElementById('empty-state').style.display = hasRows ? 'none' : 'grid';
-            document.getElementById('list-count').textContent = visible + (visible === 1 ? ' record' : ' records');
-            document.getElementById('stat-filtered').textContent = activeFiltersApplied ? String(visible) : '0';
+            dialog.showModal();
+            form.elements.namedItem('subscriber_name').focus();
         }
-        function appendSubscriber(data) {
-            const row = document.createElement('tr');
-            Object.entries(data).forEach(([key,value]) => { row.dataset[key] = String(value); });
-            const nameCell = row.insertCell();
-            nameCell.className = 'name-cell';
-            const name = document.createElement('strong'); name.textContent = data.name;
-            const email = document.createElement('small'); email.textContent = data.email || 'No email';
-            nameCell.append(name,email);
-            [data.account,data.phone,data.nap,data.package,data.frequency].forEach((value) => { row.insertCell().textContent = value; });
-            const statusCell = row.insertCell();
-            const status = document.createElement('span');
-            status.className = 'status-pill' + (data.status !== 'Active' ? ' ' + data.status.toLowerCase() : '');
-            status.textContent = data.status;
-            statusCell.append(status);
-            const actionsCell = row.insertCell();
-            actionsCell.textContent = 'Demo';
-            rows.append(row);
-        }
-        function updateTotals(status) {
-            const total = Number(document.getElementById('stat-total').textContent.replaceAll(',','')) + 1;
-            const active = Number(document.getElementById('stat-active').textContent.replaceAll(',','')) + (status === 'Active' ? 1 : 0);
-            const key = 'stat-' + status.toLowerCase();
-            const current = document.getElementById(key);
-            if (current) current.textContent = String(Number(current.textContent) + 1);
-            document.getElementById('stat-total').textContent = total.toLocaleString();
-            document.getElementById('stat-active').textContent = active.toLocaleString();
-        }
-        document.getElementById('open-add').addEventListener('click', openDialog);
-        document.getElementById('add-first').addEventListener('click', openDialog);
+        document.getElementById('open-add').addEventListener('click', () => openDialog());
+        document.getElementById('add-first').addEventListener('click', () => openDialog());
+        document.querySelectorAll('.edit-subscriber').forEach((button) => button.addEventListener('click', () => openDialog(button.closest('tr'))));
         document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
         document.getElementById('cancel-dialog').addEventListener('click', () => dialog.close());
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const data = {
-                name: form.elements.name.value.trim(), account: form.elements.account.value.trim(), phone: form.elements.phone.value.trim(),
-                email: form.elements.email.value.trim(), nap: form.elements.nap.value, package: form.elements.package.value,
-                frequency: form.elements.frequency.value, status: form.elements.status.value,
-            };
-            appendSubscriber(data); updateTotals(data.status); dialog.close(); filterRows();
-        });
-        document.getElementById('apply-filter').addEventListener('click', () => { activeFiltersApplied = true; filterRows(); });
-        document.getElementById('reset-filter').addEventListener('click', () => {
-            document.querySelectorAll('.filter-card select').forEach((select) => { select.selectedIndex = 0; });
-            search.value = ''; document.getElementById('tag-value').value = ''; activeFiltersApplied = false; filterRows();
-        });
-        search.addEventListener('input', filterRows);
-        filterRows();
     });
 </script>
 @include('components.account-menu')
