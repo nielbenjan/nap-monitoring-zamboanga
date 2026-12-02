@@ -296,7 +296,7 @@
         .sidebar .nav a { display:flex !important; width:auto !important; justify-content:flex-start !important; }
         .sidebar .nav a span,.sidebar .sidebar-status,.sidebar .logout span { display:initial !important; }
         .sidebar .sidebar-spacer { min-height:24px; }
-    
+
 /* Keep navigation anchored to the viewport at any browser zoom level. */
 .sidebar { position: fixed !important; inset: 0 auto 0 0 !important; width: min(250px, 86vw) !important; height: 100vh !important; height: 100dvh !important; max-height: 100dvh !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain; }
 .sidebar .sidebar-spacer { min-height: 20px; }
@@ -309,46 +309,16 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 </head>
 <body>
 <div class="app">
-    <aside class="sidebar">
-        <a class="brand" href="#dashboard" aria-label="NAP Monitoring dashboard">
-            <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 18V6l8 8V6m0 12V6l8 8V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="brand-text">NAP Monitoring<small>Network operations</small></span>
-        </a>
-        <div class="workspace">
-            <span class="workspace-avatar">NM</span>
-            <span class="workspace-copy"><strong>Network workspace</strong><small>Demo environment</small></span>
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <div class="nav-label">Workspace</div>
-        <nav class="nav" aria-label="Workspace navigation">
-            <a class="active" href="#dashboard" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Dashboard</span></a>
-            @if (auth()->user()->role === 'ADMIN')<a href="{{ route('network-map') }}"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Network map</span></a>@endif
-            @if (auth()->user()->hasPermission('olts'))<a href="{{ route('olts.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 17.5h.01m4-10h6m-6 10h6"/></svg><span>OLT management</span></a>@endif
-            @if (auth()->user()->hasPermission('lcps'))<a href="{{ route('lcps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>LCP management</span></a>@endif
-            @if (auth()->user()->hasPermission('naps'))<a href="{{ route('naps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>NAP management</span></a>@endif
-            @if (auth()->user()->hasPermission('subscribers'))<a href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg><span>Subscribers</span></a>@endif
-            @if (auth()->user()->role === 'ADMIN')<a href="{{ route('packages.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2m-4 5v3"/></svg><span>Packages</span></a>@endif
-        </nav>
-        <div class="nav-separator"></div>
-        <div class="nav-label">Management</div>
-        <nav class="nav" aria-label="Management navigation">
-            <a href="#activity"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/></svg><span>Reports &amp; activity</span></a>
-            @if (auth()->user()->role === 'ADMIN')<a href="{{ route('roles.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg><span>Roles</span></a>@endif
-            @if (auth()->user()->role === 'ADMIN')<a href="{{ route('users.index') }}">Users</a>@endif
-        </nav>
-        <div class="sidebar-spacer"></div>
-        <div class="sidebar-status"><span class="online-dot"></span><span>All systems operational</span></div>
-        
-    </aside>
-<button class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
+    @include('components.workspace-sidebar')
+
 
     <main class="main" id="dashboard">
         <header class="topbar">
             <div class="breadcrumbs"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h2m3 0h11M4 12h2m3 0h11M4 18h2m3 0h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Workspace</span><span>/</span><strong>Dashboard</strong></div>
             <div class="top-right">
-                <div class="search" aria-label="Search preview"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Search network...</span><kbd>˜ K</kbd></div>
-                <button class="top-icon" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg><span class="ping"></span></button>
-                <div class="user-menu" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">NO</span><span><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role_label }}</small></span><svg viewBox="0 0 20 20" fill="none"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+
+                <div class="user-menu" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span><span><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role_label }}</small></span><svg viewBox="0 0 20 20" fill="none"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
             <form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="signout-submit" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-8"/></svg><span>Sign out</span></button></form></div>
         </header>
 

@@ -41,28 +41,12 @@
     </style>
 </head>
 <body>
-<aside class="sidebar">
-    @if (auth()->user()->role === 'ADMIN')<a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark">NM</span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>@endif
-    <div class="workspace"><span class="workspace-avatar">NM</span><span class="workspace-copy"><strong>Network workspace</strong><small>Demo environment</small></span></div>
-    <div class="nav-label">Workspace</div>
-    <nav class="nav" aria-label="Workspace navigation">
-        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">â—« <span>Dashboard</span></a>@endif
-        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('network-map') }}">– <span>Network map</span></a>@endif
-        @if (auth()->user()->hasPermission('olts'))<a href="{{ route('olts.index') }}">â–¤ <span>OLT management</span></a>@endif
-        @if (auth()->user()->hasPermission('lcps'))<a href="{{ route('lcps.index') }}">˜ <span>LCP management</span></a>@endif
-        @if (auth()->user()->hasPermission('naps'))<a href="{{ route('naps.index') }}">– <span>NAP management</span></a>@endif
-        @if (auth()->user()->hasPermission('subscribers'))<a href="{{ route('subscribers.index') }}">§ <span>Subscribers</span></a>@endif
-        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('packages.index') }}">â–£ <span>Packages</span></a>@endif
-    </nav>
-    <div class="nav-separator"></div><div class="nav-label">Management</div>
-    <nav class="nav">@if (auth()->user()->role === 'ADMIN')<a href="{{ route('reports.index') }}"> <span>Reports &amp; activity</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('roles.index') }}">™ <span>Roles</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a class="active" href="{{ route('archive.index') }}">â–± <span>Archived</span></a>@endif</nav>
-    @if (auth()->user()->role === 'ADMIN')<nav class="nav"><a href="{{ route('users.index') }}"><span>Users</span></a></nav>@endif<div class="sidebar-spacer"></div><div class="sidebar-status"><span class="online-dot"></span> All systems operational</div>
-</aside>
-<button class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
+@include('components.workspace-sidebar')
+
 <main class="main">
     <header class="topbar">
         <div class="crumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>@if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Workspace</a>@endif<span>/</span><strong>Archived</strong></div>
-        <div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">NO</span><strong>{{ auth()->user()->name }}</strong></span></div>
+        <div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span><strong>{{ auth()->user()->name }}</strong></span></div>
     </header>
     <div class="content">
         <section class="heading"><div><div class="eyebrow">Records management</div><h1>Archived records</h1><p>Review deleted records and restore them when needed.</p></div><span class="badge">{{ array_sum($counts) }} archived</span></section>

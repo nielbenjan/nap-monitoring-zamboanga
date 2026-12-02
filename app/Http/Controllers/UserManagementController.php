@@ -13,11 +13,48 @@ use Illuminate\View\View;
 
 class UserManagementController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $roles = Role::query()->orderBy('name')->get();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', Rule::in($roles->pluck('role_key')->push('all')->all())],
+            'status' => ['nullable', Rule::in(['all', 'active', 'inactive'])],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $roleFilter = $filters['role'] ?? 'all';
+        $statusFilter = $filters['status'] ?? 'all';
+        $users = User::query()->with(['roleDefinition', 'department']);
+
+        if ($search !== '') {
+            $searchTerm = '%'.$search.'%';
+            $users->where(function ($query) use ($searchTerm): void {
+                $query->where('name', 'like', $searchTerm)
+                    ->orWhere('email', 'like', $searchTerm)
+                    ->orWhereHas('department', fn ($departmentQuery) => $departmentQuery->where('name', 'like', $searchTerm))
+                    ->orWhereHas('roleDefinition', fn ($roleQuery) => $roleQuery->where('name', 'like', $searchTerm));
+            });
+        }
+
+        if ($roleFilter !== 'all') {
+            $users->where('role', $roleFilter);
+        }
+
+        if ($statusFilter === 'active') {
+            $users->where('is_active', true);
+        } elseif ($statusFilter === 'inactive') {
+            $users->where('is_active', false);
+        }
+
         return view('users', [
-            'users' => User::query()->with(['roleDefinition', 'department'])->orderBy('name')->get(),
-            'roles' => Role::query()->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN')->orderBy('name')->get(),
+            'users' => $users->orderBy('name')->paginate(15)->withQueryString(),
+            'roles' => $roles,
+            'assignableRoles' => $roles->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN'),
+            'filters' => [
+                'search' => $search,
+                'role' => $roleFilter,
+                'status' => $statusFilter,
+            ],
         ]);
     }
 
@@ -26,7 +63,7 @@ class UserManagementController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN')],
+            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNot('role_key', 'ADMIN')],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
         abort_if($data['role'] === 'ADMIN', 403);
@@ -51,7 +88,7 @@ class UserManagementController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
-            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN')],
+            'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNot('role_key', 'ADMIN')],
             'password' => ['nullable', 'string', 'min:12', 'confirmed'],
         ]);
 

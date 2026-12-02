@@ -15,26 +15,16 @@
     </style>
 </head>
 <body>
-<aside class="sidebar">
-    @if (auth()->user()->role === 'ADMIN')<a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark">NM</span><span class="brand-copy">NAP Monitoring<small>Network operations</small></span></a>@endif
-    <div class="workspace"><span class="workspace-avatar">NM</span><span class="workspace-copy"><strong>Network workspace</strong><small>Demo environment</small></span></div>
-    <div class="nav-label">Workspace</div>
-    <nav class="nav" aria-label="Workspace navigation">
-        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}"><span>Dashboard</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('network-map') }}"><span>Network map</span></a>@endif
-        @if (auth()->user()->hasPermission('olts'))<a href="{{ route('olts.index') }}"><span>OLT management</span></a>@endif@if (auth()->user()->hasPermission('lcps'))<a class="active" href="{{ route('lcps.index') }}"><span>LCP management</span></a>@endif
-        @if (auth()->user()->hasPermission('naps'))<a href="{{ route('naps.index') }}"><span>NAP management</span></a>@endif@if (auth()->user()->hasPermission('subscribers'))<a href="{{ route('subscribers.index') }}"><span>Subscribers</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('packages.index') }}"><span>Packages</span></a>@endif
-    </nav><div class="nav-separator"></div><div class="nav-label">Management</div><nav class="nav">@if (auth()->user()->role === 'ADMIN')<a href="{{ route('reports.index') }}"><span>Reports &amp; activity</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('roles.index') }}"><span>Roles</span></a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('archive.index') }}"><span>Archived</span></a>@endif</nav>
-    @if (auth()->user()->role === 'ADMIN')<nav class="nav"><a href="{{ route('users.index') }}"><span>Users</span></a></nav>@endif<div class="sidebar-spacer"></div><div class="sidebar-status"><span class="online-dot"></span> All systems operational</div>
-</aside>
-<button class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
+@include('components.workspace-sidebar')
+
 <main class="main">
     <header class="topbar"><div class="breadcrumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>@if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Workspace</a>@endif<span>/</span><strong>LCP management</strong></div><div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span>{{ auth()->user()->name }}</span></div></header>
     <div class="content">
-        <section class="page-heading"><div><div class="eyebrow">Network distribution</div><h1>Local Connection Points</h1><p>Manage each LCP, its parent OLT connection, location, and NAP capacity.</p></div><div class="actions"><button class="primary" id="open-create" type="button">ï¼‹ Add new LCP</button></div></section>
+        <section class="page-heading"><div><div class="eyebrow">Network distribution</div><h1>Local Connection Points</h1><p>Manage each LCP, its parent OLT connection, location, and NAP capacity.</p></div><div class="actions"><button class="primary" id="open-create" type="button">Add LCP</button></div></section>
         @if (session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
         @if ($errors->any())<div class="errors" role="alert"><strong>Please correct these fields:</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <section class="filters" aria-label="Filter LCPs"><input id="lcp-search" type="search" placeholder="Search LCP, OLT, address..." aria-label="Search LCPs"><select id="status-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select><span class="result-count">{{ $lcps->total() }} records</span></section>
-        <section class="card"><div class="card-head"><h2>LCP inventory</h2><span>Records are saved to your database.</span></div><div class="table-wrap"><table><thead><tr><th>LCP</th><th>Parent OLT</th><th>Frame / slot / port</th><th>Address</th><th>NAP capacity</th><th>Coordinates</th><th>Status</th><th>Actions</th></tr></thead><tbody id="lcp-rows">
+        <section class="card"><div class="card-head"><h2>LCP inventory</h2><span></span></div><div class="table-wrap"><table><thead><tr><th>LCP</th><th>Parent OLT</th><th>Frame / slot / port</th><th>Address</th><th>NAP capacity</th><th>Coordinates</th><th>Status</th><th>Actions</th></tr></thead><tbody id="lcp-rows">
             @forelse ($lcps as $lcp)
                 <tr data-id="{{ $lcp->getKey() }}" data-name="{{ $lcp->lcp_name }}" data-olt="{{ $lcp->olt_id }}" data-frame="{{ $lcp->frame }}" data-slot="{{ $lcp->slot }}" data-port="{{ $lcp->port }}" data-address="{{ $lcp->address }}" data-latitude="{{ $lcp->latitude }}" data-longitude="{{ $lcp->longitude }}" data-max-naps="{{ $lcp->max_naps }}" data-status="{{ strtolower($lcp->status) }}">
                     <td><strong>{{ $lcp->lcp_name }}</strong><small>{{ $lcp->naps_count }} connected NAPs</small></td><td>{{ $lcp->olt?->olt_name ?? 'Unassigned OLT' }}</td><td>{{ $lcp->frame }} / {{ $lcp->slot }} / {{ $lcp->port }}</td><td>{{ $lcp->address ?: '-' }}</td><td>{{ $lcp->naps_count }} / {{ $lcp->max_naps }}</td><td>{{ $lcp->latitude && $lcp->longitude ? $lcp->latitude.', '.$lcp->longitude : '-' }}</td><td><span class="pill {{ strtolower($lcp->status) === 'active' ? '' : 'inactive' }}">{{ ucfirst(strtolower($lcp->status)) }}</span></td>

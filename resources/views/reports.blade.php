@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reports · {{ config('app.name', 'NAP Monitoring') }}</title>
+    <title>Reports - {{ config('app.name', 'NAP Monitoring') }}</title>
     <style>
         :root { --ink:#172536; --muted:#8190a1; --line:#e5eaf0; --blue:#3978f6; --nav:#101d2b; }
         * { box-sizing:border-box; }
@@ -48,17 +48,10 @@
         if (size === 'small' || size === 'large') document.body.classList.add(`text-size-${size}`);
     } catch (error) { /* Keep the default page appearance when storage is unavailable. */ }
 </script>
-<aside class="sidebar" id="sidebar">
-    @if (auth()->user()->role === 'ADMIN')<a class="brand" href="{{ route('dashboard') }}">NAP Monitoring<small>Network operations</small></a>@endif
-    <span class="nav-label">Workspace</span><nav class="nav">
-        @if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Dashboard</a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('network-map') }}">Network map</a>@endif
-        @if (auth()->user()->hasPermission('olts'))<a href="{{ route('olts.index') }}">OLT management</a>@endif@if (auth()->user()->hasPermission('lcps'))<a href="{{ route('lcps.index') }}">LCP management</a>@endif
-        @if (auth()->user()->hasPermission('naps'))<a href="{{ route('naps.index') }}">NAP management</a>@endif@if (auth()->user()->hasPermission('subscribers'))<a href="{{ route('subscribers.index') }}">Subscribers</a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('packages.index') }}">Packages</a>@endif
-    </nav><span class="nav-label">Management</span><nav class="nav">@if (auth()->user()->role === 'ADMIN')<a class="active" href="{{ route('reports.index') }}">Reports &amp; activity</a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('roles.index') }}">Roles</a>@endif@if (auth()->user()->role === 'ADMIN')<a href="{{ route('users.index') }}">Users</a>@endif</nav>
-</aside>
-<button class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
+@include('components.workspace-sidebar')
+
 <main class="main">
-    <header class="topbar"><div class="crumb"><button class="button secondary" type="button" id="menu-toggle" aria-label="Toggle navigation">â˜°</button><span>Workspace</span><span>/</span><strong>Reports &amp; activity</strong></div><div class="top-actions"><div class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role_label }}</small></div><form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="signout-submit" type="submit">Sign out</button></form></div></header>
+    <header class="topbar"><div class="crumb"><button class="menu-toggle" type="button" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><span>Workspace</span><span>/</span><strong>Reports &amp; activity</strong></div><div class="top-actions"><div class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role_label }}</small></div><form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="signout-submit" type="submit">Sign out</button></form></div></header>
     <div class="content">
         <section class="heading"><div><span class="eyebrow">Operations analytics</span><h1>{{ $title }}</h1><p>{{ $rangeLabel }} · Summary of subscribers, equipment, invoices, and payments.</p></div><a class="button" href="{{ route('reports.download', ['period' => $period, 'date' => $date->toDateString()]) }}">Download PDF</a></section>
         <form class="filters" method="GET" action="{{ route('reports.index') }}">
@@ -70,13 +63,13 @@
             <article class="metric"><span>New subscribers</span><strong>{{ number_format($metrics['subscribers']) }}</strong><small>Created during this period</small></article>
             <article class="metric"><span>Network additions</span><strong>{{ number_format($metrics['olts'] + $metrics['lcps'] + $metrics['naps']) }}</strong><small>{{ $metrics['olts'] }} OLTs · {{ $metrics['lcps'] }} LCPs · {{ $metrics['naps'] }} NAPs</small></article>
             <article class="metric"><span>Invoices issued</span><strong>{{ number_format($metrics['invoices']) }}</strong><small>PHP {{ number_format($metrics['invoiced'], 2) }} invoiced</small></article>
-            <article class="metric"><span>Payments collected</span><strong>â‚±{{ number_format($metrics['payments'], 2) }}</strong><small>Completed payments only</small></article>
+            <article class="metric"><span>Payments collected</span><strong>PHP {{ number_format($metrics['payments'], 2) }}</strong><small>Completed payments only</small></article>
         </section>
         <section class="grid">
             <article class="card"><div class="card-head"><div><h2>{{ $rowLabel }} subscriber activity</h2><p>New subscriber records by {{ strtolower($rowLabel) }}</p></div></div><div class="chart"><canvas id="report-chart" aria-label="Subscriber activity bar chart" role="img">Subscriber activity chart</canvas></div></article>
-            <article class="card"><div class="card-head"><div><h2>Report period</h2><p>{{ $rangeLabel }}</p></div></div><div class="table-wrap"><table><tbody><tr><th>Activity days</th><td>{{ count($dailyRows) }}</td></tr><tr><th>Subscribers</th><td>{{ number_format($metrics['subscribers']) }}</td></tr><tr><th>Invoiced</th><td>â‚±{{ number_format($metrics['invoiced'], 2) }}</td></tr><tr><th>Collected</th><td>â‚±{{ number_format($metrics['payments'], 2) }}</td></tr></tbody></table></div></article>
+            <article class="card"><div class="card-head"><div><h2>Report period</h2><p>{{ $rangeLabel }}</p></div></div><div class="table-wrap"><table><tbody><tr><th>Activity days</th><td>{{ count($dailyRows) }}</td></tr><tr><th>Subscribers</th><td>{{ number_format($metrics['subscribers']) }}</td></tr><tr><th>Invoiced</th><td>PHP {{ number_format($metrics['invoiced'], 2) }}</td></tr><tr><th>Collected</th><td>PHP {{ number_format($metrics['payments'], 2) }}</td></tr></tbody></table></div></article>
         </section>
-        <article class="card" style="margin-top:14px"><div class="card-head"><div><h2>Daily breakdown</h2><p>Subscriber additions and completed payments</p></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>New subscribers</th><th>Payments collected</th></tr></thead><tbody>@foreach ($dailyRows as $row)<tr><td>{{ $row['date'] }}</td><td>{{ number_format($row['subscribers']) }}</td><td>â‚±{{ number_format($row['payments'], 2) }}</td></tr>@endforeach</tbody></table></div></article>
+        <article class="card" style="margin-top:14px"><div class="card-head"><div><h2>Daily breakdown</h2><p>Subscriber additions and completed payments</p></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>New subscribers</th><th>Payments collected</th></tr></thead><tbody>@foreach ($dailyRows as $row)<tr><td>{{ $row['date'] }}</td><td>{{ number_format($row['subscribers']) }}</td><td>PHP {{ number_format($row['payments'], 2) }}</td></tr>@endforeach</tbody></table></div></article>
         <article class="card" style="margin-top:14px"><div class="card-head"><div><h2>Recent activity</h2><p>Latest record changes across equipment, subscribers, and packages</p></div></div><div class="table-wrap"><table><thead><tr><th>When</th><th>Activity</th><th>Created by</th></tr></thead><tbody>@forelse ($activities as $activity)<tr><td>{{ $activity['date'] }}</td><td>{{ $activity['description'] }}</td><td>{{ $activity['user'] }}</td></tr>@empty<tr><td colspan="3" class="empty">No recent activity is available.</td></tr>@endforelse</tbody></table></div></article>
     </div>
 </main>

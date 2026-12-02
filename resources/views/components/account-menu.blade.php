@@ -27,6 +27,18 @@
 .profile-info div { display:grid; gap:4px; }
 .profile-info span { color:#8794a3; font-size:10px; }
 .profile-info strong { color:#283b52; font-size:12px; }
+.profile-form { display:grid; gap:12px; padding:18px 20px 20px; }
+.profile-field { display:grid; gap:6px; }
+.profile-field label { color:#52657b; font-size:11px; font-weight:650; }
+.profile-field input { width:100%; height:39px; padding:0 11px; border:1px solid #dce4ee; border-radius:8px; background:#fff; color:#25364b; font:inherit; font-size:12px; }
+.profile-field input:focus { outline:3px solid rgb(57 120 246 / 12%); border-color:#3978f6; }
+.profile-help,.profile-error { font-size:10px; }
+.profile-help { color:#8794a3; }
+.profile-error { color:#bd4353; }
+.profile-form-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:5px; }
+.profile-form-actions button { min-height:36px; padding:0 12px; border:1px solid #dce4ee; border-radius:8px; background:#fff; color:#40556e; font:inherit; font-size:11px; font-weight:650; cursor:pointer; }
+.profile-form-actions button[type="submit"] { border-color:#3978f6; background:#3978f6; color:#fff; }
+.profile-status-toast { position:fixed; top:18px; right:18px; z-index:100; max-width:min(420px,calc(100vw - 36px)); padding:12px 16px; border:1px solid #bce8d8; border-radius:10px; background:#effbf5; color:#117a59; box-shadow:0 12px 32px rgb(20 34 52 / 12%); font-size:12px; }
 .archive-header-link { display:inline-flex; min-height:34px; align-items:center; gap:7px; padding:0 11px; border:1px solid #dce5f0; border-radius:8px; background:#fff; color:#4f6680; font-size:10px; font-weight:650; white-space:nowrap; }
 .archive-header-link:hover { border-color:#afc4e2; background:#f5f8fd; color:#315b9c; }
 .archive-header-link svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -35,8 +47,24 @@ body.dark-mode .account-menu button:hover,body.dark-mode .account-menu a:hover {
 body.dark-mode .archive-header-link { border-color:#334154; background:#182332; color:#dce5f1; }
 body.dark-mode .account-menu .menu-divider { background:#334154; }
 body.dark-mode .profile-dialog-head { border-color:#334154; }
+body.dark-mode .profile-field label,body.dark-mode .profile-field input,body.dark-mode .profile-form-actions button { color:#e7edf6; }
+body.dark-mode .profile-field input,body.dark-mode .profile-form-actions button { border-color:#334154; background:#182332; }
+body.dark-mode .profile-form-actions button[type="submit"] { border-color:#3978f6; background:#3978f6; }
 @media(max-width:680px) { .account-trigger { width:25px; } .account-menu { top:calc(100% + 8px); } }
 </style>
+@if (session('profile_status'))<div class="profile-status-toast" role="status">{{ session('profile_status') }}</div>@endif
+<dialog class="profile-dialog" id="profile-dialog" @if ($errors->profile->any()) data-open="true" @endif>
+    <div class="profile-dialog-head"><h2>Edit my profile</h2><button class="profile-dialog-close" type="button" aria-label="Close profile">&times;</button></div>
+    <form class="profile-form" method="POST" action="{{ route('profile.update') }}">
+        @csrf @method('PATCH')
+        <div class="profile-field"><label for="profile-name">Full name</label><input id="profile-name" name="name" value="{{ old('name', auth()->user()->name) }}" autocomplete="name" required maxlength="255">@error('name', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
+        <div class="profile-field"><label for="profile-email">Email address</label><input id="profile-email" name="email" type="email" value="{{ old('email', auth()->user()->email) }}" autocomplete="email" required maxlength="255">@error('email', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
+        <div class="profile-field"><label for="profile-current-password">Current password</label><input id="profile-current-password" name="current_password" type="password" autocomplete="current-password"><span class="profile-help">Required only when changing your password.</span>@error('current_password', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
+        <div class="profile-field"><label for="profile-password">New password</label><input id="profile-password" name="password" type="password" autocomplete="new-password" minlength="12"><span class="profile-help">Leave blank to keep your current password. Use at least 12 characters.</span>@error('password', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
+        <div class="profile-field"><label for="profile-password-confirmation">Confirm new password</label><input id="profile-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12"></div>
+        <div class="profile-form-actions"><button class="profile-dialog-cancel" type="button">Cancel</button><button type="submit">Save changes</button></div>
+    </form>
+</dialog>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const header = document.querySelector('.topbar');
@@ -57,11 +85,10 @@ document.addEventListener('DOMContentLoaded', () => {
     archiveLink.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v12H3zM2 2h16v3H2zm5 7h6"/></svg><span>Archived</span>';
     identity.insertAdjacentElement('beforebegin', archiveLink);
 
-    const name = identity.querySelector('strong')?.textContent.trim() || identity.textContent.replace('NO', '').trim();
-    const role = identity.dataset.role || identity.querySelector('small')?.textContent.trim() || 'Network administrator';
+    const avatarText = identity.querySelector('.user-avatar')?.textContent.trim() || '';
     const control = document.createElement('div');
     control.className = 'account-control';
-    control.innerHTML = `<button class="account-trigger" type="button" aria-label="Open account menu" aria-expanded="false" aria-controls="account-menu"><svg viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"/></svg></button><div class="account-menu" id="account-menu" hidden><button class="profile-open" type="button"><svg viewBox="0 0 20 20"><circle cx="10" cy="6.5" r="3"/><path d="M3.5 17a6.5 6.5 0 0 1 13 0"/></svg><span>My profile</span></button><div class="menu-divider"></div><div class="account-menu-heading">Settings</div><button class="theme-toggle" type="button"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m14.51-6.01-1.42 1.42M5.41 14.59l-1.42 1.42m12.02 0-1.42-1.42M5.41 5.41 3.99 3.99"/></svg><span class="theme-label">Dark mode</span><span class="menu-state theme-state">Off</span></button><div class="account-menu-heading">Text size</div><div class="text-size-row"><button type="button" data-text-size="small">AA-</button><button type="button" data-text-size="normal">Default</button><button type="button" data-text-size="large">A+</button></div><div class="menu-divider"></div></div>`;
+    control.innerHTML = `<button class="account-trigger" type="button" aria-label="Open account menu" aria-expanded="false" aria-controls="account-menu"><svg viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"/></svg></button><div class="account-menu" id="account-menu" hidden><button class="profile-open" type="button"><svg viewBox="0 0 20 20"><circle cx="10" cy="6.5" r="3"/><path d="M3.5 17a6.5 6.5 0 0 1 13 0"/></svg><span>Edit my profile</span></button><div class="menu-divider"></div><div class="account-menu-heading">Settings</div><button class="theme-toggle" type="button"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m14.51-6.01-1.42 1.42M5.41 14.59l-1.42 1.42m12.02 0-1.42-1.42M5.41 5.41 3.99 3.99"/></svg><span class="theme-label">Dark mode</span><span class="menu-state theme-state">Off</span></button><div class="account-menu-heading">Text size</div><div class="text-size-row"><button type="button" data-text-size="small">AA-</button><button type="button" data-text-size="normal">Default</button><button type="button" data-text-size="large">A+</button></div><div class="menu-divider"></div></div>`;
     identity.insertAdjacentElement('afterend', control);
 
     const accountMenu = control.querySelector('.account-menu');
@@ -71,7 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
     settingsButton.type = 'button';
     settingsButton.className = 'settings-open';
     settingsButton.setAttribute('aria-expanded', 'false');
-    settingsButton.innerHTML = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 1.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m14.51-6.01-1.42 1.42M5.41 14.59l-1.42 1.42m12.02 0-1.42-1.42M5.41 5.41 3.99 3.99"/></svg><span>Settings</span><span class="menu-state">º</span>';
+    settingsButton.innerHTML = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 1.5v2m0 13v2m8.5-8.5h-2m-13 0h-2m14.51-6.01-1.42 1.42M5.41 14.59l-1.42 1.42m12.02 0-1.42-1.42M5.41 5.41 3.99 3.99"/></svg><span>Settings</span><span class="menu-state">›</span>';
     const settingsControls = document.createElement('div');
     settingsControls.className = 'settings-controls';
     settingsControls.hidden = true;
@@ -90,15 +117,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (signOut) accountMenu.append(signOut);
 
-    const profileDialog = document.createElement('dialog');
-    profileDialog.className = 'profile-dialog';
-    profileDialog.innerHTML = `<div class="profile-dialog-head"><h2>My profile</h2><button class="profile-dialog-close" type="button" aria-label="Close profile">?</button></div><div class="profile-info"><div><span>Name</span><strong class="profile-name"></strong></div><div><span>Role</span><strong class="profile-role"></strong></div><div><span>Email</span><strong class="profile-email"></strong></div></div>`;
-    profileDialog.querySelector('.profile-name').textContent = name;
-    profileDialog.querySelector('.profile-role').textContent = role;
-    profileDialog.querySelector('.profile-email').textContent = identity.dataset.email || '?';
-    document.body.append(profileDialog);
+    const profileDialog = document.getElementById('profile-dialog');
     accountMenu.querySelector('.profile-open').addEventListener('click', () => { closeMenu(); profileDialog.showModal(); });
-    profileDialog.querySelector('.profile-dialog-close').addEventListener('click', () => profileDialog.close());
+    profileDialog.querySelectorAll('.profile-dialog-close, .profile-dialog-cancel').forEach((button) => button.addEventListener('click', () => profileDialog.close()));
+    if (profileDialog.dataset.open === 'true') profileDialog.showModal();
 
     const themeButton = accountMenu.querySelector('.theme-toggle');
     const applyTheme = (theme) => {

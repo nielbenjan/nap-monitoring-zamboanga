@@ -13,6 +13,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\UserProfileController;
 use App\Http\Middleware\EnsureAdministrator;
 use App\Http\Middleware\EnsureRolePermission;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,8 @@ Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth'
 Route::view('/', 'landing')->name('landing');
 
 Route::middleware('auth')->group(function (): void {
+    Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
+
     Route::middleware(EnsureAdministrator::class)->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/network-map', [NetworkMapController::class, 'index'])->name('network-map');
