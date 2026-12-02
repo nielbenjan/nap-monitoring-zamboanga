@@ -26,16 +26,20 @@ class ReportController extends Controller
             '',
             'SUMMARY',
             'New subscribers: '.$data['metrics']['subscribers'],
-            'New OLTs: '.$data['metrics']['olts'].' | New LCPs: '.$data['metrics']['lcps'].' | New NAPs: '.$data['metrics']['naps'],
-            'Invoices issued: '.$data['metrics']['invoices'].' | Invoiced total: PHP '.number_format($data['metrics']['invoiced'], 2),
-            'Completed payments: PHP '.number_format($data['metrics']['payments'], 2),
+            'New OLTs: '.$data['metrics']['olts'],
+            'New LCPs: '.$data['metrics']['lcps'],
+            'New NAPs: '.$data['metrics']['naps'],
             '',
             strtoupper($data['rowLabel']).' BREAKDOWN',
-            'Period                 Subscribers       Payments (PHP)',
+            'Period                 Subscribers       OLTs       LCPs       NAPs',
         ];
 
         foreach ($data['dailyRows'] as $row) {
-            $lines[] = str_pad($row['label'], 23).str_pad((string) $row['subscribers'], 18).number_format($row['payments'], 2);
+            $lines[] = str_pad($row['label'], 23)
+                .str_pad((string) $row['subscribers'], 18)
+                .str_pad((string) $row['olts'], 11)
+                .str_pad((string) $row['lcps'], 11)
+                .(string) $row['naps'];
         }
 
         $lines[] = '';
@@ -65,11 +69,15 @@ class ReportController extends Controller
             'yearly' => [$date->startOfYear(), $date->endOfYear()],
             default => [$date->startOfMonth(), $date->endOfMonth()],
         };
-        $subscriberRows = DB::table('subscribers')->whereNull('deleted_at')->whereBetween('created_at', [$start, $end])
-            ->selectRaw('DATE(created_at) as report_day, COUNT(*) as total')->groupByRaw('DATE(created_at)')->pluck('total', 'report_day');
-        $paymentRows = DB::table('payments')->whereNull('deleted_at')->where('status', 'completed')
-            ->whereBetween('payment_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw('payment_date as report_day, SUM(amount) as total')->groupBy('payment_date')->pluck('total', 'report_day');
+        $activityRows = [];
+        foreach (['subscribers', 'olts', 'lcps', 'naps'] as $table) {
+            $activityRows[$table] = DB::table($table)
+                ->whereNull('deleted_at')
+                ->whereBetween('created_at', [$start, $end])
+                ->selectRaw('DATE(created_at) as report_day, COUNT(*) as total')
+                ->groupByRaw('DATE(created_at)')
+                ->pluck('total', 'report_day');
+        }
 
         $rowStart = $period === 'yearly' ? $start->startOfMonth() : $start->startOfDay();
         $rowEnd = $period === 'yearly' ? $end->startOfMonth() : $end->startOfDay();
@@ -78,30 +86,29 @@ class ReportController extends Controller
         for ($bucket = $rowStart; $bucket <= $rowEnd; $bucket = $bucket->{$increment}()) {
             $bucketStart = $period === 'yearly' ? $bucket->startOfMonth() : $bucket;
             $bucketEnd = $period === 'yearly' ? $bucket->endOfMonth() : $bucket;
-            $bucketSubscriberCount = 0;
-            $bucketPaymentTotal = 0.0;
+            $bucketCounts = array_fill_keys(array_keys($activityRows), 0);
             for ($day = $bucketStart; $day <= $bucketEnd; $day = $day->addDay()) {
                 $key = $day->toDateString();
-                $bucketSubscriberCount += (int) ($subscriberRows[$key] ?? 0);
-                $bucketPaymentTotal += (float) ($paymentRows[$key] ?? 0);
+                foreach ($activityRows as $table => $dailyTotals) {
+                    $bucketCounts[$table] += (int) ($dailyTotals[$key] ?? 0);
+                }
             }
 
             $dailyRows[] = [
                 'label' => $period === 'yearly' ? $bucket->format('M Y') : $bucket->format('M j'),
                 'date' => $period === 'yearly' ? $bucket->format('Y-m') : $bucket->toDateString(),
-                'subscribers' => $bucketSubscriberCount,
-                'payments' => $bucketPaymentTotal,
+                'subscribers' => $bucketCounts['subscribers'],
+                'olts' => $bucketCounts['olts'],
+                'lcps' => $bucketCounts['lcps'],
+                'naps' => $bucketCounts['naps'],
             ];
         }
 
         $metrics = [
-            'subscribers' => DB::table('subscribers')->whereNull('deleted_at')->whereBetween('created_at', [$start, $end])->count(),
-            'olts' => DB::table('olts')->whereNull('deleted_at')->whereBetween('created_at', [$start, $end])->count(),
-            'lcps' => DB::table('lcps')->whereNull('deleted_at')->whereBetween('created_at', [$start, $end])->count(),
-            'naps' => DB::table('naps')->whereNull('deleted_at')->whereBetween('created_at', [$start, $end])->count(),
-            'invoices' => DB::table('invoices')->whereNull('deleted_at')->whereBetween('invoice_date', [$start->toDateString(), $end->toDateString()])->count(),
-            'invoiced' => (float) DB::table('invoices')->whereNull('deleted_at')->whereBetween('invoice_date', [$start->toDateString(), $end->toDateString()])->sum('total'),
-            'payments' => (float) DB::table('payments')->whereNull('deleted_at')->where('status', 'completed')->whereBetween('payment_date', [$start->toDateString(), $end->toDateString()])->sum('amount'),
+            'subscribers' => (int) $activityRows['subscribers']->sum(),
+            'olts' => (int) $activityRows['olts']->sum(),
+            'lcps' => (int) $activityRows['lcps']->sum(),
+            'naps' => (int) $activityRows['naps']->sum(),
         ];
 
         return [
@@ -116,7 +123,6 @@ class ReportController extends Controller
             'chartData' => [
                 'labels' => array_column($dailyRows, 'label'),
                 'subscribers' => array_column($dailyRows, 'subscribers'),
-                'payments' => array_column($dailyRows, 'payments'),
             ],
         ];
     }
