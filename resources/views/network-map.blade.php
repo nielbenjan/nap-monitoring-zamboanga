@@ -49,8 +49,8 @@
         .billing { color: #198754; }
         .user { display: flex; align-items: center; gap: 8px; margin-left: 7px; color: #516276; font-size: 10px; }
         .user-avatar { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #e9efff; color: #5378c8; font-size: 9px; font-weight: 750; }
-        .page { padding: 22px 26px 25px; }
-        .map-card { overflow: hidden; border: 1px solid #e2e7ee; border-radius: 11px; background: #fff; box-shadow: 0 5px 18px rgb(22 36 54 / 4%); }
+        .page { width: 100%; padding: 22px 12px 25px; }
+        .map-card { width: 100%; overflow: hidden; border: 1px solid #e2e7ee; border-radius: 11px; background: #fff; box-shadow: 0 5px 18px rgb(22 36 54 / 4%); }
         .map-heading { display: flex; min-height: 55px; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #edf0f4; }
         .map-heading h1 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.02em; }
         .demo-tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid #f2e4c4; border-radius: 20px; background: #fff9ec; color: #9a7130; font-size: 9px; font-weight: 650; }
@@ -155,7 +155,7 @@
             .logout { justify-content: center; width: 100%; padding: 0; }
             .main { margin-left: 70px; }
             .topbar { padding: 0 17px; }
-            .page { padding: 17px; }
+            .page { padding: 17px 10px; }
             .toolbar { align-items: flex-start; flex-direction: column; }
             .location-picker input { flex: 1 1 220px; }
             .filterbar { align-items: flex-start; flex-direction: column; }
@@ -172,7 +172,7 @@
             .main { margin: 0; }
             .topbar { position: static; height: 55px; padding: 0 12px; }
             .user { display: none; }
-            .page { padding: 11px; }
+            .page { padding: 11px 7px; }
             .map-heading { min-height: 47px; padding: 0 12px; }
             .toolbar { gap: 8px; padding: 8px; }
             .toolgroup { gap: 4px; }
