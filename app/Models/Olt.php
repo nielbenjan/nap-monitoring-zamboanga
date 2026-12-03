@@ -20,11 +20,11 @@ class Olt extends Model
 
     protected $primaryKey = 'olt_id';
 
-    protected $fillable = ['olt_name', 'device_id', 'olt_ip', 'location', 'total_frames', 'slots_per_frame', 'ports_per_slot', 'total_ports', 'status', 'user_id', 'updated_by'];
+    protected $fillable = ['olt_name', 'device_id', 'olt_ip', 'location', 'latitude', 'longitude', 'total_frames', 'slots_per_frame', 'ports_per_slot', 'total_ports', 'status', 'user_id', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['total_frames' => 'integer', 'slots_per_frame' => 'integer', 'ports_per_slot' => 'integer', 'total_ports' => 'integer'];
+        return ['latitude' => 'decimal:8', 'longitude' => 'decimal:8', 'total_frames' => 'integer', 'slots_per_frame' => 'integer', 'ports_per_slot' => 'integer', 'total_ports' => 'integer'];
     }
 
     public function device(): BelongsTo

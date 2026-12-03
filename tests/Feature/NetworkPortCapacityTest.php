@@ -19,12 +19,14 @@ class NetworkPortCapacityTest extends TestCase
     {
         $admin = $this->createAdmin();
 
-        foreach ([['OLT-X7', 7, 112], ['OLT-X2', 7, 112]] as [$code, $slots, $capacity]) {
+        foreach ([['OLT-X7', 7, 112], ['OLT-X2', 2, 32]] as [$code, $slots, $capacity]) {
             $device = Device::query()->where('device_code', $code)->firstOrFail();
             $this->actingAs($admin)->post(route('olts.store'), [
                 'name' => $code,
                 'ip' => $code === 'OLT-X7' ? '192.0.2.71' : '192.0.2.72',
                 'location' => 'Zamboanga City',
+                'latitude' => '6.92123400',
+                'longitude' => '122.07987600',
                 'version' => $code === 'OLT-X7' ? 'X7' : 'X2',
                 'status' => 'ACTIVE',
             ])->assertRedirect();
@@ -45,8 +47,8 @@ class NetworkPortCapacityTest extends TestCase
             ->assertSee('OLT version *')
             ->assertSee('value="X7"', false)
             ->assertSee('value="X2"', false)
-            ->assertSee('data-capacity="112"', false)
-            ->assertSee('data-slots="7"', false)
+            ->assertSee('value="X7" data-slots="7" data-capacity="112"', false)
+            ->assertSee('value="X2" data-slots="2" data-capacity="32"', false)
             ->assertSee('olt-capacity-preview');
     }
 
@@ -64,14 +66,16 @@ class NetworkPortCapacityTest extends TestCase
             'name' => 'OLT before model seed',
             'ip' => '192.0.2.73',
             'location' => 'Zamboanga City',
+            'latitude' => '6.92123400',
+            'longitude' => '122.07987600',
             'version' => 'X2',
             'status' => 'ACTIVE',
         ])->assertRedirect();
 
         $olt = Olt::query()->where('olt_name', 'OLT before model seed')->firstOrFail();
         $this->assertSame('X2', $olt->device?->device_model);
-        $this->assertSame(7, $olt->slots_per_frame);
-        $this->assertSame(112, $olt->total_ports);
+        $this->assertSame(2, $olt->slots_per_frame);
+        $this->assertSame(32, $olt->total_ports);
     }
 
     public function test_olt_status_toggle_persists_and_updates_the_editor(): void
@@ -97,9 +101,9 @@ class NetworkPortCapacityTest extends TestCase
             'olt_ip' => '192.0.2.91',
             'location' => 'Other branch',
             'total_frames' => 1,
-            'slots_per_frame' => 7,
+            'slots_per_frame' => 2,
             'ports_per_slot' => 16,
-            'total_ports' => 112,
+            'total_ports' => 32,
             'status' => 'ACTIVE',
             'user_id' => $admin->getKey(),
         ]);
@@ -197,6 +201,73 @@ class NetworkPortCapacityTest extends TestCase
         $this->assertSame(0, $subscriber->nap_port);
     }
 
+    public function test_created_subscriber_is_saved_and_visible_on_the_unfiltered_list(): void
+    {
+        $admin = $this->createAdmin();
+        $olt = $this->createOlt($admin);
+        $lcp = Lcp::query()->create([
+            'olt_id' => $olt->getKey(),
+            'frame' => 0,
+            'slot' => 1,
+            'port' => 0,
+            'lcp_name' => 'Subscriber visibility LCP',
+            'max_naps' => 4,
+            'status' => 'ACTIVE',
+        ]);
+        $nap = Nap::query()->create([
+            'lcp_id' => $lcp->getKey(),
+            'nap_number' => 1,
+            'nap_name' => 'Subscriber visibility NAP',
+            'lcp_port' => 0,
+            'max_subscribers' => 16,
+            'status' => 'ACTIVE',
+        ]);
+
+        $this->actingAs($admin)->from(route('subscribers.index', ['search' => 'not-this-subscriber', 'page' => 9]))
+            ->post(route('subscribers.store'), [
+                'subscriber_name' => 'New Visible Subscriber',
+                'nap_id' => $nap->getKey(),
+                'billing_frequency' => 'monthly',
+                'payment_terms' => 'prepaid',
+                'status' => 'ACTIVE',
+            ])
+            ->assertRedirect(route('subscribers.index'))
+            ->assertSessionHas('success', 'Subscriber created.');
+
+        $subscriber = Subscriber::query()->where('subscriber_name', 'New Visible Subscriber')->firstOrFail();
+        $this->assertSame($nap->getKey(), $subscriber->nap_id);
+        $this->get(route('subscribers.index'))
+            ->assertOk()
+            ->assertSee('New Visible Subscriber')
+            ->assertSee('subscriber-save-notice', false)
+            ->assertSee('style="display:block"', false);
+    }
+
+    public function test_olt_coordinates_are_saved_and_network_map_uses_them_for_hoverable_markers(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)->post(route('olts.store'), [
+            'name' => 'Mapped OLT',
+            'ip' => '192.0.2.74',
+            'location' => 'Zamboanga City',
+            'latitude' => '6.92123400',
+            'longitude' => '122.07987600',
+            'version' => 'X7',
+            'status' => 'ACTIVE',
+        ])->assertRedirect();
+
+        $olt = Olt::query()->where('olt_name', 'Mapped OLT')->firstOrFail();
+        $this->assertSame('6.92123400', $olt->latitude);
+        $this->assertSame('122.07987600', $olt->longitude);
+        $this->get(route('network-map'))
+            ->assertOk()
+            ->assertSee('6.921234', false)
+            ->assertSee('122.079876', false)
+            ->assertSee('bindTooltip', false)
+            ->assertSee('Approximate pin: inherited from connected OLT', false);
+    }
+
     public function test_lcp_slots_are_one_based_while_ports_remain_zero_based(): void
     {
         $admin = $this->createAdmin();
@@ -221,6 +292,44 @@ class NetworkPortCapacityTest extends TestCase
         $lcp = Lcp::query()->where('lcp_name', 'Slot Seven LCP')->firstOrFail();
         $this->assertSame(7, $lcp->slot);
         $this->assertSame(15, $lcp->port);
+    }
+
+    public function test_nap_form_omits_used_lcp_ports_and_store_rejects_reuse(): void
+    {
+        $admin = $this->createAdmin();
+        $olt = $this->createOlt($admin);
+        $lcp = Lcp::query()->create([
+            'olt_id' => $olt->getKey(),
+            'frame' => 0,
+            'slot' => 1,
+            'port' => 0,
+            'lcp_name' => 'NAP Port Availability LCP',
+            'max_naps' => 4,
+            'status' => 'ACTIVE',
+        ]);
+        $existingNap = Nap::query()->create([
+            'lcp_id' => $lcp->getKey(),
+            'nap_number' => 1,
+            'nap_name' => 'Existing NAP',
+            'lcp_port' => 0,
+            'max_subscribers' => 16,
+            'status' => 'ACTIVE',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('naps.index'))
+            ->assertOk()
+            ->assertSee('data-ports="0:'.$existingNap->getKey().'"', false)
+            ->assertSee('.filter((value) => !usedPorts.has(value))', false)
+            ->assertSee('Select an available port');
+
+        $this->post(route('naps.store'), [
+            'lcp_id' => $lcp->getKey(),
+            'nap_number' => 2,
+            'nap_name' => 'Duplicate LCP Port NAP',
+            'lcp_port' => 0,
+            'status' => 'ACTIVE',
+        ])->assertSessionHasErrors('lcp_port');
     }
 
     public function test_network_item_details_are_returned_for_the_modal_hierarchy(): void
@@ -327,6 +436,8 @@ class NetworkPortCapacityTest extends TestCase
             'device_id' => $device->getKey(),
             'olt_ip' => '192.0.2.90',
             'location' => 'Zamboanga City',
+            'latitude' => 6.921234,
+            'longitude' => 122.079876,
             'total_frames' => 1,
             'slots_per_frame' => 7,
             'ports_per_slot' => 16,

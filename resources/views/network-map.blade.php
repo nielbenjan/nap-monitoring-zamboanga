@@ -137,6 +137,14 @@
         body.dark-mode .location-group-head h3,body.dark-mode .location-record h4 { color:#e7edf6; }
         .leaflet-popup-content-wrapper { border-radius: 9px !important; }
         .leaflet-popup-content { margin: 11px 13px !important; }
+        .network-marker-tooltip { padding: 9px 11px !important; border: 1px solid #dce5f0 !important; border-radius: 8px !important; background: #fff !important; color: #24364b !important; box-shadow: 0 8px 24px rgb(20 34 52 / 18%) !important; white-space: pre-line; }
+        .network-marker-tooltip::before { border-top-color: #fff !important; }
+        .network-marker-tooltip strong { display: block; margin-bottom: 4px; color: #1e3a5f; font-size: 11px; }
+        .network-marker-tooltip div { color: #65768b; font-size: 10px; line-height: 1.5; }
+        body.dark-mode .network-marker-tooltip { border-color: #334154 !important; background: #182332 !important; color: #e7edf6 !important; }
+        body.dark-mode .network-marker-tooltip::before { border-top-color: #182332 !important; }
+        body.dark-mode .network-marker-tooltip strong { color: #e7edf6; }
+        body.dark-mode .network-marker-tooltip div { color: #a8b5c5; }
         @media (max-width: 1020px) {
             .sidebar { width: 70px; align-items: center; padding: 16px 8px; }
             .brand { padding: 0 0 22px; }
@@ -381,10 +389,48 @@ body.text-size-large { zoom: 1; font-size: 15px; }
         const mapLcps = @js($mapLcps);
         const mapNaps = @js($mapNaps);
         const lcpsById = new Map(mapLcps.map((lcp) => [lcp.id, lcp]));
+        const oltsById = new Map(mapOlts.map((olt) => [olt.id, olt]));
         const markers = [];
 
         function recordCoordinates(record) {
             return Number.isFinite(record.lat) && Number.isFinite(record.lng) ? [record.lat, record.lng] : null;
+        }
+
+        function averageCoordinates(points) {
+            if (points.length === 0) return null;
+
+            return [
+                points.reduce((total, coordinates) => total + coordinates[0], 0) / points.length,
+                points.reduce((total, coordinates) => total + coordinates[1], 0) / points.length,
+            ];
+        }
+
+        function oltMapLocation(olt) {
+            const coordinates = recordCoordinates(olt);
+            if (coordinates) return { coordinates, inherited: false };
+
+            const descendantCoordinates = [
+                ...mapLcps.filter((lcp) => lcp.oltId === olt.id).map(recordCoordinates),
+                ...mapNaps.filter((nap) => nap.oltId === olt.id).map(recordCoordinates),
+            ].filter(Boolean);
+
+            return { coordinates: averageCoordinates(descendantCoordinates), inherited: true };
+        }
+
+        function lcpMapLocation(lcp) {
+            const coordinates = recordCoordinates(lcp);
+            if (coordinates) return { coordinates, inherited: false };
+
+            const parentOlt = oltsById.get(lcp.oltId);
+            return parentOlt ? { ...oltMapLocation(parentOlt), inherited: true } : { coordinates: null, inherited: true };
+        }
+
+        function napMapLocation(nap) {
+            const coordinates = recordCoordinates(nap);
+            if (coordinates) return { coordinates, inherited: false };
+
+            const parentLcp = lcpsById.get(nap.lcpId);
+            return parentLcp ? { ...lcpMapLocation(parentLcp), inherited: true } : { coordinates: null, inherited: true };
         }
 
         function displayStatus(status) {
@@ -407,37 +453,52 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             detail.textContent = details;
             popup.append(title, detail);
             marker.bindPopup(popup).addTo(layerGroups[type]);
+            const tooltip = document.createElement('div');
+            const tooltipTitle = document.createElement('strong');
+            tooltipTitle.textContent = record.name;
+            const tooltipDetails = document.createElement('div');
+            tooltipDetails.textContent = details;
+            tooltip.append(tooltipTitle, tooltipDetails);
+            marker.bindTooltip(tooltip, { direction: 'top', sticky: true, opacity: 0.97, className: 'network-marker-tooltip' });
             const point = { record, type, coords: coordinates, detail: details, name: record.name, marker };
             marker.on('click', () => selectLocation(coordinates, record.name));
             markers.push(point);
             return point;
         }
 
-        mapLcps.forEach((lcp) => makeMarker(lcp, 'lcp', recordCoordinates(lcp), [
+        mapLcps.forEach((lcp) => {
+            const location = lcpMapLocation(lcp);
+            makeMarker(lcp, 'lcp', location.coordinates, [
             'OLT: ' + (lcp.oltName || 'Unassigned'),
             'Slot / OLT port: ' + [lcp.slot, lcp.port].join(' / '),
             'NAPs: ' + lcp.napCount + ' / ' + lcp.maxNaps,
             'Status: ' + displayStatus(lcp.status),
+            location.inherited ? 'Approximate pin: inherited from connected OLT' : 'Coordinates: ' + location.coordinates.map((value) => value.toFixed(6)).join(', '),
             lcp.address || '',
-        ].filter(Boolean).join('\n')));
-        mapNaps.forEach((nap) => makeMarker(nap, 'nap', recordCoordinates(nap), [
+            ].filter(Boolean).join('\n'));
+        });
+        mapNaps.forEach((nap) => {
+            const location = napMapLocation(nap);
+            makeMarker(nap, 'nap', location.coordinates, [
             'LCP: ' + (nap.lcpName || 'Unassigned'),
             'OLT: ' + (nap.oltName || 'Unassigned'),
             'LCP port: ' + nap.lcpPort,
             'Subscribers: ' + nap.subscriberCount + ' / ' + nap.capacity,
             'Status: ' + displayStatus(nap.status),
+            location.inherited ? 'Approximate pin: inherited from connected LCP / OLT' : 'Coordinates: ' + location.coordinates.map((value) => value.toFixed(6)).join(', '),
             nap.address || '',
-        ].filter(Boolean).join('\n')));
+            ].filter(Boolean).join('\n'));
+        });
         mapOlts.forEach((olt) => {
-            if (olt.lcpCoordinates.length === 0) return;
-            const derivedCoordinates = [
-                olt.lcpCoordinates.reduce((total, coordinates) => total + coordinates[0], 0) / olt.lcpCoordinates.length,
-                olt.lcpCoordinates.reduce((total, coordinates) => total + coordinates[1], 0) / olt.lcpCoordinates.length,
-            ];
-            makeMarker(olt, 'olt', derivedCoordinates, [
-                'Approximate position from ' + olt.lcpCoordinates.length + ' mapped LCP(s)',
+            const location = oltMapLocation(olt);
+            if (!location.coordinates) return;
+            makeMarker(olt, 'olt', location.coordinates, [
+                location.inherited ? 'Approximate position derived from connected LCP / NAP locations' : 'Coordinates: ' + location.coordinates.map((value) => value.toFixed(6)).join(', '),
                 'IP: ' + (olt.ip || 'Not set'),
                 'Location: ' + (olt.location || 'Not set'),
+                'Model: ' + (olt.deviceModel || 'Not set'),
+                'Capacity: ' + olt.totalPorts + ' ports',
+                'Connected LCPs / NAPs: ' + olt.lcpCount + ' / ' + olt.napCount,
                 'Status: ' + displayStatus(olt.status),
             ].join('\n'));
         });
@@ -506,11 +567,11 @@ body.text-size-large { zoom: 1; font-size: 15px; }
         function renderLocationResults(coordinates, locationLabel) {
             const radius = Number(radiusSelect.value);
             const nearbyLcps = mapLcps
-                .map((lcp) => ({ record: lcp, coords: recordCoordinates(lcp) }))
+                .map((lcp) => ({ record: lcp, coords: lcpMapLocation(lcp).coordinates }))
                 .filter((item) => item.coords && distanceMeters(coordinates, item.coords) <= radius)
                 .map((item) => ({ ...item, distance: Math.round(distanceMeters(coordinates, item.coords)), relation: 'Within radius' }));
             const nearbyNaps = mapNaps
-                .map((nap) => ({ record: nap, coords: recordCoordinates(nap) }))
+                .map((nap) => ({ record: nap, coords: napMapLocation(nap).coordinates }))
                 .filter((item) => item.coords && distanceMeters(coordinates, item.coords) <= radius)
                 .map((item) => ({ ...item, distance: Math.round(distanceMeters(coordinates, item.coords)) }));
 
@@ -518,7 +579,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             nearbyNaps.forEach((item) => {
                 const parentLcp = lcpsById.get(item.record.lcpId);
                 if (!parentLcp || lcpResults.has(parentLcp.id)) return;
-                const parentCoordinates = recordCoordinates(parentLcp);
+                const parentCoordinates = lcpMapLocation(parentLcp).coordinates;
                 lcpResults.set(parentLcp.id, {
                     record: parentLcp,
                     coords: parentCoordinates,
@@ -532,12 +593,8 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             nearbyNaps.forEach((item) => oltReasons.set(item.record.oltId, 'Connected to a nearby NAP'));
             const nearbyOltIds = new Set(oltReasons.keys());
             mapOlts.forEach((olt) => {
-                if (olt.lcpCoordinates.length === 0) return;
-                const averageCoordinates = [
-                    olt.lcpCoordinates.reduce((total, point) => total + point[0], 0) / olt.lcpCoordinates.length,
-                    olt.lcpCoordinates.reduce((total, point) => total + point[1], 0) / olt.lcpCoordinates.length,
-                ];
-                if (distanceMeters(coordinates, averageCoordinates) <= radius) {
+                const oltCoordinates = oltMapLocation(olt).coordinates;
+                if (oltCoordinates && distanceMeters(coordinates, oltCoordinates) <= radius) {
                     nearbyOltIds.add(olt.id);
                     oltReasons.set(olt.id, 'Estimated position within radius');
                 }
@@ -558,9 +615,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 
             document.getElementById('selected-location-text').textContent = `${locationLabel} · ${coordinates[0].toFixed(6)}, ${coordinates[1].toFixed(6)} · ${radius} m radius`;
             renderLocationGroup('olt-results', 'olt-result-count', oltResults, (container, olt) => {
-                const derivedCoordinates = olt.lcpCoordinates.length > 0
-                    ? [olt.lcpCoordinates.reduce((total, point) => total + point[0], 0) / olt.lcpCoordinates.length, olt.lcpCoordinates.reduce((total, point) => total + point[1], 0) / olt.lcpCoordinates.length]
-                    : null;
+                const derivedCoordinates = oltMapLocation(olt).coordinates;
                 const distance = derivedCoordinates ? Math.round(distanceMeters(coordinates, derivedCoordinates)) + ' m from estimated position' : oltReasons.get(olt.id);
                 addLocationRecord(container, olt.name, [
                     ['Relationship', oltReasons.get(olt.id)],

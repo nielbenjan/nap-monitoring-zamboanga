@@ -117,7 +117,7 @@ class SubscriberController extends Controller
             $subscriber->fill($data)->save();
         });
 
-        return back()->with('success', 'Subscriber created.');
+        return redirect()->route('subscribers.index')->with('success', 'Subscriber created.');
     }
 
     public function update(Request $request, Subscriber $subscriber): RedirectResponse

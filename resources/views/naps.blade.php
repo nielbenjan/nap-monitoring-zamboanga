@@ -135,6 +135,13 @@ document.addEventListener('DOMContentLoaded', () => {
             emptyOption.textContent = 'No LCP ports available';
             port.append(emptyOption);
         } else {
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Select an available port';
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            port.append(placeholder);
+
             availablePorts.forEach((value) => {
                 const item = document.createElement('option');
                 item.value = String(value);

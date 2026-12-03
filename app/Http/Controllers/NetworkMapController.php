@@ -21,6 +21,8 @@ class NetworkMapController extends Controller
                 'name' => $olt->olt_name,
                 'ip' => $olt->olt_ip,
                 'location' => $olt->location,
+                'lat' => $olt->latitude === null ? null : (float) $olt->latitude,
+                'lng' => $olt->longitude === null ? null : (float) $olt->longitude,
                 'status' => strtolower($olt->status),
                 'totalPorts' => $olt->total_ports,
                 'frames' => $olt->total_frames,
