@@ -61,9 +61,9 @@ class ReportsTest extends TestCase
             'olt_ip' => '192.0.2.1',
             'location' => 'Zamboanga City',
             'total_frames' => 1,
-            'slots_per_frame' => 1,
+            'slots_per_frame' => 7,
             'ports_per_slot' => 16,
-            'total_ports' => 16,
+            'total_ports' => 112,
             'status' => 'ACTIVE',
             'user_id' => $admin->getKey(),
         ]);
@@ -71,7 +71,7 @@ class ReportsTest extends TestCase
         $lcp = Lcp::query()->create([
             'olt_id' => $olt->getKey(),
             'frame' => 0,
-            'slot' => 0,
+            'slot' => 1,
             'port' => 0,
             'lcp_name' => 'TEST-LCP-01',
             'max_naps' => 8,

@@ -95,11 +95,11 @@ class ArchiveController extends Controller
                     $nap = Nap::query()->lockForUpdate()->findOrFail($subscriber->nap_id);
                     $occupiedPorts = Subscriber::query()->where('nap_id', $nap->getKey())
                         ->whereNotNull('nap_port')->where('status', '!=', 'DISCONNECTED')->pluck('nap_port')->map(fn ($port): int => (int) $port)->all();
-                    $port = (int) $subscriber->original_port;
+                    $port = $subscriber->original_port !== null ? (int) $subscriber->original_port : -1;
 
-                    if ($port < 1 || $port > $nap->max_subscribers || in_array($port, $occupiedPorts, true)) {
-                        $port = 0;
-                        for ($candidate = 1; $candidate <= $nap->max_subscribers; $candidate++) {
+                    if ($port < 0 || $port >= $nap->max_subscribers || in_array($port, $occupiedPorts, true)) {
+                        $port = -1;
+                        for ($candidate = 0; $candidate < $nap->max_subscribers; $candidate++) {
                             if (! in_array($candidate, $occupiedPorts, true)) {
                                 $port = $candidate;
                                 break;
@@ -107,7 +107,7 @@ class ArchiveController extends Controller
                         }
                     }
 
-                    if ($port === 0) {
+                    if ($port < 0) {
                         throw ValidationException::withMessages(['archive' => 'This subscriber cannot be restored because the NAP has no available port.']);
                     }
 

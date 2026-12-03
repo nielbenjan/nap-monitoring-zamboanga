@@ -46,4 +46,9 @@ class Subscriber extends Model
     {
         return $this->hasOne(User::class, 'subscriber_id', 'subscriber_id');
     }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
 }

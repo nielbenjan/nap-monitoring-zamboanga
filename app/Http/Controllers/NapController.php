@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Lcp;
 use App\Models\Nap;
+use App\Models\Subscriber;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +18,37 @@ class NapController extends Controller
         return view('naps', [
             'lcps' => Lcp::query()->with(['olt', 'naps'])->where('status', 'ACTIVE')->withCount('naps')->orderBy('lcp_name')->get(),
             'naps' => Nap::query()->with(['lcp.olt'])->withCount('subscribers')->latest()->paginate(50),
+        ]);
+    }
+
+    public function details(Request $request, Nap $nap): JsonResponse
+    {
+        $nap->load(['lcp.olt', 'creator', 'updater', 'subscribers.package', 'subscribers.modem']);
+        $canViewSubscribers = $request->user()->hasPermission('subscribers');
+
+        return response()->json([
+            'title' => $nap->nap_name,
+            'kind' => 'NAP',
+            'fields' => [
+                ['label' => 'NAP number', 'value' => (string) $nap->nap_number],
+                ['label' => 'Parent LCP', 'value' => $nap->lcp?->lcp_name ?? 'Unassigned'],
+                ['label' => 'Parent OLT', 'value' => $nap->lcp?->olt?->olt_name ?? 'Unassigned'],
+                ['label' => 'LCP port', 'value' => (string) $nap->lcp_port],
+                ['label' => 'Subscriber ports', 'value' => '0–'.($nap->max_subscribers - 1).' ('.$nap->max_subscribers.' total)'],
+                ['label' => 'Assigned subscribers', 'value' => (string) $nap->subscribers->count()],
+                ['label' => 'Address', 'value' => $nap->address ?: 'Not provided'],
+                ['label' => 'Coordinates', 'value' => $nap->latitude !== null && $nap->longitude !== null ? $nap->latitude.', '.$nap->longitude : 'Not provided'],
+                ['label' => 'Status', 'value' => ucfirst(strtolower($nap->status))],
+                ['label' => 'Created by', 'value' => $nap->creator?->name ?? 'Unknown'],
+                ['label' => 'Created', 'value' => $nap->created_at?->format('M j, Y g:i A') ?? 'Unknown'],
+                ['label' => 'Updated by', 'value' => $nap->updater?->name ?? 'Not updated'],
+            ],
+            'childrenLabel' => $canViewSubscribers ? 'Subscribers on this NAP' : null,
+            'children' => $canViewSubscribers ? $nap->subscribers->map(fn (Subscriber $subscriber): array => [
+                'name' => $subscriber->subscriber_name,
+                'summary' => 'Port '.($subscriber->nap_port ?? 'unassigned').' · '.ucfirst(strtolower($subscriber->status)),
+                'url' => route('subscribers.details', $subscriber),
+            ])->values() : [],
         ]);
     }
 
@@ -51,20 +84,30 @@ class NapController extends Controller
             'lcp_id' => ['required', 'string', 'exists:lcps,lcp_id'],
             'nap_number' => ['required', 'integer', 'min:1'],
             'nap_name' => ['required', 'string', 'max:100'],
-            'lcp_port' => ['required', 'integer', 'min:1'],
+            'lcp_port' => ['required', 'integer', 'between:0,7'],
             'address' => ['nullable', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'max_subscribers' => ['required', 'integer', 'min:1'],
             'status' => ['required', 'in:ACTIVE,INACTIVE'],
         ]);
         $lcp = Lcp::query()->where('status', 'ACTIVE')->findOrFail($input['lcp_id']);
+        $maxSubscribers = $lcp->max_naps === 4 ? 16 : 8;
+        $invalidExistingSubscriberPorts = $nap && $maxSubscribers < $nap->max_subscribers
+            ? Subscriber::query()->where('nap_id', $nap->getKey())->whereNotNull('nap_port')->where('nap_port', '>=', $maxSubscribers)->exists()
+            : false;
+
+        if ($invalidExistingSubscriberPorts) {
+            throw ValidationException::withMessages([
+                'lcp_id' => 'This LCP has fewer subscriber ports per NAP than the current assignments. Reassign the affected subscribers first.',
+            ]);
+        }
+
         $usedLcpSlots = Nap::query()
             ->where('lcp_id', $lcp->getKey())
             ->when($nap, fn ($query) => $query->where('nap_id', '!=', $nap->getKey()))
             ->count();
 
-        if ($usedLcpSlots >= $lcp->max_naps || $input['lcp_port'] > $lcp->max_naps) {
+        if ($usedLcpSlots >= $lcp->max_naps || $input['lcp_port'] >= $lcp->max_naps) {
             throw ValidationException::withMessages([
                 'lcp_port' => 'The selected LCP has no available NAP ports.',
             ]);
@@ -87,6 +130,16 @@ class NapController extends Controller
             ]);
         }
 
-        return $input;
+        return [
+            'lcp_id' => $input['lcp_id'],
+            'nap_number' => $input['nap_number'],
+            'nap_name' => $input['nap_name'],
+            'lcp_port' => $input['lcp_port'],
+            'address' => $input['address'] ?? null,
+            'latitude' => $input['latitude'] ?? null,
+            'longitude' => $input['longitude'] ?? null,
+            'max_subscribers' => $maxSubscribers,
+            'status' => $input['status'],
+        ];
     }
 }

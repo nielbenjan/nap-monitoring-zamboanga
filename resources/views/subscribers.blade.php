@@ -230,7 +230,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             <div class="subscriber-table-wrap" id="subscriber-table-wrap"><table><thead><tr><th>Subscriber</th><th>Account</th><th>Phone</th><th>NAP</th><th>Package</th><th>Frequency</th><th>Status</th><th>Actions</th></tr></thead><tbody id="subscriber-rows">
                 @forelse ($subscribers as $subscriber)
                 <tr data-id="{{ $subscriber->getKey() }}" data-name="{{ $subscriber->subscriber_name }}" data-account="{{ $subscriber->account_no }}" data-phone="{{ $subscriber->subscriber_phone }}" data-email="{{ $subscriber->subscriber_email }}" data-nap="{{ $subscriber->nap?->nap_name }}" data-nap-id="{{ $subscriber->nap_id }}" data-nap-port="{{ $subscriber->nap_port }}" data-package="{{ $subscriber->package?->name }}" data-package-id="{{ $subscriber->package_id }}" data-frequency="{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}" data-frequency-value="{{ $subscriber->billing_frequency }}" data-status="{{ ucfirst(strtolower($subscriber->status)) }}" data-status-value="{{ $subscriber->status }}" data-modem-id="{{ $subscriber->modem_id }}" data-serial="{{ $subscriber->serial_no }}" data-address="{{ $subscriber->subscriber_address }}" data-activation="{{ $subscriber->activation_date?->format('Y-m-d') }}" data-latitude="{{ $subscriber->latitude }}" data-longitude="{{ $subscriber->longitude }}" data-terms="{{ $subscriber->payment_terms }}">
-                    <td class="name-cell"><strong>{{ $subscriber->subscriber_name }}</strong><small>{{ $subscriber->subscriber_email ?? 'No email' }}</small></td><td>{{ $subscriber->account_no ?? '-' }}</td><td>{{ $subscriber->subscriber_phone ?? '-' }}</td><td>{{ $subscriber->nap?->nap_name ?? '-' }}</td><td>{{ $subscriber->package?->name ?? '-' }}</td><td>{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}</td><td><span class="status-pill">{{ ucfirst(strtolower($subscriber->status)) }}</span></td><td>
+                    <td class="name-cell"><strong>@if (! $showTrash)<button class="entity-link" type="button" data-detail-url="{{ route('subscribers.details', $subscriber) }}">{{ $subscriber->subscriber_name }}</button>@else{{ $subscriber->subscriber_name }}@endif</strong><small>{{ $subscriber->subscriber_email ?? 'No email' }}</small></td><td>{{ $subscriber->account_no ?? '-' }}</td><td>{{ $subscriber->subscriber_phone ?? '-' }}</td><td>{{ $subscriber->nap?->nap_name ?? '-' }}</td><td>{{ $subscriber->package?->name ?? '-' }}</td><td>{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}</td><td><span class="status-pill">{{ ucfirst(strtolower($subscriber->status)) }}</span></td><td>
                     @if ($showTrash)
                         <form method="POST" action="{{ route('subscribers.restore', $subscriber->getKey()) }}">@csrf<button class="row-action" type="submit">Restore</button></form>
                     @else
@@ -246,11 +246,12 @@ body.text-size-large { zoom: 1; font-size: 15px; }
     </div>
 </main>
 
+@include('components.network-detail-modal')
 <dialog class="dialog" id="subscriber-dialog"><form id="subscriber-form" method="POST" action="{{ route('subscribers.store') }}" data-update-url="{{ route('subscribers.update', ['subscriber' => '__ID__']) }}">@csrf<input type="hidden" name="_method" value="POST"><div class="dialog-head"><div><h2 id="subscriber-dialog-title">Add subscriber</h2><p>Assign the subscriber to an available NAP port, package, and modem.</p></div><button class="close-button" id="close-dialog" type="button" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="form-grid">
     <div class="field"><label for="subscriber-name">Full name *</label><input id="subscriber-name" name="subscriber_name" required maxlength="100" placeholder="Subscriber name"></div><div class="field"><label for="subscriber-account">Account number</label><input id="subscriber-account" name="account_no" maxlength="6" placeholder="6 character account ID"></div>
     <div class="field"><label for="subscriber-phone">Phone</label><input id="subscriber-phone" name="subscriber_phone" maxlength="20" placeholder="Phone number"></div><div class="field"><label for="subscriber-email">Email</label><input id="subscriber-email" name="subscriber_email" type="email" maxlength="100" placeholder="Email address"></div>
-    <div class="field"><label for="subscriber-nap">NAP</label><select id="subscriber-nap" name="nap_id"><option value="">Unassigned</option>@foreach ($naps as $nap)<option value="{{ $nap->getKey() }}" data-capacity="{{ $nap->max_subscribers }}">{{ $nap->nap_name }} · {{ $nap->lcp?->lcp_name }}</option>@endforeach</select></div>
-    <div class="field"><label for="subscriber-nap-port">NAP port</label><input id="subscriber-nap-port" name="nap_port" type="number" min="1" placeholder="Auto-assign first available"></div>
+    <div class="field"><label for="subscriber-nap">NAP</label><select id="subscriber-nap" name="nap_id"><option value="">Unassigned</option>@foreach ($naps as $nap)<option value="{{ $nap->getKey() }}" data-capacity="{{ $nap->max_subscribers }}" data-ports="{{ $nap->subscribers->filter(fn ($subscriber) => $subscriber->nap_port !== null)->map(fn ($subscriber) => $subscriber->nap_port.':'.$subscriber->getKey())->implode(';') }}">{{ $nap->nap_name }} · {{ $nap->lcp?->lcp_name }}</option>@endforeach</select></div>
+    <div class="field"><label for="subscriber-nap-port">Subscriber port</label><select id="subscriber-nap-port" name="nap_port"><option value="">Auto-assign first available</option></select><small>Port numbers start at 0.</small></div>
     <div class="field"><label for="subscriber-package">Package</label><select id="subscriber-package" name="package_id"><option value="">Unassigned</option>@foreach ($packages as $package)<option value="{{ $package->getKey() }}">{{ $package->name }} · {{ $package->speed }}</option>@endforeach</select></div>
     <div class="field"><label for="subscriber-modem">Modem</label><select id="subscriber-modem" name="modem_id"><option value="">No modem assigned</option>@foreach ($modems as $modem)<option value="{{ $modem->getKey() }}" data-status="{{ $modem->status }}" @disabled($modem->status !== 'Available')>{{ $modem->serial_number }} · {{ $modem->model }} · {{ $modem->status }}</option>@endforeach</select></div>
     <div class="field"><label for="subscriber-serial">Serial number</label><input id="subscriber-serial" name="serial_no" maxlength="50" placeholder="Optional if a modem is selected"></div>
@@ -273,18 +274,68 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 
         const dialog = document.getElementById('subscriber-dialog');
         const form = document.getElementById('subscriber-form');
+        const napSelect = form.elements.namedItem('nap_id');
+        const portSelect = form.elements.namedItem('nap_port');
+        const allNapOptions = Array.from(napSelect.options).map((option) => option.cloneNode(true));
+        const modemSelect = form.elements.namedItem('modem_id');
+        const allModemOptions = Array.from(modemSelect.options).map((option) => option.cloneNode(true));
+        let editingSubscriberId = null;
+
+        function napAssignments(nap, subscriberId = null) {
+            return (nap.dataset.ports || '')
+                .split(';')
+                .filter(Boolean)
+                .map((assignment) => assignment.split(':'))
+                .filter(([, assignedSubscriberId]) => assignedSubscriberId !== String(subscriberId ?? ''));
+        }
+
+        function refreshNapOptions(currentNapId = null, subscriberId = null) {
+            const options = allNapOptions.filter((option) => {
+                if (!option.value) return true;
+                return Number(option.dataset.capacity) > napAssignments(option, subscriberId).length;
+            });
+            napSelect.replaceChildren(...options.map((option) => option.cloneNode(true)));
+            if (options.some((option) => option.value === String(currentNapId))) napSelect.value = String(currentNapId);
+        }
+
+        function refreshModemOptions(currentModemId = null) {
+            const options = allModemOptions.filter((option) => !option.value || option.dataset.status === 'Available' || option.value === String(currentModemId));
+            modemSelect.replaceChildren(...options.map((option) => option.cloneNode(true)));
+            if (options.some((option) => option.value === String(currentModemId))) modemSelect.value = String(currentModemId);
+        }
+        function fillSubscriberPorts(selected = null) {
+            const nap = Array.from(napSelect.options).find((option) => option.value === napSelect.value);
+            portSelect.replaceChildren();
+            const automatic = document.createElement('option');
+            automatic.value = '';
+            automatic.textContent = 'Auto-assign first available';
+            portSelect.append(automatic);
+            if (!nap?.value) return;
+            const occupied = new Set(napAssignments(nap, editingSubscriberId).map(([port]) => Number(port)));
+            for (let port = 0; port < Number(nap.dataset.capacity); port++) {
+                const keepCurrentPort = selected !== null && selected !== '' && port === Number(selected);
+                if (occupied.has(port) && !keepCurrentPort) continue;
+                const option = document.createElement('option');
+                option.value = String(port);
+                option.textContent = `Port ${port}`;
+                portSelect.append(option);
+            }
+            if (selected !== null && selected !== '') portSelect.value = String(selected);
+        }
         function openDialog(row = null) {
             form.reset();
             form.action = row ? form.dataset.updateUrl.replace('__ID__', row.dataset.id) : @js(route('subscribers.store'));
             form.elements.namedItem('_method').value = row ? 'PUT' : 'POST';
             document.getElementById('subscriber-dialog-title').textContent = row ? 'Edit subscriber' : 'Add subscriber';
+            editingSubscriberId = row?.dataset.id ?? null;
+            refreshNapOptions(row?.dataset.napPort ? row.dataset.napId : null, editingSubscriberId);
+            refreshModemOptions(row?.dataset.modemId ?? null);
             if (row) {
                 form.elements.namedItem('subscriber_name').value = row.dataset.name;
                 form.elements.namedItem('account_no').value = row.dataset.account;
                 form.elements.namedItem('subscriber_phone').value = row.dataset.phone;
                 form.elements.namedItem('subscriber_email').value = row.dataset.email;
                 form.elements.namedItem('nap_id').value = row.dataset.napId;
-                form.elements.namedItem('nap_port').value = row.dataset.napPort;
                 form.elements.namedItem('package_id').value = row.dataset.packageId;
                 form.elements.namedItem('billing_frequency').value = row.dataset.frequencyValue;
                 form.elements.namedItem('status').value = row.dataset.statusValue;
@@ -296,14 +347,12 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 form.elements.namedItem('longitude').value = row.dataset.longitude;
                 form.elements.namedItem('payment_terms').value = row.dataset.terms;
             }
-            const modemSelect = form.elements.namedItem('modem_id');
-            Array.from(modemSelect.options).forEach((option) => {
-                option.disabled = option.dataset.status === 'In Use' && option.value !== (row?.dataset.modemId ?? '');
-            });
+            fillSubscriberPorts(row?.dataset.napPort ?? null);
             dialog.showModal();
             form.elements.namedItem('subscriber_name').focus();
         }
         document.getElementById('open-add').addEventListener('click', () => openDialog());
+        napSelect.addEventListener('change', () => fillSubscriberPorts());
         document.getElementById('add-first').addEventListener('click', () => openDialog());
         document.querySelectorAll('.edit-subscriber').forEach((button) => button.addEventListener('click', () => openDialog(button.closest('tr'))));
         document.getElementById('close-dialog').addEventListener('click', () => dialog.close());

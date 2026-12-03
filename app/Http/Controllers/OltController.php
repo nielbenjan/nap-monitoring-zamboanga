@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Device;
+use App\Models\Lcp;
 use App\Models\Olt;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,11 +14,72 @@ use Illuminate\View\View;
 
 class OltController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $search = trim($validated['search'] ?? '');
+
         return view('olts', [
-            'olts' => Olt::query()->with(['device', 'lcps.naps.subscribers', 'creator', 'updater'])->latest()->paginate(25),
-            'devices' => Device::query()->where('status', 'ACTIVE')->orderBy('device_model')->get(),
+            'olts' => Olt::query()
+                ->with(['device', 'creator', 'updater'])
+                ->withCount('lcps')
+                ->when($search !== '', function ($query) use ($search): void {
+                    $query->where(function ($query) use ($search): void {
+                        $query->where('olt_name', 'like', '%'.$search.'%')
+                            ->orWhere('olt_ip', 'like', '%'.$search.'%')
+                            ->orWhere('location', 'like', '%'.$search.'%')
+                            ->orWhereHas('device', fn ($deviceQuery) => $deviceQuery->where('device_model', 'like', '%'.$search.'%'));
+                    });
+                })
+                ->latest()
+                ->paginate(25)
+                ->withQueryString(),
+            'search' => $search,
+        ]);
+    }
+
+    public function toggleStatus(Request $request, Olt $olt): RedirectResponse
+    {
+        $olt->update([
+            'status' => $olt->status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE',
+            'updated_by' => $request->user()->getKey(),
+        ]);
+
+        return back()->with('success', 'OLT status updated.');
+    }
+
+    public function details(Request $request, Olt $olt): JsonResponse
+    {
+        $olt->load(['device', 'creator', 'updater', 'lcps.naps']);
+        $canViewLcps = $request->user()->hasPermission('lcps');
+
+        return response()->json([
+            'title' => $olt->olt_name,
+            'kind' => 'OLT',
+            'fields' => [
+                ['label' => 'Model', 'value' => $olt->device?->device_model ?? 'Unknown'],
+                ['label' => 'IP address', 'value' => $olt->olt_ip],
+                ['label' => 'Location', 'value' => $olt->location],
+                ['label' => 'Frames', 'value' => (string) $olt->total_frames],
+                ['label' => 'Slots', 'value' => (string) $olt->slots_per_frame],
+                ['label' => 'Slot numbering', 'value' => '1–'.$olt->slots_per_frame],
+                ['label' => 'Ports per slot', 'value' => '0–15 (16 ports)'],
+                ['label' => 'Total capacity', 'value' => (string) $olt->total_ports],
+                ['label' => 'Assigned OLT ports', 'value' => (string) $olt->lcps->count()],
+                ['label' => 'Available OLT ports', 'value' => (string) max(0, $olt->total_ports - $olt->lcps->count())],
+                ['label' => 'Status', 'value' => ucfirst(strtolower($olt->status))],
+                ['label' => 'Created by', 'value' => $olt->creator?->name ?? 'Unknown'],
+                ['label' => 'Created', 'value' => $olt->created_at?->format('M j, Y g:i A') ?? 'Unknown'],
+                ['label' => 'Updated by', 'value' => $olt->updater?->name ?? 'Not updated'],
+            ],
+            'childrenLabel' => $canViewLcps ? 'Connected LCPs' : null,
+            'children' => $canViewLcps ? $olt->lcps->map(fn (Lcp $lcp): array => [
+                'name' => $lcp->lcp_name,
+                'summary' => 'Slot '.$lcp->slot.' · OLT port '.$lcp->port,
+                'url' => route('lcps.details', $lcp),
+            ])->values() : [],
         ]);
     }
 
@@ -50,28 +113,45 @@ class OltController extends Controller
     {
         $input = $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('olts', 'olt_name')->ignore($olt?->getKey(), 'olt_id')],
-            'device_id' => ['nullable', 'string', 'exists:devices,device_id'],
+            'version' => ['required', Rule::in(['X7', 'X2'])],
             'ip' => ['required', 'ip', 'max:50', Rule::unique('olts', 'olt_ip')->ignore($olt?->getKey(), 'olt_id')],
             'location' => ['required', 'string', 'max:255'],
-            'frames' => ['nullable', 'integer', 'min:1', 'max:10'],
-            'slots_per_frame' => ['nullable', 'integer', 'min:1', 'max:20'],
-            'ports_per_slot' => ['nullable', 'integer', 'min:1', 'max:32'],
             'status' => ['required', 'in:ACTIVE,INACTIVE'],
         ]);
-        $device = isset($input['device_id']) ? Device::query()->find($input['device_id']) : null;
-        $frames = $input['frames'] ?? $device?->default_total_frames;
-        $slotsPerFrame = $input['slots_per_frame'] ?? $device?->default_slots_per_frame;
-        $portsPerSlot = $input['ports_per_slot'] ?? $device?->default_ports_per_slot;
+        $modelConfiguration = match ($input['version']) {
+            'X7' => ['code' => 'OLT-X7', 'description' => 'Seven-slot frame with 16 ports per slot.'],
+            'X2' => ['code' => 'OLT-X2', 'description' => 'Seven-slot frame with 16 ports per slot.'],
+        };
+        $device = Device::query()->updateOrCreate(
+            ['device_code' => $modelConfiguration['code']],
+            [
+                'manufacturer' => 'Generic',
+                'device_model' => $input['version'],
+                'description' => $modelConfiguration['description'],
+                'default_total_frames' => 1,
+                'default_slots_per_frame' => 7,
+                'default_ports_per_slot' => 16,
+                'slot_numbering' => 'one-based',
+                'status' => 'ACTIVE',
+            ],
+        );
+        $frames = 1;
+        $slotsPerFrame = 7;
+        $portsPerSlot = 16;
 
-        if (! $frames || ! $slotsPerFrame || ! $portsPerSlot) {
+        if ($olt && Lcp::query()->where('olt_id', $olt->getKey())
+            ->where(fn ($query) => $query->where('frame', '>=', $frames)
+                ->orWhere('slot', '<', 1)
+                ->orWhere('slot', '>', $slotsPerFrame)
+                ->orWhere('port', '>=', $portsPerSlot))->exists()) {
             throw ValidationException::withMessages([
-                'frames' => 'Choose a device model or enter all hardware configuration values.',
+                'device_id' => 'This OLT model cannot be selected because existing LCP assignments exceed its slot or port capacity.',
             ]);
         }
 
         return [
             'olt_name' => $input['name'],
-            'device_id' => $input['device_id'] ?? null,
+            'device_id' => $device->getKey(),
             'olt_ip' => $input['ip'],
             'location' => $input['location'],
             'total_frames' => (int) $frames,

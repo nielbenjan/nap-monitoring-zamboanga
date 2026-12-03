@@ -415,7 +415,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
 
         mapLcps.forEach((lcp) => makeMarker(lcp, 'lcp', recordCoordinates(lcp), [
             'OLT: ' + (lcp.oltName || 'Unassigned'),
-            'Frame / slot / port: ' + [lcp.frame, lcp.slot, lcp.port].join(' / '),
+            'Slot / OLT port: ' + [lcp.slot, lcp.port].join(' / '),
             'NAPs: ' + lcp.napCount + ' / ' + lcp.maxNaps,
             'Status: ' + displayStatus(lcp.status),
             lcp.address || '',
@@ -581,7 +581,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                     ['Distance', item.distance === null ? 'Coordinates not recorded' : `${item.distance} m`],
                     ['Parent OLT', lcp.oltName || 'Unassigned'],
                     ['OLT IP / location', [lcp.oltIp, lcp.oltLocation].filter(Boolean).join(' · ') || 'Not recorded'],
-                    ['Frame / slot / port', `${lcp.frame} / ${lcp.slot} / ${lcp.port}`],
+                    ['Slot / OLT port', `${lcp.slot} / ${lcp.port}`],
                     ['Address', lcp.address || 'Not recorded'],
                     ['Coordinates', item.coords ? `${item.coords[0].toFixed(6)}, ${item.coords[1].toFixed(6)}` : 'Not recorded'],
                     ['NAPs / maximum', `${lcp.napCount} / ${lcp.maxNaps}`],

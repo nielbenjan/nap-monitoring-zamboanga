@@ -71,9 +71,15 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/roles/users/{user}', [RoleController::class, 'assign'])->name('roles.assign');
     });
 
+    Route::patch('/olts/{olt}/status', [OltController::class, 'toggleStatus'])->middleware(EnsureRolePermission::class.':olts')->name('olts.status');
     Route::resource('/olts', OltController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':olts');
+    Route::get('/olts/{olt}/details', [OltController::class, 'details'])->middleware(EnsureRolePermission::class.':olts')->name('olts.details');
+    Route::patch('/lcps/{lcp}/status', [LcpController::class, 'toggleStatus'])->middleware(EnsureRolePermission::class.':lcps')->name('lcps.status');
     Route::resource('/lcps', LcpController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':lcps');
+    Route::get('/lcps/{lcp}/details', [LcpController::class, 'details'])->middleware(EnsureRolePermission::class.':lcps')->name('lcps.details');
     Route::resource('/naps', NapController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':naps');
+    Route::get('/naps/{nap}/details', [NapController::class, 'details'])->middleware(EnsureRolePermission::class.':naps')->name('naps.details');
+    Route::get('/subscribers/{subscriber}/details', [SubscriberController::class, 'details'])->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.details');
     Route::post('/subscribers/{subscriber}/restore', [SubscriberController::class, 'restore'])->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.restore');
     Route::resource('/subscribers', SubscriberController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':subscribers');
 });

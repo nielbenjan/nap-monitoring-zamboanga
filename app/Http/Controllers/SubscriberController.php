@@ -6,6 +6,7 @@ use App\Models\Modem;
 use App\Models\Nap;
 use App\Models\Package;
 use App\Models\Subscriber;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,50 @@ use Illuminate\View\View;
 
 class SubscriberController extends Controller
 {
+    public function details(Request $request, Subscriber $subscriber): JsonResponse
+    {
+        $subscriber->load(['nap.lcp.olt', 'package', 'modem', 'portalAccount', 'creator']);
+        $fields = [
+            ['label' => 'Account number', 'value' => $subscriber->account_no ?: 'Not assigned'],
+            ['label' => 'Email', 'value' => $subscriber->subscriber_email ?: 'Not provided'],
+            ['label' => 'Phone', 'value' => $subscriber->subscriber_phone ?: 'Not provided'],
+            ['label' => 'Service address', 'value' => $subscriber->subscriber_address ?: 'Not provided'],
+        ];
+
+        if ($request->user()->hasPermission('olts')) {
+            $fields[] = ['label' => 'OLT', 'value' => $subscriber->nap?->lcp?->olt?->olt_name ?? 'Not assigned'];
+        }
+        if ($request->user()->hasPermission('lcps')) {
+            $fields[] = ['label' => 'LCP', 'value' => $subscriber->nap?->lcp?->lcp_name ?? 'Not assigned'];
+        }
+
+        $fields = array_merge($fields, [
+            ['label' => 'NAP', 'value' => $subscriber->nap?->nap_name ?? 'Not assigned'],
+            ['label' => 'NAP port (0-based)', 'value' => $subscriber->nap_port !== null ? (string) $subscriber->nap_port : 'Not assigned'],
+            ['label' => 'Package', 'value' => $subscriber->package?->name ?? 'Not assigned'],
+            ['label' => 'Speed', 'value' => $subscriber->package?->speed ?? 'Not assigned'],
+            ['label' => 'Modem serial', 'value' => $subscriber->modem?->serial_number ?? $subscriber->serial_no ?? 'Not assigned'],
+            ['label' => 'Status', 'value' => ucfirst(strtolower($subscriber->status))],
+            ['label' => 'Activation date', 'value' => $subscriber->activation_date?->format('M j, Y') ?? 'Not activated'],
+            ['label' => 'Subscription start', 'value' => $subscriber->subscription_start_date?->format('M j, Y') ?? 'Not set'],
+            ['label' => 'Coordinates', 'value' => $subscriber->latitude !== null && $subscriber->longitude !== null ? $subscriber->latitude.', '.$subscriber->longitude : 'Not provided'],
+            ['label' => 'Billing frequency', 'value' => ucfirst(str_replace('_', ' ', $subscriber->billing_frequency))],
+            ['label' => 'Payment terms', 'value' => ucfirst($subscriber->payment_terms)],
+            ['label' => 'Green tag', 'value' => $subscriber->green_tag !== null ? (string) $subscriber->green_tag : 'None'],
+            ['label' => 'Created by', 'value' => $subscriber->creator?->name ?? 'Unknown'],
+            ['label' => 'Created', 'value' => $subscriber->created_at?->format('M j, Y g:i A') ?? 'Unknown'],
+            ['label' => 'Portal account', 'value' => $subscriber->portalAccount?->email ?? 'No linked portal account'],
+        ]);
+
+        return response()->json([
+            'title' => $subscriber->subscriber_name,
+            'kind' => 'Subscriber',
+            'fields' => $fields,
+            'childrenLabel' => null,
+            'children' => [],
+        ]);
+    }
+
     public function index(Request $request): View
     {
         $request->validate([
@@ -115,11 +160,11 @@ class SubscriberController extends Controller
                 $nap = Nap::query()->lockForUpdate()->findOrFail($record->nap_id);
                 $occupiedPorts = Subscriber::query()->where('nap_id', $nap->getKey())
                     ->whereNotNull('nap_port')->where('status', '!=', 'DISCONNECTED')->pluck('nap_port')->map(fn ($port): int => (int) $port)->all();
-                $port = (int) $record->original_port;
+                $port = $record->original_port !== null ? (int) $record->original_port : -1;
 
-                if ($port < 1 || $port > $nap->max_subscribers || in_array($port, $occupiedPorts, true)) {
-                    $port = 0;
-                    for ($candidate = 1; $candidate <= $nap->max_subscribers; $candidate++) {
+                if ($port < 0 || $port >= $nap->max_subscribers || in_array($port, $occupiedPorts, true)) {
+                    $port = -1;
+                    for ($candidate = 0; $candidate < $nap->max_subscribers; $candidate++) {
                         if (! in_array($candidate, $occupiedPorts, true)) {
                             $port = $candidate;
                             break;
@@ -127,7 +172,7 @@ class SubscriberController extends Controller
                     }
                 }
 
-                if ($port === 0) {
+                if ($port < 0) {
                     throw ValidationException::withMessages(['subscriber' => 'This subscriber cannot be restored because the NAP has no available port.']);
                 }
 
@@ -161,7 +206,7 @@ class SubscriberController extends Controller
             'subscriber_email' => ['nullable', 'email', 'max:100'],
             'subscriber_address' => ['nullable', 'string', 'max:255'],
             'nap_id' => ['nullable', 'string', 'exists:naps,nap_id'],
-            'nap_port' => ['nullable', 'integer', 'min:1'],
+            'nap_port' => ['nullable', 'integer', 'min:0'],
             'package_id' => ['nullable', 'string', 'exists:packages,package_id'],
             'modem_id' => ['nullable', 'string', 'exists:modems,id'],
             'billing_frequency' => ['required', 'in:monthly,quarterly,semi_annual,annual'],
@@ -189,6 +234,12 @@ class SubscriberController extends Controller
                 ->all();
             $selectedPort = isset($data['nap_port']) ? (int) $data['nap_port'] : null;
 
+            if ($selectedPort !== null && $selectedPort >= $nap->max_subscribers) {
+                throw ValidationException::withMessages([
+                    'nap_port' => 'Choose a NAP port within the selected NAP capacity.',
+                ]);
+            }
+
             if ($selectedPort !== null && in_array($selectedPort, $occupiedPorts, true)) {
                 throw ValidationException::withMessages([
                     'nap_port' => 'That NAP port is already assigned to another subscriber.',
@@ -196,7 +247,7 @@ class SubscriberController extends Controller
             }
 
             if ($selectedPort === null) {
-                for ($port = 1; $port <= $nap->max_subscribers; $port++) {
+                for ($port = 0; $port < $nap->max_subscribers; $port++) {
                     if (! in_array($port, $occupiedPorts, true)) {
                         $selectedPort = $port;
                         break;

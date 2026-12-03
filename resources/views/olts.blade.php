@@ -93,16 +93,27 @@
         .utilization b { color: #17865f; font-size: 8px; }
         .status { display: inline-flex; align-items: center; gap: 7px; }
         .switch { position: relative; width: 25px; height: 14px; border-radius: 9px; background: #3e82f7; }
+        .switch.inactive { background: #aab4c0; }
         .switch::after { position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; content: ""; }
+        .switch.inactive::after { right: auto; left: 2px; }
         .status-label { padding: 4px 7px; border-radius: 4px; background: #e5f7ef; color: #16865f; font-size: 8px; font-weight: 750; text-transform: uppercase; }
+        .status-label.inactive { background: #eef0f3; color: #657286; }
+        .status-form { margin: 0; }
+        .status-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; }
         .created-by { color: #53677d; font-size: 9px; }
         .created-by small { display: block; margin-top: 4px; color: #97a2af; font-size: 8px; }
         .actions { display: flex; align-items: center; gap: 4px; }
         .row-action { display: grid; width: 23px; height: 23px; place-items: center; border: 1px solid #e3e8ee; border-radius: 5px; background: #fff; color: #61748b; }
         .row-action:hover { border-color: #b9cbe9; background: #f3f7ff; color: #356ed5; }
+        .row-action.add-lcp { color: #16865f; }
+        .row-action.archive { color: #b43e4e; }
         .row-action svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .empty-state { display: none; padding: 40px 15px; color: #8693a2; font-size: 11px; text-align: center; }
         .card-foot { display: flex; min-height: 45px; align-items: center; justify-content: space-between; gap: 10px; padding: 0 15px; color: #8895a4; font-size: 9px; }
+        .pagination { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+        .pagination a, .pagination span { padding: 6px 9px; border: 1px solid #e3e8ef; border-radius: 6px; background: #fff; color: #5b6d81; }
+        .pagination span { border-color: transparent; background: transparent; }
+        .pagination a[aria-disabled="true"] { color: #aab4c0; pointer-events: none; }
         .foot-legend { display: flex; align-items: center; gap: 7px; }
         .foot-legend i { width: 6px; height: 6px; border-radius: 50%; background: #20a779; }
         .dialog { width: min(520px, calc(100% - 28px)); max-height: min(90vh, 760px); padding: 0; overflow: auto; border: 1px solid #e2e8ef; border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 24px 70px #101d2b3d; }
@@ -251,27 +262,29 @@ body.text-size-large { zoom: 1; font-size: 15px; }
     <header class="topbar"><div class="breadcrumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h2m3 0h11M4 12h2m3 0h11M4 18h2m3 0h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>@if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Workspace</a>@endif<span>/</span><strong>OLT management</strong></div><div class="top-actions"><button class="icon-button" type="button" aria-label="Refresh page" onclick="window.location.reload()"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg></button><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span>{{ auth()->user()->name }}</span><form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="signout-submit" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-8"/></svg><span>Sign out</span></button></form></div></header>
 
     <div class="content">
-        <section class="page-heading"><div><div class="eyebrow"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="14" height="6" rx="1"/><rect x="3" y="11" width="14" height="6" rx="1"/><path d="M6 6h.01M6 14h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Network equipment</div><h1>Optical Line Terminals</h1><p>Manage OLT devices, port capacity, and network status.</p></div><div class="heading-actions"><button class="primary-button" id="open-create" type="button"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg>Add new OLT</button></div></section>
+        <section class="page-heading"><div><div class="eyebrow"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="14" height="6" rx="1"/><rect x="3" y="11" width="14" height="6" rx="1"/><path d="M6 6h.01M6 14h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Network equipment</div><h1>Optical Line Terminal (OLT) Devices</h1><p>Manage OLT devices, assigned ports, and network status.</p></div><div class="heading-actions">@if (auth()->user()->role === 'ADMIN')<a class="secondary-button" href="{{ route('archive.index', ['type' => 'olts']) }}">Archived</a>@endif<button class="primary-button" id="open-create" type="button"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg>Add new OLT</button></div></section>
+
+        @if (session('success'))<div class="form-note" role="status">{{ session('success') }}</div>@endif
 
         <section class="card" aria-labelledby="olt-list-title">
-            <div class="card-head"><div><h2 class="card-title" id="olt-list-title"><span class="card-icon"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="6" rx="1"/><rect x="3" y="11" width="14" height="6" rx="1"/><path d="M6 6h.01M6 14h.01"/></svg></span>OLT devices list</h2><p class="card-subtitle"><span id="visible-count">{{ $olts->total() }}</span> devices</p></div><div class="table-tools"><label class="search"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" id="olt-search" placeholder="Search name, IP, or location..." aria-label="Search OLTs"></label></div></div>
+            <div class="card-head"><div><h2 class="card-title" id="olt-list-title"><span class="card-icon"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="6" rx="1"/><rect x="3" y="11" width="14" height="6" rx="1"/><path d="M6 6h.01M6 14h.01"/></svg></span>OLT devices list</h2><p class="card-subtitle">{{ $olts->total() }} devices</p></div><form class="table-tools" method="GET" action="{{ route('olts.index') }}"><label class="search"><svg viewBox="0 0 20 20" fill="none"><circle cx="8.7" cy="8.7" r="5.7" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input type="search" name="search" value="{{ $search }}" placeholder="Search OLT..." aria-label="Search OLTs"></label><button class="secondary-button" type="submit">Search</button></form></div>
             <div class="table-wrap"><table>
                 <thead><tr><th>#</th><th>OLT name</th><th>IP address</th><th>Location</th><th>Configuration</th><th>Total ports</th><th>Used ports</th><th>Available</th><th>Utilization</th><th>Status</th><th>Created by</th><th>Updated by</th><th>Actions</th></tr></thead>
                 <tbody id="olt-rows">
                     @forelse ($olts as $index => $olt)
                     @php
-                        $usedPorts = $olt->lcps->sum(fn ($lcp) => $lcp->naps->sum(fn ($nap) => $nap->subscribers->count()));
+                        $usedPorts = (int) $olt->lcps_count;
                         $utilization = $olt->total_ports > 0 ? min(100, (int) round($usedPorts / $olt->total_ports * 100)) : 0;
                     @endphp
-                    <tr data-id="{{ $olt->getKey() }}" data-name="{{ $olt->olt_name }}" data-ip="{{ $olt->olt_ip }}" data-location="{{ $olt->location }}" data-device="{{ $olt->device_id }}" data-frames="{{ $olt->total_frames }}" data-slots="{{ $olt->slots_per_frame }}" data-ports="{{ $olt->ports_per_slot }}" data-config="{{ $olt->total_frames }}F / {{ $olt->slots_per_frame }}S / {{ $olt->ports_per_slot }}P" data-total="{{ $olt->total_ports }}" data-used="{{ $usedPorts }}" data-created="{{ $olt->creator?->name ?? '-' }}" data-date="{{ $olt->created_at?->format('Y-m-d H:i') }}" data-status="{{ strtolower($olt->status) }}">
-                        <td class="row-number">{{ $olts->firstItem() + $index }}</td><td><span class="olt-name">{{ $olt->olt_name }}</span></td><td><span class="ip-address">{{ $olt->olt_ip ?? '-' }}</span></td><td><span class="location">{{ $olt->location ?? '-' }}</span></td><td><span class="config-badge">{{ $olt->total_frames }}F / {{ $olt->slots_per_frame }}S / {{ $olt->ports_per_slot }}P</span></td><td><span class="port-badge total">{{ $olt->total_ports }}</span></td><td><span class="port-badge used">{{ $usedPorts }}</span></td><td><span class="port-badge available">{{ max(0, $olt->total_ports - $usedPorts) }}</span></td><td><span class="utilization"><span class="util-track"><span style="width:{{ $utilization }}%"></span></span><b>{{ $utilization }}%</b></span></td><td><span class="status"><i class="switch"></i><span class="status-label">{{ ucfirst(strtolower($olt->status)) }}</span></span></td><td><span class="created-by">{{ $olt->creator?->name ?? '-' }}<small>{{ $olt->created_at?->format('Y-m-d H:i') }}</small></span></td><td>{{ $olt->updater?->name ?? 'Never updated' }}</td><td><div class="actions"><button class="row-action view-olt" type="button" title="View OLT" aria-label="View OLT">View</button><button class="row-action edit-olt" type="button" title="Edit OLT" aria-label="Edit OLT">Edit</button><form method="POST" action="{{ route('olts.destroy', $olt) }}" onsubmit="return confirm('Move this OLT to trash?')">@csrf @method('DELETE')<button class="row-action" type="submit" aria-label="Delete OLT">Delete</button></form></div></td>
+                    <tr data-id="{{ $olt->getKey() }}" data-name="{{ $olt->olt_name }}" data-ip="{{ $olt->olt_ip }}" data-location="{{ $olt->location }}" data-version="{{ $olt->device?->device_model }}" data-frames="{{ $olt->total_frames }}" data-slots="{{ $olt->slots_per_frame }}" data-ports="{{ $olt->ports_per_slot }}" data-config="{{ $olt->total_frames }}F / {{ $olt->slots_per_frame }}S / {{ $olt->ports_per_slot }}P" data-total="{{ $olt->total_ports }}" data-used="{{ $usedPorts }}" data-created="{{ $olt->creator?->name ?? '-' }}" data-date="{{ $olt->created_at?->format('Y-m-d H:i') }}" data-status="{{ strtolower($olt->status) }}">
+                        <td class="row-number">{{ $olts->firstItem() + $index }}</td><td><button class="entity-link" type="button" data-detail-url="{{ route('olts.details', $olt) }}">{{ $olt->olt_name }}</button></td><td><span class="ip-address">{{ $olt->olt_ip ?? '-' }}</span></td><td><span class="location">{{ $olt->location ?? '-' }}</span></td><td><span class="config-badge">{{ $olt->device?->device_model ?? 'OLT' }} · {{ $olt->slots_per_frame }} slots (numbered 1 to {{ $olt->slots_per_frame }}) with ports 0 to 15</span></td><td><span class="port-badge total">{{ $olt->total_ports }}</span></td><td><span class="port-badge used">{{ $usedPorts }}</span></td><td><span class="port-badge available">{{ max(0, $olt->total_ports - $usedPorts) }}</span></td><td><span class="utilization"><span class="util-track"><span style="width:{{ $utilization }}%"></span></span><b>{{ $utilization }}%</b></span></td><td><form class="status-form" method="POST" action="{{ route('olts.status', $olt) }}">@csrf @method('PATCH')<button class="status-toggle" type="submit" aria-label="Set OLT {{ $olt->olt_name }} {{ $olt->status === 'ACTIVE' ? 'inactive' : 'active' }}"><i class="switch {{ $olt->status === 'ACTIVE' ? '' : 'inactive' }}"></i><span class="status-label {{ $olt->status === 'ACTIVE' ? '' : 'inactive' }}">{{ ucfirst(strtolower($olt->status)) }}</span></button></form></td><td><span class="created-by">{{ $olt->creator?->name ?? '-' }}<small>{{ $olt->created_at?->format('Y-m-d H:i') }}</small></span></td><td>{{ $olt->updater?->name ?? 'Never updated' }}</td><td><div class="actions"><button class="row-action" type="button" title="View OLT and connected LCPs" aria-label="View OLT and connected LCPs" data-detail-url="{{ route('olts.details', $olt) }}"><svg viewBox="0 0 20 20"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5Z"/><circle cx="10" cy="10" r="2"/></svg></button><button class="row-action edit-olt" type="button" title="Edit OLT" aria-label="Edit OLT"><svg viewBox="0 0 20 20"><path d="m12 4 4 4M3 17l4-.8L16.5 6.7a2.1 2.1 0 0 0-3-3L4 13.2 3 17Z"/></svg></button><form method="POST" action="{{ route('olts.destroy', $olt) }}" onsubmit="return confirm('Move this OLT to archive?')">@csrf @method('DELETE')<button class="row-action archive" type="submit" title="Archive OLT" aria-label="Archive OLT"><svg viewBox="0 0 20 20"><path d="M3 5h14v3H3zM5 8v9h10V8m-7 3h4"/></svg></button></form>@if (auth()->user()->hasPermission('lcps'))<a class="row-action add-lcp" href="{{ route('lcps.index', ['add_olt' => $olt->getKey()]) }}" title="Add LCP to this OLT" aria-label="Add LCP to this OLT"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg></a>@endif</div></td>
                     </tr>
                     @empty
-                    <tr><td colspan="13" class="empty-state-row">No OLT devices have been added yet.</td></tr>
+                    <tr><td colspan="13" class="empty-state-row">{{ $search !== '' ? 'No OLT devices match your search.' : 'No OLT devices have been added yet.' }}</td></tr>
                     @endforelse
                 </tbody>
-            </table><div class="empty-state" id="empty-state">No OLT devices match your search.</div></div>
-            <div class="card-foot"><span>OLT records are saved to the connected database.</span><span class="foot-legend"><i></i>Active device</span></div>
+            </table></div>
+            <div class="card-foot"><span>Showing {{ $olts->firstItem() ?? 0 }}–{{ $olts->lastItem() ?? 0 }} of {{ $olts->total() }} OLTs</span><span class="foot-legend"><i></i>Active device</span><nav class="pagination" aria-label="OLT pages">@if ($olts->onFirstPage())<span aria-disabled="true">Previous</span>@else<a href="{{ $olts->previousPageUrl() }}">Previous</a>@endif<span>Page {{ $olts->currentPage() }} of {{ $olts->lastPage() }}</span>@if ($olts->hasMorePages())<a href="{{ $olts->nextPageUrl() }}">Next</a>@else<span aria-disabled="true">Next</span>@endif</nav></div>
         </section>
     </div>
 </main>
@@ -285,30 +298,31 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             <div class="field"><label for="olt-name-input">OLT name</label><input id="olt-name-input" name="name" required maxlength="80" placeholder="e.g. GIN OLT"></div>
             <div class="field"><label for="olt-ip-input">IP address</label><input id="olt-ip-input" name="ip" required maxlength="45" placeholder="e.g. 10.0.0.1"></div>
             <div class="field"><label for="olt-location-input">Location / branch</label><input id="olt-location-input" name="location" required maxlength="100" placeholder="e.g. Ginggog"></div>
-            <div class="field full"><label for="olt-device-input">Device model</label><select id="olt-device-input" name="device_id"><option value="">Custom configuration</option>@foreach ($devices as $device)<option value="{{ $device->getKey() }}" data-frames="{{ $device->default_total_frames }}" data-slots="{{ $device->default_slots_per_frame }}" data-ports="{{ $device->default_ports_per_slot }}">{{ $device->manufacturer }} {{ $device->device_model }}</option>@endforeach</select><small>Selecting a model fills its default hardware configuration.</small></div>
-            <div class="field"><label for="olt-frames-input">Total frames</label><input id="olt-frames-input" name="frames" type="number" min="1" max="10" required value="1"></div>
-            <div class="field"><label for="olt-slots-input">Slots per frame</label><input id="olt-slots-input" name="slots_per_frame" type="number" min="1" max="20" required value="2"></div>
-            <div class="field"><label for="olt-ports-input">Ports per slot</label><input id="olt-ports-input" name="ports_per_slot" type="number" min="1" max="32" required value="16"></div>
+            <div class="field full"><label for="olt-device-input">OLT version *</label><select id="olt-device-input" name="version" required><option value="" disabled selected>Select an OLT version</option><option value="X7" data-slots="7" data-capacity="112">X7 — 7 slots, 112 ports</option><option value="X2" data-slots="7" data-capacity="112">X2 - 7 slots, 112 ports</option></select><small>Each OLT has one frame with 7 slots. Every slot has 16 ports numbered 0–15.</small></div>
+            <div class="field full"><span class="form-note" id="olt-capacity-preview" aria-live="polite">Select a version to see its total port capacity. Each frame has 7 slots with ports 0–15.</span></div>
             <div class="field"><label for="olt-status-input">Status</label><select id="olt-status-input" name="status"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
-            <p class="form-note">Total capacity is calculated from frames × slots × ports. Used ports are derived from assigned subscribers.</p>
         </div>
         <div class="dialog-actions"><button class="secondary-button" id="cancel-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Add OLT</button></div>
     </form>
 </dialog>
 
-<dialog class="dialog" id="view-dialog" aria-labelledby="view-title">
-    <div class="dialog-head"><div><h2 id="view-title">OLT details</h2><p>Equipment details from the current preview.</p></div><button class="close-button close-view" type="button" aria-label="Close"><svg viewBox="0 0 20 20" fill="none"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
-    <div class="detail-list" id="view-details"></div>
-    <div class="dialog-actions"><button class="secondary-button close-view" type="button">Close</button></div>
-</dialog>
+@include('components.network-detail-modal')
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const createDialog = document.getElementById('olt-dialog');
-        const viewDialog = document.getElementById('view-dialog');
         const form = document.getElementById('olt-form');
-        const search = document.getElementById('olt-search');
         const device = document.getElementById('olt-device-input');
+        const capacityPreview = document.getElementById('olt-capacity-preview');
+        function updateCapacityPreview() {
+            const selectedModel = device.selectedOptions[0];
+            const slots = selectedModel?.dataset.slots;
+            const capacity = selectedModel?.dataset.capacity;
+            capacityPreview.textContent = slots && capacity
+                ? `${slots} slots × 16 ports = ${capacity} total OLT ports. Ports are numbered 0–15 in each slot.`
+                : 'Select a version to see its total port capacity. Each frame has 7 slots with ports 0–15.';
+        }
+
         function setDialogMode(row = null) {
             form.reset();
             form.action = row ? form.dataset.updateUrl.replace('__ID__', row.dataset.id) : @js(route('olts.store'));
@@ -318,73 +332,22 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             form.elements.namedItem('name').value = row?.dataset.name ?? @js(old('name', ''));
             form.elements.namedItem('ip').value = row?.dataset.ip ?? @js(old('ip', ''));
             form.elements.namedItem('location').value = row?.dataset.location ?? @js(old('location', ''));
-            device.value = row?.dataset.device ?? @js(old('device_id', ''));
-            form.elements.namedItem('frames').value = row?.dataset.frames ?? @js(old('frames', 1));
-            form.elements.namedItem('slots_per_frame').value = row?.dataset.slots ?? @js(old('slots_per_frame', 2));
-            form.elements.namedItem('ports_per_slot').value = row?.dataset.ports ?? @js(old('ports_per_slot', 16));
+            device.value = row?.dataset.version ?? @js(old('version', ''));
+            updateCapacityPreview();
             form.elements.namedItem('status').value = row?.dataset.status ? (row.dataset.status === 'inactive' ? 'INACTIVE' : 'ACTIVE') : @js(old('status', 'ACTIVE'));
             createDialog.showModal();
             form.elements.namedItem('name').focus();
         }
 
-        function filterRows() {
-            const query = search.value.trim().toLowerCase();
-            let visibleRows = 0;
-            document.querySelectorAll('#olt-rows tr[data-id]').forEach((row) => {
-                const haystack = [row.dataset.name, row.dataset.ip, row.dataset.location].join(' ').toLowerCase();
-                const isVisible = haystack.includes(query);
-                row.hidden = !isVisible;
-                if (isVisible) visibleRows++;
-            });
-            document.getElementById('visible-count').textContent = String(visibleRows);
-        }
-
-        function showDetails(row) {
-            const details = [
-                ['OLT name', row.dataset.name],
-                ['IP address', row.dataset.ip],
-                ['Location', row.dataset.location],
-                ['Configuration', row.dataset.config],
-                ['Total ports', row.dataset.total],
-                ['Used ports', row.dataset.used],
-                ['Available ports', String(Number(row.dataset.total) - Number(row.dataset.used))],
-                ['Status', row.dataset.status],
-                ['Created by', row.dataset.created],
-                ['Created at', row.dataset.date],
-            ];
-            const container = document.getElementById('view-details');
-            container.replaceChildren();
-            details.forEach(([label, value]) => {
-                const item = document.createElement('div');
-                item.className = 'detail-item';
-                const caption = document.createElement('small');
-                caption.textContent = label;
-                const content = document.createElement('strong');
-                content.textContent = value;
-                item.append(caption, content);
-                container.append(item);
-            });
-            viewDialog.showModal();
-        }
-
         document.getElementById('open-create').addEventListener('click', () => setDialogMode());
         document.getElementById('close-dialog').addEventListener('click', () => createDialog.close());
         document.getElementById('cancel-dialog').addEventListener('click', () => createDialog.close());
-        document.querySelectorAll('.close-view').forEach((button) => button.addEventListener('click', () => viewDialog.close()));
-        search.addEventListener('input', filterRows);
+        device.addEventListener('change', updateCapacityPreview);
         document.getElementById('olt-rows').addEventListener('click', (event) => {
             const button = event.target.closest('.row-action');
             if (!button) return;
             const row = button.closest('tr');
             if (button.classList.contains('edit-olt')) setDialogMode(row);
-            else if (button.classList.contains('view-olt')) showDetails(row);
-        });
-        device.addEventListener('change', () => {
-            const option = device.selectedOptions[0];
-            if (!option?.value) return;
-            form.elements.namedItem('frames').value = option.dataset.frames || '1';
-            form.elements.namedItem('slots_per_frame').value = option.dataset.slots || '1';
-            form.elements.namedItem('ports_per_slot').value = option.dataset.ports || '16';
         });
         @if ($errors->any())
             setDialogMode();

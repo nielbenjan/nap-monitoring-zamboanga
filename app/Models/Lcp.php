@@ -36,4 +36,14 @@ class Lcp extends Model
     {
         return $this->hasMany(Nap::class, 'lcp_id', 'lcp_id');
     }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by', 'id');
+    }
 }

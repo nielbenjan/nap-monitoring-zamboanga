@@ -26,7 +26,7 @@
         <section class="card"><div class="card-head"><h2>NAP inventory</h2><span>Usage from assigned subscribers</span></div><div class="table-wrap"><table><thead><tr><th>NAP</th><th>Parent LCP</th><th>OLT</th><th>LCP port</th><th>Subscriber ports</th><th>Address</th><th>Status</th><th>Actions</th></tr></thead><tbody id="nap-rows">
             @forelse ($naps as $nap)
                 <tr data-id="{{ $nap->getKey() }}" data-lcp="{{ $nap->lcp_id }}" data-number="{{ $nap->nap_number }}" data-name="{{ $nap->nap_name }}" data-port="{{ $nap->lcp_port }}" data-capacity="{{ $nap->max_subscribers }}" data-address="{{ $nap->address }}" data-latitude="{{ $nap->latitude }}" data-longitude="{{ $nap->longitude }}" data-status="{{ strtolower($nap->status) }}">
-                    <td><strong>{{ $nap->nap_name }}</strong><small>NAP #{{ $nap->nap_number }}</small></td><td>{{ $nap->lcp?->lcp_name ?? 'Unassigned LCP' }}</td><td>{{ $nap->lcp?->olt?->olt_name ?? '-' }}</td><td>{{ $nap->lcp_port }}</td><td>{{ $nap->subscribers_count }} / {{ $nap->max_subscribers }}</td><td>{{ $nap->address ?: '-' }}</td><td><span class="pill {{ strtolower($nap->status) === 'active' ? '' : 'inactive' }}">{{ ucfirst(strtolower($nap->status)) }}</span></td>
+                    <td><button class="entity-link" type="button" data-detail-url="{{ route('naps.details', $nap) }}">{{ $nap->nap_name }}</button><small>NAP #{{ $nap->nap_number }}</small></td><td>{{ $nap->lcp?->lcp_name ?? 'Unassigned LCP' }}</td><td>{{ $nap->lcp?->olt?->olt_name ?? '-' }}</td><td>{{ $nap->lcp_port }}</td><td>{{ $nap->subscribers_count }} / {{ $nap->max_subscribers }}</td><td>{{ $nap->address ?: '-' }}</td><td><span class="pill {{ strtolower($nap->status) === 'active' ? '' : 'inactive' }}">{{ ucfirst(strtolower($nap->status)) }}</span></td>
                     <td><div class="row-actions"><button class="row-action edit-nap" type="button">Edit</button><form method="POST" action="{{ route('naps.destroy', $nap) }}" onsubmit="return confirm('Move this NAP to archive?')">@csrf @method('DELETE')<button class="row-action delete" type="submit">Archive</button></form></div></td>
                 </tr>
             @empty<tr><td colspan="8" class="empty">No NAPs have been added. Create an LCP before adding its NAPs.</td></tr>@endforelse
@@ -36,11 +36,11 @@
 <dialog class="dialog" id="nap-dialog"><form id="nap-form" method="POST" action="{{ route('naps.store') }}" data-update-url="{{ route('naps.update', ['nap' => '__ID__']) }}">@csrf<input type="hidden" name="_method" value="POST">
     <div class="dialog-head"><div><h2 id="dialog-title">Add new NAP</h2><p>Connect the NAP to an available LCP port and set its subscriber capacity.</p></div><button class="close" id="close-dialog" type="button" aria-label="Close">&times;</button></div>
     <div class="form-grid">
-        <div class="field full"><label for="nap-lcp">Parent LCP *</label><select id="nap-lcp" name="lcp_id" required>@forelse ($lcps as $lcp)<option value="{{ $lcp->getKey() }}" data-capacity="{{ $lcp->max_naps }}" data-ports="{{ $lcp->naps->pluck('lcp_port')->implode(',') }}" data-next-number="{{ $lcp->naps->max('nap_number') + 1 }}">{{ $lcp->lcp_name }} · {{ $lcp->olt?->olt_name ?? 'OLT' }}</option>@empty<option value="">No active LCP available</option>@endforelse</select></div>
-        <div class="field"><label for="nap-port">LCP port number *</label><select id="nap-port" name="lcp_port" required></select><p class="help">Only available LCP ports are selectable.</p></div>
+        <div class="field full"><label for="nap-lcp">Parent LCP *</label><select id="nap-lcp" name="lcp_id" required>@forelse ($lcps as $lcp)<option value="{{ $lcp->getKey() }}" data-capacity="{{ $lcp->max_naps }}" data-ports="{{ $lcp->naps->map(fn ($nap) => $nap->lcp_port.':'.$nap->getKey())->implode(';') }}" data-next-number="{{ $lcp->naps->max('nap_number') + 1 }}">{{ $lcp->lcp_name }} · {{ $lcp->olt?->olt_name ?? 'OLT' }}</option>@empty<option value="">No active LCP available</option>@endforelse</select></div>
+        <div class="field"><label for="nap-port">LCP port number *</label><select id="nap-port" name="lcp_port" required></select><p class="help">NAP port numbers start at 0.</p></div>
         <div class="field"><label for="nap-number">NAP number *</label><input id="nap-number" name="nap_number" type="number" min="1" required></div>
         <div class="field full"><label for="nap-name">NAP name *</label><input id="nap-name" name="nap_name" maxlength="100" required placeholder="e.g. Tetuan NAP 01"></div>
-        <div class="field"><label for="nap-capacity">Maximum subscribers *</label><input id="nap-capacity" name="max_subscribers" type="number" min="1" max="10000" value="{{ old('max_subscribers', 8) }}" required></div>
+        <div class="field"><label for="nap-capacity">Subscriber port capacity</label><input id="nap-capacity" type="text" readonly><p class="help">Derived from the parent LCP: 4-port LCPs provide 16 subscriber ports; 8-port LCPs provide 8.</p></div>
         <div class="field"><label for="nap-status">Status</label><select id="nap-status" name="status"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
         <div class="field full"><label for="nap-address">Address</label><input id="nap-address" name="address" maxlength="255" placeholder="Street, barangay, city"></div>
         <div class="field full"><label for="nap-map-search">Choose location on map</label><input id="nap-map-search" type="search" placeholder="Enter latitude, longitude (e.g. 6.9214, 122.0790)"><div id="nap-picker-map" style="height:250px;border:1px solid #dce4ed;border-radius:9px;z-index:0"></div><p class="help">Click or drag the marker to set the NAP coordinates.</p></div>
@@ -48,6 +48,7 @@
         <div class="field"><label for="nap-longitude">Longitude</label><input id="nap-longitude" name="longitude" type="number" min="-180" max="180" step="any" placeholder="122.0790"></div>
     </div><div class="dialog-actions"><button class="secondary" id="cancel-dialog" type="button">Cancel</button><button class="primary" type="submit">Save NAP</button></div>
 </form></dialog>
+@include('components.network-detail-modal')
 @include('components.account-menu')
 @include('components.view-controls')
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -64,6 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dialog = document.getElementById('nap-dialog');
     const form = document.getElementById('nap-form');
     const parent = document.getElementById('nap-lcp');
+    const allLcpOptions = Array.from(parent.options).map((option) => option.cloneNode(true));
     const port = document.getElementById('nap-port');
     const number = document.getElementById('nap-number');
     const latitude = form.elements.namedItem('latitude');
@@ -89,28 +91,73 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         window.setTimeout(() => pickerMap.invalidateSize(), 80);
     }
-    function fillPorts(selected = null) {
-        const option = parent.selectedOptions[0];
-        if (!option?.value) return;
-        const used = option.dataset.ports.split(',').filter(Boolean).map(Number);
-        port.replaceChildren();
-        for (let value = 1; value <= Number(option.dataset.capacity); value++) {
-            if (used.includes(value) && value !== Number(selected)) continue;
-            const item = document.createElement('option'); item.value = String(value); item.textContent = 'Port ' + value; port.append(item);
+    function assignedNapPorts(lcpOption, napId = null) {
+        return (lcpOption.dataset.ports || '')
+            .split(';')
+            .filter(Boolean)
+            .map((assignment) => assignment.split(':'))
+            .filter(([, assignedNapId]) => assignedNapId !== String(napId ?? ''));
+    }
+
+    function refreshLcpOptions(currentLcpId = null, currentNapId = null) {
+        const availableLcps = allLcpOptions.filter((option) => option.value && Number(option.dataset.capacity) > assignedNapPorts(option, currentNapId).length);
+        parent.replaceChildren(...availableLcps.map((option) => option.cloneNode(true)));
+        parent.disabled = availableLcps.length === 0;
+
+        if (availableLcps.length === 0) {
+            const emptyOption = document.createElement('option');
+            emptyOption.value = '';
+            emptyOption.textContent = 'No LCP ports available';
+            parent.append(emptyOption);
+            return;
         }
+
+        if (availableLcps.some((option) => option.value === String(currentLcpId))) parent.value = String(currentLcpId);
+    }
+
+    let editingNapId = null;
+    function fillPorts(selected = null, napId = editingNapId) {
+        const option = parent.selectedOptions[0];
+        if (!option?.value) {
+            port.replaceChildren();
+            port.disabled = true;
+            return;
+        }
+
+        const usedPorts = new Set(assignedNapPorts(option, napId).map(([usedPort]) => Number(usedPort)));
+        const availablePorts = Array.from({ length: Number(option.dataset.capacity) }, (_, value) => value)
+            .filter((value) => !usedPorts.has(value));
+        port.replaceChildren();
+        port.disabled = availablePorts.length === 0;
+        if (availablePorts.length === 0) {
+            const emptyOption = document.createElement('option');
+            emptyOption.value = '';
+            emptyOption.textContent = 'No LCP ports available';
+            port.append(emptyOption);
+        } else {
+            availablePorts.forEach((value) => {
+                const item = document.createElement('option');
+                item.value = String(value);
+                item.textContent = 'NAP port '+value;
+                port.append(item);
+            });
+            if (availablePorts.includes(Number(selected))) port.value = String(selected);
+        }
+
+        document.getElementById('nap-capacity').value = Number(option.dataset.capacity) === 4 ? '16 subscriber ports' : '8 subscriber ports';
         number.value = option.dataset.nextNumber || '1';
-        if (selected !== null) port.value = String(selected);
     }
     function openForm(row = null) {
         form.reset();
         form.action = row ? form.dataset.updateUrl.replace('__ID__', row.dataset.id) : @js(route('naps.store'));
         form.elements.namedItem('_method').value = row ? 'PUT' : 'POST';
+        editingNapId = row?.dataset.id ?? null;
+        refreshLcpOptions(row?.dataset.lcp ?? null, editingNapId);
         document.getElementById('dialog-title').textContent = row ? 'Edit NAP' : 'Add new NAP';
         if (row) parent.value = row.dataset.lcp;
         fillPorts(row ? row.dataset.port : null);
         number.value = row?.dataset.number ?? number.value;
         form.elements.namedItem('nap_name').value = row?.dataset.name ?? '';
-        form.elements.namedItem('max_subscribers').value = row?.dataset.capacity ?? '8';
         form.elements.namedItem('address').value = row?.dataset.address ?? '';
         form.elements.namedItem('latitude').value = row?.dataset.latitude ?? '';
         form.elements.namedItem('longitude').value = row?.dataset.longitude ?? '';
@@ -118,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dialog.showModal();
         showPickerMap();
     }
-    parent.addEventListener('change', () => fillPorts());
+    parent.addEventListener('change', () => fillPorts(null, editingNapId));
     document.getElementById('nap-map-search').addEventListener('change', (event) => {
         const coordinates = event.target.value.split(/[ ,]+/).map(Number);
         if (coordinates.length === 2 && coordinates.every(Number.isFinite) && Math.abs(coordinates[0]) <= 90 && Math.abs(coordinates[1]) <= 180) {

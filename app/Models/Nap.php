@@ -36,4 +36,14 @@ class Nap extends Model
     {
         return $this->hasMany(Subscriber::class, 'nap_id', 'nap_id');
     }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by', 'id');
+    }
 }
