@@ -220,7 +220,7 @@ class SubscriberController extends Controller
     }
 
     /** @param array<string, int|string|float|bool|null> $data */
-    private function synchronizeAssignments(array &$data, Subscriber $subscriber): void
+    public function synchronizeAssignments(array &$data, Subscriber $subscriber): void
     {
         if (! empty($data['nap_id']) && $data['status'] !== 'DISCONNECTED') {
             $nap = Nap::query()->where('status', 'ACTIVE')->lockForUpdate()->findOrFail($data['nap_id']);

@@ -13,7 +13,7 @@ class FirstAdminController extends Controller
     public function create(): View|RedirectResponse
     {
         if (User::withTrashed()->exists()) {
-            return redirect()->route('admin.login');
+            return redirect()->route('filament.admin.auth.login');
         }
 
         return view('auth.setup');
@@ -34,6 +34,6 @@ class FirstAdminController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        return redirect()->route('filament.admin.pages.dashboard');
     }
 }

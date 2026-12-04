@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -15,7 +17,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'department_id', 'subscriber_id', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -64,5 +66,19 @@ class User extends Authenticatable
         }
 
         return in_array($permission, $this->roleDefinition?->permissions ?? [], true);
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        if (! $this->is_active || ! $this->roleDefinition?->is_active || $this->role === 'SUBSCRIBER') {
+            return false;
+        }
+
+        if ($this->role === 'ADMIN') {
+            return true;
+        }
+
+        return collect(['olts', 'lcps', 'naps', 'subscribers'])
+            ->contains(fn (string $permission): bool => $this->hasPermission($permission));
     }
 }
