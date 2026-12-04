@@ -28,6 +28,6 @@ class Package extends Model
 
     public function subscribers(): HasMany
     {
-        return $this->hasMany(Subscriber::class, 'package_id', 'package_id');
+        return $this->hasMany(SubscriberPackageAssignment::class, 'package_id', 'package_id');
     }
 }

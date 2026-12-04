@@ -96,6 +96,7 @@ class SubscriberPortalController extends Controller
                 'payment_terms' => 'prepaid',
                 'user_id' => $user->getKey(),
             ]);
+            $subscriber->packageAssignments()->firstOrCreate(['package_id' => $data['package_id']]);
 
             $user->subscriber()->associate($subscriber);
             $user->save();
@@ -118,8 +119,16 @@ class SubscriberPortalController extends Controller
 
     public function packages(Request $request): View
     {
+        $subscriber = $request->user()->subscriber()->with(['package', 'packageAssignments'])->firstOrFail();
+        $assignedPackageIds = $subscriber->packageAssignments->pluck('package_id')->all();
+
+        if ($assignedPackageIds === [] && $subscriber->package_id) {
+            $assignedPackageIds = [$subscriber->package_id];
+        }
+
         return view('subscriber.packages', [
-            'subscriber' => $request->user()->subscriber()->with('package')->firstOrFail(),
+            'subscriber' => $subscriber,
+            'assignedPackageIds' => $assignedPackageIds,
             'packages' => Package::query()->where('status', true)->orderBy('price')->orderBy('name')->get(),
         ]);
     }
@@ -130,7 +139,11 @@ class SubscriberPortalController extends Controller
             'package_id' => ['required', 'string', Rule::exists('packages', 'package_id')->where('status', true)],
         ]);
 
-        $request->user()->subscriber()->firstOrFail()->update(['package_id' => $data['package_id']]);
+        $subscriber = $request->user()->subscriber()->firstOrFail();
+        DB::transaction(function () use ($subscriber, $data): void {
+            $subscriber->update(['package_id' => $data['package_id']]);
+            $subscriber->packageAssignments()->firstOrCreate(['package_id' => $data['package_id']]);
+        });
 
         return back()->with('success', 'Your package selection has been updated.');
     }

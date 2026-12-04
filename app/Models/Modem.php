@@ -23,4 +23,9 @@ class Modem extends Model
     {
         return $this->hasMany(Subscriber::class, 'modem_id', 'id');
     }
+
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(SubscriberModemAssignment::class, 'modem_id', 'id');
+    }
 }

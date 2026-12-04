@@ -17,7 +17,7 @@ class PackageController extends Controller
             'per_page' => ['nullable', 'integer', 'in:10,25,50'],
         ]);
         $packages = Package::query()
-            ->withCount('subscribers')
+            ->withCount(['subscribers' => fn ($query) => $query->whereHas('subscriber')])
             ->when(request()->boolean('trash'), fn ($query) => $query->onlyTrashed())
             ->when(! empty($filters['search']), function ($query) use ($filters): void {
                 $term = '%'.$filters['search'].'%';

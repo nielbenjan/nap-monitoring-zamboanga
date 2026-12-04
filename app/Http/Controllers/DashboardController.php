@@ -39,7 +39,7 @@ class DashboardController extends Controller
 
         $packageAdoption = Package::query()
             ->where('status', true)
-            ->withCount('subscribers')
+            ->withCount(['subscribers' => fn ($query) => $query->whereHas('subscriber')])
             ->orderByDesc('subscribers_count')
             ->limit(5)
             ->get(['package_id', 'name']);

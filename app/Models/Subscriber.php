@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -40,6 +41,16 @@ class Subscriber extends Model
     public function modem(): BelongsTo
     {
         return $this->belongsTo(Modem::class, 'modem_id', 'id');
+    }
+
+    public function modemAssignments(): HasMany
+    {
+        return $this->hasMany(SubscriberModemAssignment::class, 'subscriber_id', 'subscriber_id');
+    }
+
+    public function packageAssignments(): HasMany
+    {
+        return $this->hasMany(SubscriberPackageAssignment::class, 'subscriber_id', 'subscriber_id');
     }
 
     public function portalAccount(): HasOne

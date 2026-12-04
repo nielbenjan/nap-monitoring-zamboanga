@@ -4,6 +4,7 @@ use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FirstAdminController;
 use App\Http\Controllers\LcpController;
+use App\Http\Controllers\ModemController;
 use App\Http\Controllers\NapController;
 use App\Http\Controllers\NetworkMapController;
 use App\Http\Controllers\OltController;
@@ -80,6 +81,7 @@ Route::middleware('auth')->group(function (): void {
     Route::resource('/naps', NapController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':naps');
     Route::get('/naps/{nap}/details', [NapController::class, 'details'])->middleware(EnsureRolePermission::class.':naps')->name('naps.details');
     Route::get('/subscribers/{subscriber}/details', [SubscriberController::class, 'details'])->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.details');
+    Route::resource('/modems', ModemController::class)->only(['index', 'create', 'store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':subscribers');
     Route::post('/subscribers/{subscriber}/restore', [SubscriberController::class, 'restore'])->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.restore');
     Route::resource('/subscribers', SubscriberController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':subscribers');
 });

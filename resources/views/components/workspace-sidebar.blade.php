@@ -47,7 +47,7 @@
     body.dark-mode:has(.app-sidebar) :is(.row-action.delete,.danger,.delete){border-color:#70404a!important;background:#33232b!important;color:#ffadb6!important}
     @media(max-width:680px){body:has(.app-sidebar) .topbar{height:60px;padding:0 12px}}
 </style>
-@if (request()->routeIs('lcps.*', 'naps.*', 'roles.*', 'users.*', 'archive.*', 'reports.*'))
+@if (request()->routeIs('lcps.*', 'naps.*', 'modems.*', 'roles.*', 'users.*', 'archive.*', 'reports.*'))
     <style>
         body:has(.app-sidebar) :is(.content,.page){width:min(1600px,100%);margin-inline:auto;padding:28px clamp(16px,2.2vw,32px) 48px}
         body:has(.app-sidebar) :is(.page-heading,.heading){margin-bottom:20px}
@@ -120,6 +120,7 @@
         @endif
         @if (auth()->user()->hasPermission('subscribers'))
             <a class="{{ request()->routeIs('subscribers.*') ? 'active' : '' }}" href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Subscribers</span></a>
+            <a class="{{ request()->routeIs('modems.*') ? 'active' : '' }}" href="{{ route('modems.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5m3 3h.01"/></svg><span>Modem inventory</span></a>
         @endif
         @if (auth()->user()->role === 'ADMIN')
             <a class="{{ request()->routeIs('packages.*') ? 'active' : '' }}" href="{{ route('packages.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2m-4 5v3"/></svg><span>Packages</span></a>

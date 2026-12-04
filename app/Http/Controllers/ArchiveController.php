@@ -8,6 +8,7 @@ use App\Models\Nap;
 use App\Models\Olt;
 use App\Models\Package;
 use App\Models\Subscriber;
+use App\Models\SubscriberModemAssignment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,12 +115,33 @@ class ArchiveController extends Controller
                     $subscriber->nap_port = $port;
                 }
 
-                if ($subscriber->modem_id) {
-                    $modem = Modem::query()->lockForUpdate()->find($subscriber->modem_id);
-                    if (! $modem || $modem->status !== 'Available') {
-                        throw ValidationException::withMessages(['archive' => 'This subscriber cannot be restored because its modem is no longer available.']);
+                $modemIds = $subscriber->modemAssignments()->whereNull('released_at')->pluck('modem_id')->all();
+
+                if ($modemIds === [] && $subscriber->modem_id) {
+                    $modemIds = [$subscriber->modem_id];
+                }
+
+                if ($modemIds !== []) {
+                    $modems = Modem::query()->whereIn('id', $modemIds)->lockForUpdate()->get();
+
+                    if ($modems->count() !== count($modemIds)) {
+                        throw ValidationException::withMessages(['archive' => 'This subscriber cannot be restored because one or more assigned modems are no longer available.']);
                     }
-                    $modem->update(['status' => 'In Use']);
+
+                    foreach ($modems as $modem) {
+                        $assignedElsewhere = SubscriberModemAssignment::query()
+                            ->where('modem_id', $modem->getKey())
+                            ->whereNull('released_at')
+                            ->where('subscriber_id', '!=', $subscriber->getKey())
+                            ->whereHas('subscriber')
+                            ->exists();
+
+                        if ($modem->status !== 'Available' || $assignedElsewhere) {
+                            throw ValidationException::withMessages(['archive' => 'This subscriber cannot be restored because one or more assigned modems are no longer available.']);
+                        }
+
+                        $modem->update(['status' => 'In Use']);
+                    }
                 }
 
                 $subscriber->port_freed_at = null;

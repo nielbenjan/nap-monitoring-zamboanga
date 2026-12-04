@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Device;
 use App\Models\Lcp;
+use App\Models\Modem;
 use App\Models\Nap;
 use App\Models\Olt;
 use App\Models\Subscriber;
@@ -19,6 +20,43 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(SubscriberAssignmentExamplesSeeder::class);
+
+        foreach ([
+            [
+                'serial_number' => 'DEMO-MODEM-0001',
+                'model' => 'Huawei HG8245H',
+                'mac_address' => '02:00:00:00:00:01',
+                'ip_address' => '192.168.1.201',
+                'status' => 'Available',
+                'current_location' => 'Gingoog Warehouse',
+                'notes' => 'Example modem inventory record.',
+            ],
+            [
+                'serial_number' => 'DEMO-MODEM-0002',
+                'model' => 'ZTE F660',
+                'mac_address' => '02:00:00:00:00:02',
+                'ip_address' => '192.168.1.202',
+                'status' => 'Available',
+                'current_location' => 'Central Warehouse',
+                'notes' => 'Example modem inventory record.',
+            ],
+            [
+                'serial_number' => 'DEMO-MODEM-0003',
+                'model' => 'Huawei EG8145V5',
+                'mac_address' => '02:00:00:00:00:03',
+                'ip_address' => '192.168.1.203',
+                'status' => 'Repair',
+                'current_location' => 'Repair Bench',
+                'notes' => 'Example modem awaiting inspection.',
+            ],
+        ] as $modemData) {
+            Modem::query()->firstOrCreate(
+                ['serial_number' => $modemData['serial_number']],
+                $modemData,
+            );
+        }
+
         $network = [
             [
                 'name' => 'Demo OLT X7',
