@@ -12,7 +12,7 @@ class NetworkMapController extends Controller
     public function index(): View
     {
         $olts = Olt::query()
-            ->with(['device', 'lcps.naps'])
+            ->with(['device', 'lcps.naps.subscribers'])
             ->withCount('lcps')
             ->orderBy('olt_name')
             ->get()
@@ -32,6 +32,7 @@ class NetworkMapController extends Controller
                 'manufacturer' => $olt->device?->manufacturer,
                 'lcpCount' => $olt->lcps_count,
                 'napCount' => $olt->lcps->sum(fn (Lcp $lcp): int => $lcp->naps->count()),
+                'subscriberCount' => $olt->lcps->sum(fn (Lcp $lcp): int => $lcp->naps->sum(fn (Nap $nap): int => $nap->subscribers->count())),
                 'lcpCoordinates' => $olt->lcps
                     ->filter(fn (Lcp $lcp): bool => $lcp->latitude !== null && $lcp->longitude !== null)
                     ->map(fn (Lcp $lcp): array => [(float) $lcp->latitude, (float) $lcp->longitude])
@@ -39,6 +40,7 @@ class NetworkMapController extends Controller
             ]);
         $lcps = Lcp::query()
             ->with('olt')
+            ->with('naps.subscribers')
             ->withCount('naps')
             ->orderBy('lcp_name')
             ->get()
@@ -57,10 +59,11 @@ class NetworkMapController extends Controller
                 'lng' => $lcp->longitude === null ? null : (float) $lcp->longitude,
                 'maxNaps' => $lcp->max_naps,
                 'napCount' => $lcp->naps_count,
+                'subscriberCount' => $lcp->naps->sum(fn (Nap $nap): int => $nap->subscribers->count()),
                 'status' => strtolower($lcp->status),
             ]);
         $naps = Nap::query()
-            ->with(['lcp.olt'])
+            ->with(['lcp.olt', 'subscribers'])
             ->withCount('subscribers')
             ->orderBy('nap_name')
             ->get()
@@ -80,6 +83,14 @@ class NetworkMapController extends Controller
                 'lng' => $nap->longitude === null ? null : (float) $nap->longitude,
                 'capacity' => $nap->max_subscribers,
                 'subscriberCount' => $nap->subscribers_count,
+                'subscribers' => $nap->subscribers->map(fn ($subscriber): array => [
+                    'id' => (string) $subscriber->getKey(),
+                    'name' => $subscriber->subscriber_name,
+                    'port' => $subscriber->nap_port,
+                    'lat' => $subscriber->latitude === null ? null : (float) $subscriber->latitude,
+                    'lng' => $subscriber->longitude === null ? null : (float) $subscriber->longitude,
+                    'status' => strtolower($subscriber->status),
+                ])->values(),
                 'status' => strtolower($nap->status),
             ]);
 

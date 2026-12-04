@@ -302,7 +302,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 <label for="location-query">Pinpoint a location or coordinates</label>
                 <input id="location-query" type="search" placeholder="6.904565, 122.076419 or City Hall, Zamboanga City" autocomplete="off" required>
                 <button type="submit">Locate and inspect</button>
-                <small>Enter latitude, longitude; search a place; or enable “Click on map” and choose a point. Nearby OLT, LCP, and NAP records use the selected radius.</small>
+                <small>Enter latitude, longitude; search a place; or enable “Click on map” and choose a point. Click an OLT, LCP, or NAP marker to show its connected records.</small>
             </form>
             <div class="filterbar">
                 <div class="filters" aria-label="Map layers">
@@ -385,12 +385,14 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             lcp: L.layerGroup().addTo(map),
             nap: L.layerGroup().addTo(map),
         };
+        const connectionLayer = L.layerGroup().addTo(map);
         const mapOlts = @js($mapOlts);
         const mapLcps = @js($mapLcps);
         const mapNaps = @js($mapNaps);
         const lcpsById = new Map(mapLcps.map((lcp) => [lcp.id, lcp]));
         const oltsById = new Map(mapOlts.map((olt) => [olt.id, olt]));
         const markers = [];
+        const markerCoordinates = new Map();
 
         function recordCoordinates(record) {
             return Number.isFinite(record.lat) && Number.isFinite(record.lng) ? [record.lat, record.lng] : null;
@@ -403,6 +405,23 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 points.reduce((total, coordinates) => total + coordinates[0], 0) / points.length,
                 points.reduce((total, coordinates) => total + coordinates[1], 0) / points.length,
             ];
+        }
+
+        function connectionPin(record, parentCoordinates, index, total, radiusMeters) {
+            const coordinates = recordCoordinates(record);
+            const isDistinctCoordinate = coordinates && distanceMeters(parentCoordinates, coordinates) > 4;
+
+            if (isDistinctCoordinate) return { coordinates, approximate: false };
+
+            const angle = (2 * Math.PI * index) / Math.max(total, 1) - (Math.PI / 2);
+            const latitudeOffset = (Math.cos(angle) * radiusMeters) / 111320;
+            const longitudeScale = Math.max(Math.cos(parentCoordinates[0] * Math.PI / 180), 0.2);
+            const longitudeOffset = (Math.sin(angle) * radiusMeters) / (111320 * longitudeScale);
+
+            return {
+                coordinates: [parentCoordinates[0] + latitudeOffset, parentCoordinates[1] + longitudeOffset],
+                approximate: true,
+            };
         }
 
         function oltMapLocation(olt) {
@@ -461,34 +480,15 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             tooltip.append(tooltipTitle, tooltipDetails);
             marker.bindTooltip(tooltip, { direction: 'top', sticky: true, opacity: 0.97, className: 'network-marker-tooltip' });
             const point = { record, type, coords: coordinates, detail: details, name: record.name, marker };
-            marker.on('click', () => selectLocation(coordinates, record.name));
+            markerCoordinates.set(type + ':' + record.id, coordinates);
+            marker.on('click', () => {
+                selectLocation(coordinates, record.name);
+                showConnections(record, type, coordinates);
+            });
             markers.push(point);
             return point;
         }
 
-        mapLcps.forEach((lcp) => {
-            const location = lcpMapLocation(lcp);
-            makeMarker(lcp, 'lcp', location.coordinates, [
-            'OLT: ' + (lcp.oltName || 'Unassigned'),
-            'Slot / OLT port: ' + [lcp.slot, lcp.port].join(' / '),
-            'NAPs: ' + lcp.napCount + ' / ' + lcp.maxNaps,
-            'Status: ' + displayStatus(lcp.status),
-            location.inherited ? 'Approximate pin: inherited from connected OLT' : 'Coordinates: ' + location.coordinates.map((value) => value.toFixed(6)).join(', '),
-            lcp.address || '',
-            ].filter(Boolean).join('\n'));
-        });
-        mapNaps.forEach((nap) => {
-            const location = napMapLocation(nap);
-            makeMarker(nap, 'nap', location.coordinates, [
-            'LCP: ' + (nap.lcpName || 'Unassigned'),
-            'OLT: ' + (nap.oltName || 'Unassigned'),
-            'LCP port: ' + nap.lcpPort,
-            'Subscribers: ' + nap.subscriberCount + ' / ' + nap.capacity,
-            'Status: ' + displayStatus(nap.status),
-            location.inherited ? 'Approximate pin: inherited from connected LCP / OLT' : 'Coordinates: ' + location.coordinates.map((value) => value.toFixed(6)).join(', '),
-            nap.address || '',
-            ].filter(Boolean).join('\n'));
-        });
         mapOlts.forEach((olt) => {
             const location = oltMapLocation(olt);
             if (!location.coordinates) return;
@@ -499,9 +499,98 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 'Model: ' + (olt.deviceModel || 'Not set'),
                 'Capacity: ' + olt.totalPorts + ' ports',
                 'Connected LCPs / NAPs: ' + olt.lcpCount + ' / ' + olt.napCount,
+                'Connected subscribers: ' + olt.subscriberCount,
                 'Status: ' + displayStatus(olt.status),
             ].join('\n'));
         });
+        mapLcps.forEach((lcp) => {
+            const parent = oltsById.get(lcp.oltId);
+            const parentCoordinates = parent ? oltMapLocation(parent).coordinates : null;
+            if (!parentCoordinates) return;
+            const location = connectionPin(lcp, parentCoordinates, mapLcps.filter((item) => item.oltId === lcp.oltId).indexOf(lcp), mapLcps.filter((item) => item.oltId === lcp.oltId).length, 35);
+            makeMarker(lcp, 'lcp', location.coordinates, [
+            'OLT: ' + (lcp.oltName || 'Unassigned'),
+            'Slot / OLT port: ' + [lcp.slot, lcp.port].join(' / '),
+            'NAPs: ' + lcp.napCount + ' / ' + lcp.maxNaps,
+            'Subscribers: ' + lcp.subscriberCount,
+            'Status: ' + displayStatus(lcp.status),
+            location.approximate ? 'Approximate connection pin; no separate coordinates are recorded' : 'Coordinates: ' + location.coordinates.map((value) => value.toFixed(6)).join(', '),
+            lcp.address || '',
+            ].filter(Boolean).join('\n'));
+        });
+        mapNaps.forEach((nap) => {
+            const parent = lcpsById.get(nap.lcpId);
+            const parentCoordinates = markerCoordinates.get('lcp:' + nap.lcpId);
+            if (!parent || !parentCoordinates) return;
+            const siblings = mapNaps.filter((item) => item.lcpId === nap.lcpId);
+            const location = connectionPin(nap, parentCoordinates, siblings.indexOf(nap), siblings.length, 18);
+            makeMarker(nap, 'nap', location.coordinates, [
+            'LCP: ' + (nap.lcpName || 'Unassigned'),
+            'OLT: ' + (nap.oltName || 'Unassigned'),
+            'LCP port: ' + nap.lcpPort,
+            'Subscribers: ' + nap.subscriberCount + ' / ' + nap.capacity,
+            'Status: ' + displayStatus(nap.status),
+            location.approximate ? 'Approximate connection pin; no separate coordinates are recorded' : 'Coordinates: ' + location.coordinates.map((value) => value.toFixed(6)).join(', '),
+            nap.address || '',
+            ].filter(Boolean).join('\n'));
+        });
+
+        function showConnections(record, type, parentCoordinates) {
+            connectionLayer.clearLayers();
+            let children = [];
+            let lineColor = '#3978f6';
+
+            if (type === 'olt') {
+                children = mapLcps.filter((lcp) => lcp.oltId === record.id).map((lcp) => ({
+                    name: lcp.name,
+                    coordinates: markerCoordinates.get('lcp:' + lcp.id),
+                }));
+            } else if (type === 'lcp') {
+                lineColor = '#13a67b';
+                children = mapNaps.filter((nap) => nap.lcpId === record.id).map((nap) => ({
+                    name: nap.name,
+                    coordinates: markerCoordinates.get('nap:' + nap.id),
+                }));
+            } else if (type === 'nap') {
+                lineColor = '#e49a27';
+                children = (record.subscribers || []).map((subscriber, index, subscribers) => {
+                    const pin = connectionPin(subscriber, parentCoordinates, index, subscribers.length, 9);
+
+                    return {
+                        name: subscriber.name,
+                        port: subscriber.port,
+                        status: subscriber.status,
+                        coordinates: pin.coordinates,
+                        approximate: pin.approximate,
+                    };
+                });
+            }
+
+            children.filter((child) => child.coordinates).forEach((child) => {
+                L.polyline([parentCoordinates, child.coordinates], {
+                    color: lineColor,
+                    weight: 2.5,
+                    opacity: 0.85,
+                    dashArray: child.approximate ? '5 5' : null,
+                }).addTo(connectionLayer);
+
+                if (type === 'nap') {
+                    L.circleMarker(child.coordinates, {
+                        radius: 6,
+                        color: lineColor,
+                        weight: 2,
+                        fillColor: '#fff',
+                        fillOpacity: 1,
+                    }).addTo(connectionLayer).bindTooltip(
+                        child.name + ' · Port ' + (child.port ?? 'unassigned') + (child.approximate ? ' · Approximate connection pin' : ''),
+                        { direction: 'top', sticky: true },
+                    );
+                }
+            });
+
+            connectionLayer.bringToFront();
+            showMessage(children.length ? `${children.length} connected ${type === 'olt' ? 'LCPs' : type === 'lcp' ? 'NAPs' : 'subscribers'} shown` : `No connected records for ${record.name}`);
+        }
         let selectedCoordinates = defaultCenter;
         let selectedLocationLabel = 'Zamboanga City';
         let selectedLocationMarker = null;
@@ -668,6 +757,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
         }
 
         function selectLocation(coordinates, locationLabel = 'Selected map point') {
+            connectionLayer.clearLayers();
             selectedCoordinates = coordinates;
             selectedLocationLabel = locationLabel;
             if (selectedLocationMarker) map.removeLayer(selectedLocationMarker);
