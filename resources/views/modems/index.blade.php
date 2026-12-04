@@ -37,17 +37,17 @@
                     <button class="button" type="submit">Apply</button>
                 </form>
                 @if ($showDeleted)<p class="archived-note">Archived records are retained for audit. @if (auth()->user()->role === 'ADMIN') Restore them from <a href="{{ route('archive.index', ['type' => 'modems']) }}"><strong>Archived</strong></a>. @else Contact an administrator if a modem needs to be restored. @endif</p>@endif
-                <div class="table-wrap"><table><thead><tr><th>Serial number</th><th>Model</th><th>MAC address</th><th>Status</th><th>Location</th><th>Assigned to</th><th>Latest activity</th><th>Actions</th></tr></thead><tbody>
+                <div class="table-wrap"><table><thead><tr><th>Serial number</th><th>Model</th><th>MAC address</th><th>Status</th><th>Location</th><th>Available packages</th><th>Assigned to</th><th>Latest activity</th><th>Actions</th></tr></thead><tbody>
                     @forelse ($modems as $modem)
-                        <tr data-id="{{ $modem->getKey() }}" data-serial="{{ $modem->serial_number }}" data-model="{{ $modem->model }}" data-mac="{{ $modem->mac_address }}" data-ip="{{ $modem->ip_address }}" data-status="{{ $modem->status }}" data-location="{{ $modem->current_location }}" data-notes="{{ $modem->notes }}" data-assigned="{{ $modem->assigned_subscribers_count > 0 ? '1' : '0' }}">
+                        <tr data-id="{{ $modem->getKey() }}" data-serial="{{ $modem->serial_number }}" data-model="{{ $modem->model }}" data-mac="{{ $modem->mac_address }}" data-ip="{{ $modem->ip_address }}" data-status="{{ $modem->status }}" data-location="{{ $modem->current_location }}" data-notes="{{ $modem->notes }}" data-package-ids="{{ $modem->packages->pluck('package_id')->implode(',') }}" data-assigned="{{ $modem->assigned_subscribers_count > 0 ? '1' : '0' }}">
                             <td><strong>{{ $modem->serial_number ?: 'No serial number' }}</strong></td><td>{{ $modem->model ?: '—' }}</td><td>{{ $modem->mac_address ?: '—' }}<small>{{ $modem->ip_address ?: '' }}</small></td>
-                            <td><span class="badge {{ str($modem->status)->slug() }}">{{ in_array($modem->status, ['Damage', 'Repair'], true) ? 'Damage / Repair' : $modem->status }}</span></td><td>{{ $modem->current_location ?: '—' }}</td>
+                            <td><span class="badge {{ str($modem->status)->slug() }}">{{ in_array($modem->status, ['Damage', 'Repair'], true) ? 'Damage / Repair' : $modem->status }}</span></td><td>{{ $modem->current_location ?: '—' }}</td><td>{{ $modem->packages->pluck('name')->implode(', ') ?: 'No packages configured' }}</td>
                             <td>@forelse ($modem->assignments as $assignment)<span class="badge">{{ $assignment->subscriber?->subscriber_name ?? 'Archived subscriber' }}</span>@empty<span class="muted">—</span>@endforelse</td>
                             <td>{{ $modem->updated_at?->format('Y-m-d H:i') ?? '—' }}<small>{{ $modem->trashed() ? 'Archived '.$modem->deleted_at?->format('Y-m-d H:i') : 'Last updated' }}</small></td>
                             <td><div class="actions">@if (! $showDeleted)<button class="button edit-modem" type="button">Edit</button><form method="POST" action="{{ route('modems.destroy', $modem) }}" onsubmit="return confirm('Move this modem to the archive?')">@csrf @method('DELETE')<button class="button danger" type="submit">Archive</button></form>@elseif (auth()->user()->role === 'ADMIN')<a class="button" href="{{ route('archive.index', ['type' => 'modems']) }}">Restore</a>@else<span class="badge">Archived</span>@endif</div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="empty">{{ $showDeleted ? 'No archived modems found.' : 'No modems found. Add your first modem to inventory.' }}</td></tr>
+                        <tr><td colspan="9" class="empty">{{ $showDeleted ? 'No archived modems found.' : 'No modems found. Add your first modem to inventory.' }}</td></tr>
                     @endforelse
                 </tbody></table></div>
                 @if ($modems->hasPages())<div class="pagination-wrap">{{ $modems->links() }}</div>@endif
@@ -56,10 +56,10 @@
     </main>
 </div>
 <dialog class="modem-dialog" id="modem-dialog"><form id="edit-modem-form" method="POST" data-update-url="{{ route('modems.update', ['modem' => '__ID__']) }}">@csrf @method('PUT')<h2>Edit modem</h2><p>Update inventory details. Assignment status follows the subscriber record.</p>
-    <div class="form-grid"><label>Serial number<input name="serial_number" maxlength="50" required></label><label>Model<input name="model" maxlength="100" required></label><label>MAC address<input name="mac_address" placeholder="AA:BB:CC:DD:EE:FF"></label><label>IP address<input name="ip_address" placeholder="192.168.1.100"></label><label>Status<select name="status" required><option>Available</option><option>In Use</option><option>Damage</option><option>Repair</option><option>POD</option></select></label><label>Location<input name="current_location" maxlength="255"></label><label class="wide">Notes<textarea name="notes" rows="3"></textarea></label></div>
+    <div class="form-grid"><label>Serial number<input name="serial_number" maxlength="50" required></label><label>Model<input name="model" maxlength="100" required></label><label>MAC address<input name="mac_address" placeholder="AA:BB:CC:DD:EE:FF"></label><label>IP address<input name="ip_address" placeholder="192.168.1.100"></label><label>Status<select name="status" required><option>Available</option><option>In Use</option><option>Damage</option><option>Repair</option><option>POD</option></select></label><label>Location<input name="current_location" maxlength="255"></label><div class="package-edit-field wide"><span>Available packages</span><details class="package-chooser"><summary><span data-package-selection-label>Choose compatible packages</span></summary><div class="package-choices">@foreach ($packages as $package)<label><input type="checkbox" name="package_ids[]" value="{{ $package->getKey() }}"><span>{{ $package->name }} · {{ $package->speed }} · ₱{{ number_format((float) $package->price, 2) }}</span></label>@endforeach</div></details></div><label class="wide">Notes<textarea name="notes" rows="3"></textarea></label></div>
     <div class="dialog-actions"><button class="button" id="cancel-edit" type="button">Cancel</button><button class="button primary" type="submit">Save changes</button></div>
 </form></dialog>
-<style>.modem-dialog{width:min(650px,calc(100% - 28px));padding:0;border:1px solid var(--line);border-radius:13px;box-shadow:0 24px 80px #101b2d38}.modem-dialog::backdrop{background:#101b2d70;backdrop-filter:blur(2px)}.modem-dialog form{padding:22px}.modem-dialog h2{margin:0 0 5px;font-size:18px}.modem-dialog p{margin:0 0 16px;color:var(--muted);font-size:11px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.form-grid label{display:grid;gap:5px;color:#52637a;font-size:10px;font-weight:700}.form-grid input,.form-grid select,.form-grid textarea{width:100%;min-height:37px;padding:8px 10px;border:1px solid #dce4ee;border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:11px}.form-grid .wide{grid-column:1/-1}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}@media(max-width:540px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}}</style>
+<style>.modem-dialog{width:min(650px,calc(100% - 28px));padding:0;border:1px solid var(--line);border-radius:13px;box-shadow:0 24px 80px #101b2d38}.modem-dialog::backdrop{background:#101b2d70;backdrop-filter:blur(2px)}.modem-dialog form{padding:22px}.modem-dialog h2{margin:0 0 5px;font-size:18px}.modem-dialog p{margin:0 0 16px;color:var(--muted);font-size:11px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.form-grid label,.package-edit-field{display:grid;gap:5px;color:#52637a;font-size:10px;font-weight:700}.form-grid input,.form-grid select,.form-grid textarea{width:100%;min-height:37px;padding:8px 10px;border:1px solid #dce4ee;border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:11px}.form-grid .wide{grid-column:1/-1}.package-chooser{position:relative}.package-chooser summary{display:flex;min-height:37px;align-items:center;justify-content:space-between;padding:0 10px;border:1px solid #dce4ee;border-radius:7px;background:#fff;color:var(--ink);font-size:11px;cursor:pointer;list-style:none}.package-chooser summary::-webkit-details-marker{display:none}.package-chooser summary::after{content:'▾'}.package-choices{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:10;display:grid;max-height:190px;overflow:auto;padding:5px;border:1px solid #dce4ee;border-radius:7px;background:#fff;box-shadow:0 10px 24px #17253620}.package-choices label{display:flex;align-items:center;gap:8px;padding:7px;color:#40536b;font-size:10px;cursor:pointer}.package-choices input{width:14px;height:14px;min-height:14px;margin:0;accent-color:#3978f6}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}@media(max-width:540px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}}</style>
 <script>
     const menu = document.getElementById('menu-toggle');
     const closeMenu = () => { document.body.classList.remove('sidebar-open'); menu.setAttribute('aria-expanded', 'false'); };
@@ -68,12 +68,22 @@
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenu(); });
     const dialog = document.getElementById('modem-dialog');
     const form = document.getElementById('edit-modem-form');
+    const packageChecks = Array.from(form.querySelectorAll('input[name="package_ids[]"]'));
+    const packageSelectionLabel = form.querySelector('[data-package-selection-label]');
+    const updatePackageSelectionLabel = () => {
+        const selectedCount = packageChecks.filter((checkbox) => checkbox.checked).length;
+        packageSelectionLabel.textContent = selectedCount ? `${selectedCount} package${selectedCount === 1 ? '' : 's'} selected` : 'Choose compatible packages';
+    };
+    packageChecks.forEach((checkbox) => checkbox.addEventListener('change', updatePackageSelectionLabel));
     document.getElementById('cancel-edit').addEventListener('click', () => dialog.close());
     document.querySelectorAll('.edit-modem').forEach((button) => button.addEventListener('click', () => {
         const row = button.closest('tr');
         form.action = form.dataset.updateUrl.replace('__ID__', encodeURIComponent(row.dataset.id));
         const values = { serial_number: row.dataset.serial, model: row.dataset.model, mac_address: row.dataset.mac, ip_address: row.dataset.ip, status: row.dataset.status, current_location: row.dataset.location, notes: row.dataset.notes };
         Object.entries(values).forEach(([name, value]) => { form.elements.namedItem(name).value = value ?? ''; });
+        const packageIds = row.dataset.packageIds ? row.dataset.packageIds.split(',') : [];
+        packageChecks.forEach((checkbox) => { checkbox.checked = packageIds.includes(checkbox.value); });
+        updatePackageSelectionLabel();
         const assigned = row.dataset.assigned === '1';
         Array.from(form.elements.status.options).forEach((option) => { option.disabled = assigned ? option.value !== 'In Use' : option.value === 'In Use'; });
         if (assigned) form.elements.status.value = 'In Use';

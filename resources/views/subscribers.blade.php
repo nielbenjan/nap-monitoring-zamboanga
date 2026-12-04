@@ -139,6 +139,9 @@
         .assignment-options label:hover { background:#f2f6fc; }
         .assignment-options input { width:13px; height:13px; margin:0; accent-color:#3978f6; }
         .service-assignment-list { display:grid; gap:8px; }
+        .service-summary { max-width:250px; }
+        .service-summary strong { display:block; color:#34465b; font-size:9px; font-weight:700; }
+        .service-summary small { display:block; max-width:250px; margin-top:4px; overflow:hidden; color:#718198; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
         .service-assignment-row { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:8px; padding:10px; border:1px solid #e1e7ee; border-radius:7px; background:#f9fbfe; }
         .service-assignment-row .field { margin:0; }
         .service-assignment-row select { height:35px; }
@@ -148,6 +151,8 @@
         @media(max-width:560px) { .service-assignment-row { grid-template-columns:1fr auto; }.service-assignment-row .field { grid-column:1; }.service-assignment-row .remove-service { grid-column:2; grid-row:1/3; } }
         body.dark-mode .assignment-dropdown summary,body.dark-mode .assignment-options { border-color:#334154; background:#131d2a; color:#dce5f1; }
         body.dark-mode .assignment-options label { color:#dce5f1; }
+        body.dark-mode .service-summary strong { color:#dce5f1; }
+        body.dark-mode .service-summary small { color:#a8b5c5; }
         .form-note { grid-column:1/-1; margin:0; padding:9px; border-radius:6px; background:#f5f8fd; color:#7b8999; font-size:8px; line-height:1.5; }
         .dialog-actions { display:flex; justify-content:flex-end; gap:8px; padding:12px 20px 17px; border-top:1px solid #edf0f4; }
         .secondary { min-height:33px; padding:0 11px; border:1px solid #e0e6ed; border-radius:6px; background:white; color:#5d6d80; font-size:9px; font-weight:650; }
@@ -251,26 +256,26 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             @if ($subscribers->isEmpty())
                 <div class="empty-state" id="empty-state"><span class="empty-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 3v1"/></svg></span><h2>No Subscribers Found</h2><p>Use Add Subscriber to create your first subscriber.</p><button class="primary" type="button" id="add-first"><svg viewBox="0 0 20 20"><path d="M10 4v12m-6-6h12"/></svg>Add First Subscriber</button></div>
             @endif
-            <div class="subscriber-table-wrap" id="subscriber-table-wrap" @if ($subscribers->isNotEmpty()) style="display:block" @endif><table><thead><tr><th>Subscriber</th><th>Account</th><th>Phone</th><th>NAP</th><th>Packages</th><th>Modems</th><th>Frequency</th><th>Status</th><th>Actions</th></tr></thead><tbody id="subscriber-rows">
+            <div class="subscriber-table-wrap" id="subscriber-table-wrap" @if ($subscribers->isNotEmpty()) style="display:block" @endif><table><thead><tr><th>Subscriber</th><th>Account</th><th>Phone</th><th>NAP</th><th>Services</th><th>Frequency</th><th>Status</th><th>Actions</th></tr></thead><tbody id="subscriber-rows">
                 @forelse ($subscribers as $subscriber)
                 @php
-                    $assignedPackageIds = $subscriber->packageAssignments->pluck('package_id')->all() ?: ($subscriber->package_id ? [$subscriber->package_id] : []);
-                    $assignedPackageNames = $subscriber->packageAssignments->map(fn ($assignment) => $assignment->package?->name)->filter()->all() ?: ($subscriber->package?->name ? [$subscriber->package->name] : []);
-                    $assignedModemIds = $subscriber->modemAssignments->whereNull('released_at')->pluck('modem_id')->all() ?: ($subscriber->modem_id ? [$subscriber->modem_id] : []);
-                    $assignedModemNames = $subscriber->modemAssignments->whereNull('released_at')->map(fn ($assignment) => $assignment->modem?->serial_number)->filter()->all() ?: ($subscriber->modem?->serial_number ?? $subscriber->serial_no ? [$subscriber->modem?->serial_number ?? $subscriber->serial_no] : []);
                     $servicePairs = $subscriber->packageAssignments->map(fn ($assignment) => ['modem_id' => $assignment->modem_id, 'package_id' => $assignment->package_id])->values()->all();
+                    $serviceLabels = $subscriber->packageAssignments->map(fn ($assignment) => ($assignment->modem?->serial_number ?? 'Package only').' → '.($assignment->package?->name ?? 'Unavailable package'))->all();
                     $pairedModemIds = collect($servicePairs)->pluck('modem_id')->filter()->all();
                     foreach ($subscriber->modemAssignments->whereNull('released_at') as $modemAssignment) {
                         if (! in_array($modemAssignment->modem_id, $pairedModemIds, true)) {
                             $servicePairs[] = ['modem_id' => $modemAssignment->modem_id, 'package_id' => null];
+                            $serviceLabels[] = ($modemAssignment->modem?->serial_number ?? 'Unavailable modem').' → No package assigned';
                         }
                     }
                     if ($servicePairs === [] && ($subscriber->package_id || $subscriber->modem_id)) {
                         $servicePairs[] = ['modem_id' => $subscriber->modem_id, 'package_id' => $subscriber->package_id];
+                        $serviceLabels[] = ($subscriber->modem?->serial_number ?? 'Package only').' → '.($subscriber->package?->name ?? 'No package assigned');
                     }
+                    $serviceCount = count($serviceLabels);
                 @endphp
-                <tr data-id="{{ $subscriber->getKey() }}" data-name="{{ $subscriber->subscriber_name }}" data-account="{{ $subscriber->account_no }}" data-phone="{{ $subscriber->subscriber_phone }}" data-email="{{ $subscriber->subscriber_email }}" data-nap="{{ $subscriber->nap?->nap_name }}" data-nap-id="{{ $subscriber->nap_id }}" data-nap-port="{{ $subscriber->nap_port }}" data-package-ids="{{ implode(',', $assignedPackageIds) }}" data-services='@json($servicePairs)' data-frequency="{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}" data-frequency-value="{{ $subscriber->billing_frequency }}" data-status="{{ ucfirst(strtolower($subscriber->status)) }}" data-status-value="{{ $subscriber->status }}" data-modem-ids="{{ implode(',', $assignedModemIds) }}" data-serial="{{ $subscriber->serial_no }}" data-address="{{ $subscriber->subscriber_address }}" data-activation="{{ $subscriber->activation_date?->format('Y-m-d') }}" data-latitude="{{ $subscriber->latitude }}" data-longitude="{{ $subscriber->longitude }}" data-terms="{{ $subscriber->payment_terms }}">
-                    <td class="name-cell"><strong>@if (! $showTrash)<button class="entity-link" type="button" data-detail-url="{{ route('subscribers.details', $subscriber) }}">{{ $subscriber->subscriber_name }}</button>@else{{ $subscriber->subscriber_name }}@endif</strong><small>{{ $subscriber->subscriber_email ?? 'No email' }}</small></td><td>{{ $subscriber->account_no ?? '-' }}</td><td>{{ $subscriber->subscriber_phone ?? '-' }}</td><td>{{ $subscriber->nap?->nap_name ?? '-' }}</td><td>{{ implode(', ', $assignedPackageNames) ?: '-' }}</td><td>{{ implode(', ', $assignedModemNames) ?: '-' }}</td><td>{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}</td><td><span class="status-pill">{{ ucfirst(strtolower($subscriber->status)) }}</span></td><td>
+                <tr data-id="{{ $subscriber->getKey() }}" data-name="{{ $subscriber->subscriber_name }}" data-account="{{ $subscriber->account_no }}" data-phone="{{ $subscriber->subscriber_phone }}" data-email="{{ $subscriber->subscriber_email }}" data-nap="{{ $subscriber->nap?->nap_name }}" data-nap-id="{{ $subscriber->nap_id }}" data-nap-port="{{ $subscriber->nap_port }}" data-services='@json($servicePairs)' data-frequency="{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}" data-frequency-value="{{ $subscriber->billing_frequency }}" data-status="{{ ucfirst(strtolower($subscriber->status)) }}" data-status-value="{{ $subscriber->status }}" data-serial="{{ $subscriber->serial_no }}" data-address="{{ $subscriber->subscriber_address }}" data-activation="{{ $subscriber->activation_date?->format('Y-m-d') }}" data-latitude="{{ $subscriber->latitude }}" data-longitude="{{ $subscriber->longitude }}" data-terms="{{ $subscriber->payment_terms }}">
+                    <td class="name-cell"><strong>@if (! $showTrash)<button class="entity-link" type="button" data-detail-url="{{ route('subscribers.details', $subscriber) }}">{{ $subscriber->subscriber_name }}</button>@else{{ $subscriber->subscriber_name }}@endif</strong><small>{{ $subscriber->subscriber_email ?? 'No email' }}</small></td><td>{{ $subscriber->account_no ?? '-' }}</td><td>{{ $subscriber->subscriber_phone ?? '-' }}</td><td>{{ $subscriber->nap?->nap_name ?? '-' }}</td><td>@if ($serviceCount > 0)<div class="service-summary" title="{{ implode(' | ', $serviceLabels) }}"><strong>{{ $serviceCount }} {{ $serviceCount === 1 ? 'service' : 'services' }}</strong><small>{{ $serviceLabels[0] }}@if ($serviceCount > 1) · +{{ $serviceCount - 1 }} more @endif</small></div>@else-@endif</td><td>{{ ucfirst(str_replace('_', ' ', $subscriber->billing_frequency)) }}</td><td><span class="status-pill">{{ ucfirst(strtolower($subscriber->status)) }}</span></td><td>
                     @if ($showTrash)
                         <form method="POST" action="{{ route('subscribers.restore', $subscriber->getKey()) }}">@csrf<button class="row-action" type="submit">Restore</button></form>
                     @else
@@ -317,8 +322,8 @@ body.text-size-large { zoom: 1; font-size: 15px; }
         const portSelect = form.elements.namedItem('nap_port');
         const allNapOptions = Array.from(napSelect.options).map((option) => option.cloneNode(true));
         const serviceList = document.getElementById('service-assignment-list');
-        const packageChoices = @js($packages->map(fn ($package) => ['id' => $package->getKey(), 'label' => $package->name.' · '.$package->speed])->values());
-        const modemChoices = @js($modems->map(fn ($modem) => ['id' => $modem->getKey(), 'label' => $modem->serial_number.' · '.$modem->model, 'status' => $modem->status])->values());
+        const packageChoices = @js($packages->map(fn ($package) => ['id' => $package->getKey(), 'label' => $package->name.' · '.$package->speed.' · ₱'.number_format((float) $package->price, 2)])->values());
+        const modemChoices = @js($modems->map(fn ($modem) => ['id' => $modem->getKey(), 'label' => $modem->serial_number.' · '.$modem->model, 'status' => $modem->status, 'packageIds' => $modem->packages->pluck('package_id')->values()])->values());
         let nextServiceIndex = 0;
         let editingSubscriberId = null;
 
@@ -350,6 +355,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                 const packageSelect = row.querySelector('.service-package');
                 const selectedModemId = modemSelect.value;
                 const selectedElsewhere = selectedModemIds.filter((id) => id !== selectedModemId);
+                const selectedPackageId = packageSelect.value;
 
                 Array.from(modemSelect.options).forEach((option) => {
                     if (!option.value || option.value === '__choose__' || option.value === selectedModemId) {
@@ -359,12 +365,21 @@ body.text-size-large { zoom: 1; font-size: 15px; }
                     }
 
                     const modem = modemChoices.find((choice) => choice.id === option.value);
-                    const unavailable = modem?.status !== 'Available';
+                    const unavailable = modem?.status !== 'Available' || modem.packageIds.length === 0;
                     const usedElsewhere = selectedElsewhere.includes(option.value);
                     option.hidden = unavailable || usedElsewhere;
                     option.disabled = unavailable || usedElsewhere;
                 });
 
+                const selectedModem = modemChoices.find((choice) => choice.id === selectedModemId);
+                const compatiblePackages = selectedModem
+                    ? packageChoices.filter((packageChoice) => selectedModem.packageIds.includes(packageChoice.id))
+                    : packageChoices;
+                packageSelect.replaceChildren(new Option('Choose package', ''));
+                compatiblePackages.forEach((packageChoice) => packageSelect.add(new Option(packageChoice.label, packageChoice.id)));
+                packageSelect.value = compatiblePackages.some((packageChoice) => packageChoice.id === selectedPackageId)
+                    ? selectedPackageId
+                    : (selectedModem && compatiblePackages.length === 1 ? compatiblePackages[0].id : '');
                 packageField.hidden = selectedModemId === '__choose__' && !packageSelect.value;
                 packageSelect.required = Boolean(selectedModemId && selectedModemId !== '__choose__');
             });

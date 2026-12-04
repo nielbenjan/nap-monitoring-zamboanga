@@ -43,5 +43,8 @@ class SubscriberAssignmentExamplesSeeder extends Seeder
                 $packageData,
             );
         }
+
+        $modem = Modem::query()->where('serial_number', 'DEMO-MODEM-0004')->firstOrFail();
+        $modem->packages()->syncWithoutDetaching(Package::query()->where('status', true)->pluck('package_id'));
     }
 }

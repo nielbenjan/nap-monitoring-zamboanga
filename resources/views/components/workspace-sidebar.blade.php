@@ -120,6 +120,8 @@
         @endif
         @if (auth()->user()->hasPermission('subscribers'))
             <a class="{{ request()->routeIs('subscribers.*') ? 'active' : '' }}" href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Subscribers</span></a>
+        @endif
+        @if (auth()->user()->hasPermission('lcps') || auth()->user()->hasPermission('naps') || auth()->user()->hasPermission('subscribers'))
             <a class="{{ request()->routeIs('modems.*') ? 'active' : '' }}" href="{{ route('modems.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5m3 3h.01"/></svg><span>Modem inventory</span></a>
         @endif
         @if (auth()->user()->role === 'ADMIN')

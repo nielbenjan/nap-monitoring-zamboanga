@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Modem;
+use App\Models\Package;
 use App\Models\Subscriber;
 use App\Models\SubscriberModemAssignment;
+use App\Models\SubscriberPackageAssignment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +29,7 @@ class ModemController extends Controller
         $search = trim($filters['search'] ?? '');
         $selectedStatus = $filters['status'] ?? 'all';
         $query = Modem::query()
-            ->with(['assignments' => fn (HasMany $query) => $query->whereNull('released_at')->whereHas('subscriber')->with('subscriber')])
+            ->with(['packages', 'assignments' => fn (HasMany $query) => $query->whereNull('released_at')->whereHas('subscriber')->with('subscriber')])
             ->withCount(['assignments as assigned_subscribers_count' => fn (Builder $query) => $query->whereNull('released_at')->whereHas('subscriber')])
             ->when($showDeleted, fn (Builder $query) => $query->onlyTrashed())
             ->when(! $showDeleted, fn (Builder $query) => $query->whereNull('deleted_at'))
@@ -50,6 +52,7 @@ class ModemController extends Controller
 
         return view('modems.index', [
             'modems' => $query->paginate((int) ($filters['per_page'] ?? 25))->withQueryString(),
+            'packages' => Package::query()->where('status', true)->orderBy('name')->get(),
             'filters' => ['search' => $search, 'status' => $selectedStatus, 'per_page' => (int) ($filters['per_page'] ?? 25)],
             'showDeleted' => $showDeleted,
             'totals' => [
@@ -66,7 +69,9 @@ class ModemController extends Controller
     public function create(): View
     {
         return view('modems.create', [
+            'packages' => Package::query()->where('status', true)->orderBy('name')->get(),
             'todayModems' => Modem::query()
+                ->with('packages')
                 ->withCount(['assignments as subscribers_count' => fn (Builder $query) => $query->whereNull('released_at')->whereHas('subscriber')])
                 ->whereDate('created_at', today())
                 ->latest()
@@ -80,7 +85,13 @@ class ModemController extends Controller
         $data = $this->validatedData($request);
         $action = $data['save_action'];
         unset($data['save_action']);
-        Modem::query()->create($data);
+        $packageIds = $data['package_ids'] ?? [];
+        unset($data['package_ids']);
+
+        DB::transaction(function () use ($data, $packageIds): void {
+            $modem = Modem::query()->create($data);
+            $modem->packages()->sync($packageIds);
+        });
 
         if ($action === 'another') {
             return redirect()->route('modems.create')->with('success', 'Modem added to inventory.');
@@ -92,8 +103,9 @@ class ModemController extends Controller
     public function update(Request $request, Modem $modem): RedirectResponse
     {
         $data = $this->validatedData($request, $modem);
+        $packageIds = $data['package_ids'] ?? [];
 
-        DB::transaction(function () use ($data, $modem): void {
+        DB::transaction(function () use ($data, $packageIds, $modem): void {
             $lockedModem = Modem::query()->lockForUpdate()->findOrFail($modem->getKey());
             $hasAssignedSubscribers = SubscriberModemAssignment::query()
                 ->where('modem_id', $lockedModem->getKey())
@@ -110,6 +122,21 @@ class ModemController extends Controller
                 throw ValidationException::withMessages(['status' => 'A modem can only be marked In Use when assigned to a subscriber.']);
             }
 
+            if ($packageIds !== [] && SubscriberPackageAssignment::query()
+                ->where('modem_id', $lockedModem->getKey())
+                ->whereNotIn('package_id', $packageIds)
+                ->whereHas('subscriber')
+                ->exists()) {
+                throw ValidationException::withMessages(['package_ids' => 'A package assigned to a current subscriber cannot be removed from this modem.']);
+            }
+
+            if ($packageIds === [] && SubscriberPackageAssignment::query()
+                ->where('modem_id', $lockedModem->getKey())
+                ->whereHas('subscriber')
+                ->exists()) {
+                throw ValidationException::withMessages(['package_ids' => 'A package assigned to a current subscriber cannot be removed from this modem.']);
+            }
+
             $lockedModem->update([
                 'serial_number' => $data['serial_number'],
                 'model' => $data['model'],
@@ -119,6 +146,7 @@ class ModemController extends Controller
                 'current_location' => $data['current_location'] ?? null,
                 'notes' => $data['notes'] ?? null,
             ]);
+            $lockedModem->packages()->sync($packageIds);
 
             Subscriber::withTrashed()->where('modem_id', $lockedModem->getKey())->update(['serial_no' => $data['serial_number']]);
         });
@@ -142,7 +170,7 @@ class ModemController extends Controller
         return back()->with('success', 'Modem moved to archive.');
     }
 
-    /** @return array<string, string|null> */
+    /** @return array<string, mixed> */
     private function validatedData(Request $request, ?Modem $modem = null): array
     {
         return $request->validate([
@@ -153,6 +181,8 @@ class ModemController extends Controller
             'status' => ['required', Rule::in($modem ? ['Available', 'In Use', 'Damage', 'Repair', 'POD'] : ['Available', 'Damage', 'Repair', 'POD'])],
             'current_location' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'package_ids' => [$request->input('status') === 'Available' ? 'required' : 'sometimes', 'array', 'min:1', 'max:25'],
+            'package_ids.*' => ['required', 'string', 'distinct', Rule::exists('packages', 'package_id')->where('status', true)],
             'save_action' => [$modem ? 'sometimes' : 'required', Rule::in(['list', 'another'])],
         ]);
     }

@@ -24,14 +24,25 @@ class SubscriberController extends Controller
         $packageNames = $subscriber->packageAssignments->map(fn ($assignment): string => $assignment->package?->name ?? 'Unavailable package')->all();
         $packageSpeeds = $subscriber->packageAssignments->map(fn ($assignment): ?string => $assignment->package?->speed)->filter()->all();
         $serviceAssignments = $subscriber->packageAssignments
-            ->map(fn ($assignment): string => ($assignment->package?->name ?? 'Unavailable package').' · '.($assignment->modem?->serial_number ?? 'No modem'))
+            ->map(fn ($assignment): string => ($assignment->modem?->serial_number ?? 'Package only').' → '.($assignment->package?->name ?? 'Unavailable package'))
             ->all();
+        $pairedModemIds = $subscriber->packageAssignments->pluck('modem_id')->filter()->all();
         $modemSerials = $subscriber->modemAssignments
             ->whereNull('released_at')
             ->map(fn ($assignment): ?string => $assignment->modem?->serial_number)
             ->filter()
             ->values()
             ->all();
+
+        foreach ($subscriber->modemAssignments->whereNull('released_at') as $assignment) {
+            if (! in_array($assignment->modem_id, $pairedModemIds, true)) {
+                $serviceAssignments[] = ($assignment->modem?->serial_number ?? 'Unavailable modem').' → No package assigned';
+            }
+        }
+
+        if ($serviceAssignments === [] && ($subscriber->package_id || $subscriber->modem_id)) {
+            $serviceAssignments[] = ($subscriber->modem?->serial_number ?? 'Package only').' → '.($subscriber->package?->name ?? 'No package assigned');
+        }
         $fields = [
             ['label' => 'Account number', 'value' => $subscriber->account_no ?: 'Not assigned'],
             ['label' => 'Email', 'value' => $subscriber->subscriber_email ?: 'Not provided'],
@@ -50,7 +61,7 @@ class SubscriberController extends Controller
             ['label' => 'NAP', 'value' => $subscriber->nap?->nap_name ?? 'Not assigned'],
             ['label' => 'NAP port (0-based)', 'value' => $subscriber->nap_port !== null ? (string) $subscriber->nap_port : 'Not assigned'],
             ['label' => 'Packages', 'value' => implode(', ', $packageNames) ?: ($subscriber->package?->name ?? 'Not assigned')],
-            ['label' => 'Modem/package pairs', 'value' => implode('; ', $serviceAssignments) ?: 'Not assigned'],
+            ['label' => 'Modem/package pairs', 'value' => implode("\n", $serviceAssignments) ?: 'Not assigned', 'multiline' => true],
             ['label' => 'Package speeds', 'value' => implode(', ', $packageSpeeds) ?: ($subscriber->package?->speed ?? 'Not assigned')],
             ['label' => 'Modems', 'value' => implode(', ', $modemSerials) ?: ($subscriber->modem?->serial_number ?? $subscriber->serial_no ?? 'Not assigned')],
             ['label' => 'Status', 'value' => ucfirst(strtolower($subscriber->status))],
@@ -107,7 +118,7 @@ class SubscriberController extends Controller
             'subscribers' => $query->paginate(min(max($request->integer('per_page', 25), 10), 100))->withQueryString(),
             'naps' => Nap::query()->where('status', 'ACTIVE')->with(['lcp.olt', 'subscribers'])->orderBy('nap_name')->get(),
             'packages' => Package::query()->where('status', true)->orderBy('name')->get(),
-            'modems' => Modem::query()->orderBy('serial_number')->get(),
+            'modems' => Modem::query()->with('packages')->orderBy('serial_number')->get(),
             'subscriberTotals' => [
                 'total' => Subscriber::query()->count(),
                 'active' => Subscriber::query()->where('status', 'ACTIVE')->count(),
@@ -383,7 +394,7 @@ class SubscriberController extends Controller
         $selectedModems = collect();
 
         if ($modemIds !== []) {
-            $selectedModems = Modem::query()->whereIn('id', $modemIds)->lockForUpdate()->get()->keyBy(fn (Modem $modem): string => (string) $modem->getKey());
+            $selectedModems = Modem::query()->with('packages')->whereIn('id', $modemIds)->lockForUpdate()->get()->keyBy(fn (Modem $modem): string => (string) $modem->getKey());
 
             if ($selectedModems->count() !== count($modemIds)) {
                 throw ValidationException::withMessages(['services' => 'One or more selected modems are no longer available.']);
@@ -393,6 +404,16 @@ class SubscriberController extends Controller
                 ->map(fn (string $modemId): ?Modem => $selectedModems->get($modemId))
                 ->filter()
                 ->values();
+
+            foreach ($services as $index => $service) {
+                $selectedModem = $selectedModems->firstWhere('id', $service['modem_id'] ?? null);
+
+                if (! empty($service['modem_id']) && (! $selectedModem || ! $selectedModem->packages->contains('package_id', $service['package_id']))) {
+                    throw ValidationException::withMessages([
+                        "services.$index.package_id" => 'That package is not available for the selected modem.',
+                    ]);
+                }
+            }
 
             foreach ($selectedModems as $modem) {
                 $assignedElsewhere = SubscriberModemAssignment::query()

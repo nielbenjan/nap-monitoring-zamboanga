@@ -7,6 +7,7 @@ use App\Models\Lcp;
 use App\Models\Modem;
 use App\Models\Nap;
 use App\Models\Olt;
+use App\Models\Package;
 use App\Models\Subscriber;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -56,6 +57,12 @@ class DatabaseSeeder extends Seeder
                 $modemData,
             );
         }
+
+        $examplePackageIds = Package::query()->where('status', true)->pluck('package_id');
+        Modem::query()
+            ->whereIn('serial_number', ['DEMO-MODEM-0001', 'DEMO-MODEM-0002', 'DEMO-MODEM-0004'])
+            ->get()
+            ->each(fn (Modem $modem) => $modem->packages()->syncWithoutDetaching($examplePackageIds));
 
         $network = [
             [
@@ -161,5 +168,7 @@ class DatabaseSeeder extends Seeder
                 }
             }
         }
+
+        $this->call(NetworkCapacityDemoSeeder::class);
     }
 }

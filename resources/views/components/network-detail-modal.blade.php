@@ -9,6 +9,7 @@
     .network-detail-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:17px 20px 5px}
     .network-detail-field{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid #edf1f6;border-radius:8px;background:#fafbfd}
     .network-detail-field span{color:#7b8a9c;font-size:9px}.network-detail-field strong{overflow-wrap:anywhere;color:#263950;font-size:11px;font-weight:650}
+    .network-detail-field.multiline{grid-column:1/-1}.network-detail-field.multiline strong{white-space:pre-line;line-height:1.65}
     .network-detail-children{padding:13px 20px 20px}.network-detail-children h3{margin:0 0 9px;font-size:11px}
     .network-detail-child{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;padding:10px 11px;border:1px solid #e5ebf3;border-radius:8px;background:#fff;color:#2e4664;text-align:left;cursor:pointer}
     .network-detail-child:hover{border-color:#aac4f9;background:#f5f8ff}.network-detail-child strong,.network-detail-child small{display:block}.network-detail-child strong{font-size:10px}.network-detail-child small{margin-top:4px;color:#8090a2;font-size:9px}.network-detail-child span:last-child{color:#3978f6;font-size:16px}
@@ -57,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
             fields.className = 'network-detail-fields';
             data.fields.forEach((field) => {
                 const item = document.createElement('div');
-                item.className = 'network-detail-field';
+                item.className = 'network-detail-field'+(field.multiline ? ' multiline' : '');
                 const label = document.createElement('span');
                 label.textContent = field.label;
                 const value = document.createElement('strong');

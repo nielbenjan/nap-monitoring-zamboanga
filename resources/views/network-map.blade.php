@@ -136,11 +136,11 @@
         body.dark-mode .location-group-head { border-color:#334154; }
         body.dark-mode .location-group-head h3,body.dark-mode .location-record h4 { color:#e7edf6; }
         .leaflet-popup-content-wrapper { border-radius: 9px !important; }
-        .leaflet-popup-content { margin: 11px 13px !important; }
-        .network-marker-tooltip { padding: 9px 11px !important; border: 1px solid #dce5f0 !important; border-radius: 8px !important; background: #fff !important; color: #24364b !important; box-shadow: 0 8px 24px rgb(20 34 52 / 18%) !important; white-space: pre-line; }
+        .leaflet-popup-content { width: 320px !important; max-width: calc(100vw - 72px) !important; margin: 13px 15px !important; }
+        .network-marker-tooltip { width: 320px !important; max-width: calc(100vw - 48px) !important; box-sizing: border-box; padding: 12px 14px !important; border: 1px solid #dce5f0 !important; border-radius: 8px !important; background: #fff !important; color: #24364b !important; box-shadow: 0 8px 24px rgb(20 34 52 / 18%) !important; white-space: normal !important; }
         .network-marker-tooltip::before { border-top-color: #fff !important; }
-        .network-marker-tooltip strong { display: block; margin-bottom: 4px; color: #1e3a5f; font-size: 11px; }
-        .network-marker-tooltip div { color: #65768b; font-size: 10px; line-height: 1.5; }
+        .network-marker-tooltip strong { display: block; margin-bottom: 7px; color: #1e3a5f; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+        .network-marker-tooltip div { color: #65768b; font-size: 12px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
         body.dark-mode .network-marker-tooltip { border-color: #334154 !important; background: #182332 !important; color: #e7edf6 !important; }
         body.dark-mode .network-marker-tooltip::before { border-top-color: #182332 !important; }
         body.dark-mode .network-marker-tooltip strong { color: #e7edf6; }
@@ -471,7 +471,7 @@ body.text-size-large { zoom: 1; font-size: 15px; }
             detail.className = 'popup-detail';
             detail.textContent = details;
             popup.append(title, detail);
-            marker.bindPopup(popup).addTo(layerGroups[type]);
+            marker.bindPopup(popup, { maxWidth: 360, minWidth: 280, autoPan: true }).addTo(layerGroups[type]);
             const tooltip = document.createElement('div');
             const tooltipTitle = document.createElement('strong');
             tooltipTitle.textContent = record.name;

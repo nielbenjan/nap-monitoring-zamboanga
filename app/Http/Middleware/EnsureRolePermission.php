@@ -10,7 +10,13 @@ class EnsureRolePermission
 {
     public function handle(Request $request, Closure $next, string $permission): Response
     {
-        abort_unless($request->user()?->is_active && $request->user()?->hasPermission($permission), Response::HTTP_FORBIDDEN);
+        $user = $request->user();
+        $permissions = explode('|', $permission);
+        $hasPermission = $user?->is_active && collect($permissions)->contains(
+            fn (string $requiredPermission): bool => $user->hasPermission($requiredPermission),
+        );
+
+        abort_unless($hasPermission, Response::HTTP_FORBIDDEN);
 
         return $next($request);
     }
