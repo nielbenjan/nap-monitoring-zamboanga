@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Filament\Resources\Naps\Schemas;
+
+use App\Models\Lcp;
+use App\Models\Nap;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Validation\Rule;
+
+class NapForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Select::make('lcp_id')
+                    ->label('LCP')
+                    ->relationship('lcp', 'lcp_name', fn ($query) => $query->where('status', 'ACTIVE'))
+                    ->getOptionLabelFromRecordUsing(function (Lcp $record): string {
+                        $oltName = $record->olt?->olt_name;
+
+                        return $oltName
+                            ? "{$record->lcp_name} — {$oltName}"
+                            : $record->lcp_name;
+                    })
+                    ->searchable(['lcp_name'])
+                    ->preload()
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set): void {
+                        $lcp = Lcp::query()->find($state);
+                        $set('max_subscribers', $lcp?->max_naps === 4 ? 16 : 8);
+                    }),
+                TextInput::make('nap_number')
+                    ->label('NAP number')
+                    ->required()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->rules([
+                        fn (Get $get, ?Nap $record) => Rule::unique('naps', 'nap_number')
+                            ->where('lcp_id', $get('lcp_id'))
+                            ->ignore($record?->getKey(), 'nap_id'),
+                    ]),
+                TextInput::make('nap_name')
+                    ->label('NAP name')
+                    ->required()
+                    ->maxLength(100),
+                TextInput::make('lcp_port')
+                    ->label('LCP port')
+                    ->required()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(fn (Get $get): int => max(0, (Lcp::query()->find($get('lcp_id'))?->max_naps ?? 1) - 1))
+                    ->rules([
+                        fn (Get $get, ?Nap $record) => Rule::unique('naps', 'lcp_port')
+                            ->where('lcp_id', $get('lcp_id'))
+                            ->ignore($record?->getKey(), 'nap_id'),
+                    ]),
+                TextInput::make('address')
+                    ->maxLength(255)
+                    ->default(null),
+                TextInput::make('latitude')
+                    ->numeric()
+                    ->minValue(-90)
+                    ->maxValue(90)
+                    ->default(null),
+                TextInput::make('longitude')
+                    ->numeric()
+                    ->minValue(-180)
+                    ->maxValue(180)
+                    ->default(null),
+                TextInput::make('max_subscribers')
+                    ->label('Maximum subscribers')
+                    ->required()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->default(8)
+                    ->readOnly()
+                    ->dehydrated(),
+                Select::make('status')
+                    ->options([
+                        'ACTIVE' => 'Active',
+                        'INACTIVE' => 'Inactive',
+                    ])
+                    ->default('ACTIVE')
+                    ->required(),
+            ]);
+    }
+}
