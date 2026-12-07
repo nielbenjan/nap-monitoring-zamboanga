@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Filament\Resources\Lcps\Tables;
+
+use App\Models\Lcp;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+
+class LcpsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('lcp_name')
+                    ->label('LCP name')
+                    ->searchable(),
+                TextColumn::make('olt.olt_name')
+                    ->label('OLT')
+                    ->placeholder('Not assigned')
+                    ->searchable(),
+                TextColumn::make('frame')
+                    ->label('Frame')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('slot')
+                    ->label('Slot')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('port')
+                    ->label('Port')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('address')
+                    ->searchable(),
+                TextColumn::make('max_naps')
+                    ->label('Maximum NAPs')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'ACTIVE' => 'success',
+                        'INACTIVE' => 'gray',
+                        default => 'gray',
+                    }),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->emptyStateHeading('No LCPs yet')
+            ->filters([
+                SelectFilter::make('status')
+                    ->options([
+                        'ACTIVE' => 'Active',
+                        'INACTIVE' => 'Inactive',
+                    ]),
+            ])
+            ->recordActions([
+                EditAction::make()
+                    ->mutateDataUsing(fn (array $data): array => [...$data, 'updated_by' => auth()->id()]),
+                Action::make('deactivate')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->action(fn (Lcp $record) => $record->update(['status' => 'INACTIVE', 'updated_by' => auth()->id()]))
+                    ->visible(fn (Lcp $record): bool => $record->status === 'ACTIVE'),
+                Action::make('activate')
+                    ->color('success')
+                    ->action(fn (Lcp $record) => $record->update(['status' => 'ACTIVE', 'updated_by' => auth()->id()]))
+                    ->visible(fn (Lcp $record): bool => $record->status === 'INACTIVE'),
+            ])
+            ->toolbarActions([]);
+    }
+}

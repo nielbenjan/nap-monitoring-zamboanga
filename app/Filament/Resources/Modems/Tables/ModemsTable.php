@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Filament\Resources\Modems\Tables;
+
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+
+class ModemsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('serial_number')
+                    ->label('Serial number')
+                    ->searchable(),
+                TextColumn::make('model')
+                    ->searchable(),
+                TextColumn::make('mac_address')
+                    ->label('MAC address')
+                    ->searchable(),
+                TextColumn::make('ip_address')
+                    ->label('IP address')
+                    ->searchable(),
+                TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'Available' => 'success',
+                        'In Use' => 'info',
+                        'Damage' => 'danger',
+                        'Repair' => 'warning',
+                        'POD' => 'gray',
+                        default => 'gray',
+                    }),
+                TextColumn::make('current_location')
+                    ->label('Current location')
+                    ->searchable(),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->options([
+                        'Available' => 'Available',
+                        'In Use' => 'In use',
+                        'Damage' => 'Damage',
+                        'Repair' => 'Repair',
+                        'POD' => 'POD',
+                    ]),
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ]);
+    }
+}

@@ -302,7 +302,7 @@ class SubscriberController extends Controller
     }
 
     /** @param array<string, mixed> $data */
-    private function synchronizeAssignments(array &$data, Subscriber $subscriber): void
+    public function synchronizeAssignments(array &$data, Subscriber $subscriber): void
     {
         $services = collect($data['services'] ?? [])
             ->filter(fn (array $service): bool => ! empty($service['package_id']) || ! empty($service['modem_id']))
