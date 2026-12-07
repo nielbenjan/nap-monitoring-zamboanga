@@ -7,6 +7,7 @@ use App\Http\Controllers\SubscriberController;
 use App\Models\Subscriber;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class ListSubscribers extends ListRecords
@@ -20,9 +21,10 @@ class ListSubscribers extends ListRecords
                 ->using(function (array $data): Subscriber {
                     return DB::transaction(function () use ($data): Subscriber {
                         $subscriber = new Subscriber;
-                        app(SubscriberController::class)->synchronizeAssignments($data, $subscriber);
                         $data['user_id'] = auth()->id();
-                        $subscriber->fill($data)->save();
+                        $subscriber->fill(Arr::except($data, ['services']))->save();
+                        app(SubscriberController::class)->synchronizeAssignments($data, $subscriber);
+                        $subscriber->update($data);
 
                         return $subscriber;
                     });

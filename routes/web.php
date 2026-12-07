@@ -25,6 +25,7 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/subscriber/register', [SubscriberPortalController::class, 'register'])->name('subscriber.register');
     Route::post('/subscriber/register', [SubscriberPortalController::class, 'store'])->middleware('throttle:3,1')->name('subscriber.register.store');
     Route::get('/login', fn () => redirect()->route('filament.admin.auth.login'))->name('login');
+    Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
     Route::get('/setup', [FirstAdminController::class, 'create'])->name('setup');
     Route::post('/setup', [FirstAdminController::class, 'store'])->middleware('throttle:3,1')->name('setup.store');
 });

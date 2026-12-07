@@ -57,19 +57,20 @@
     </div>
 
     <div class="network-map-summary">
-        <div class="network-map-stat"><div class="network-map-stat-label">Mapped locations</div><div class="network-map-stat-value">{{ number_format($locations->count()) }}</div></div>
+        <div class="network-map-stat"><div class="network-map-stat-label">Mapped locations</div><div class="network-map-stat-value">{{ number_format($mappedLocationCount) }}</div></div>
+        <div class="network-map-stat"><div class="network-map-stat-label">OLTs mapped</div><div class="network-map-stat-value">{{ number_format($oltCount - $unmappedOltCount) }} / {{ number_format($oltCount) }}</div></div>
         <div class="network-map-stat"><div class="network-map-stat-label">LCPs mapped</div><div class="network-map-stat-value">{{ number_format($lcpCount - $unmappedLcpCount) }} / {{ number_format($lcpCount) }}</div></div>
         <div class="network-map-stat"><div class="network-map-stat-label">NAPs mapped</div><div class="network-map-stat-value">{{ number_format($napCount - $unmappedNapCount) }} / {{ number_format($napCount) }}</div></div>
         <div class="network-map-stat"><div class="network-map-stat-label">Subscribers mapped</div><div class="network-map-stat-value">{{ number_format($subscriberCount - $unmappedSubscriberCount) }} / {{ number_format($subscriberCount) }}</div></div>
     </div>
 
-    @if ($unmappedLcpCount > 0 || $unmappedNapCount > 0 || $unmappedSubscriberCount > 0)
-        <div class="network-map-empty">{{ number_format($unmappedLcpCount) }} LCP(s), {{ number_format($unmappedNapCount) }} NAP(s), and {{ number_format($unmappedSubscriberCount) }} subscriber(s) have no coordinates. Add latitude and longitude in their edit forms to show them on the map.</div>
+    @if ($unmappedOltCount > 0 || $unmappedLcpCount > 0 || $unmappedNapCount > 0 || $unmappedSubscriberCount > 0)
+        <div class="network-map-empty">{{ number_format($unmappedOltCount) }} OLT(s), {{ number_format($unmappedLcpCount) }} LCP(s), {{ number_format($unmappedNapCount) }} NAP(s), and {{ number_format($unmappedSubscriberCount) }} subscriber(s) have no coordinates. Add latitude and longitude in their edit forms to show them on the map.</div>
     @endif
 
     <div class="network-map-toolbar">
         <div class="network-map-controls">
-            <input id="network-map-search" type="search" placeholder="Find an LCP, NAP, or subscriber" aria-label="Search mapped locations">
+            <input id="network-map-search" type="search" placeholder="Find an OLT, LCP, NAP, or subscriber" aria-label="Search mapped locations">
             <button class="network-map-button" id="network-map-find" type="button">Find</button>
             <button class="network-map-button" id="network-map-clear" type="button">Clear</button>
             <button class="network-map-button" id="network-map-pick" type="button" aria-pressed="false">Click on map</button>
@@ -78,6 +79,7 @@
             <button class="network-map-button" id="network-map-nearby" type="button" aria-pressed="false">Nearby · 200 m</button>
         </div>
         <div class="network-map-filters">
+            <label class="network-map-filter"><input type="checkbox" data-map-filter="OLT" checked> OLTs ({{ number_format($oltCount) }})</label>
             <label class="network-map-filter"><input type="checkbox" data-map-filter="LCP" checked> LCPs ({{ number_format($lcpCount) }})</label>
             <label class="network-map-filter"><input type="checkbox" data-map-filter="NAP" checked> NAPs ({{ number_format($napCount) }})</label>
             <label class="network-map-filter"><input type="checkbox" data-map-filter="Subscriber" checked> Subscribers ({{ number_format($subscriberCount) }})</label>
@@ -117,7 +119,8 @@
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
                 }).addTo(map);
 
-                const layers = { LCP: L.layerGroup().addTo(map), NAP: L.layerGroup().addTo(map), Subscriber: L.layerGroup().addTo(map) };
+                const layers = { OLT: L.layerGroup().addTo(map), LCP: L.layerGroup().addTo(map), NAP: L.layerGroup().addTo(map), Subscriber: L.layerGroup().addTo(map) };
+                const connectionLayer = L.layerGroup().addTo(map);
                 const markers = [];
                 const selected = { pick: false, measure: false, nearby: false };
                 let temporaryLayers = [];
@@ -147,6 +150,8 @@
                 };
 
                 for (const location of locations) {
+                    if (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) continue;
+
                     const appearance = markerAppearance(location);
                     const color = appearance.color;
                     const icon = L.divIcon({
@@ -158,12 +163,46 @@
                     });
                     const marker = L.marker([location.latitude, location.longitude], { icon });
                     marker.locationData = location;
-                    marker.bindPopup(`<div class="network-map-popup"><span class="network-map-popup-type">${escapeHtml(location.type)}</span><div class="network-map-popup-title">${escapeHtml(location.name)}</div><div><strong>Parent:</strong> ${escapeHtml(location.parent)}</div><div>${escapeHtml(location.detail)}</div><div><strong>Address:</strong> ${escapeHtml(location.address)}</div><div><strong>Capacity:</strong> ${escapeHtml(location.capacity)}</div><div class="network-map-popup-status" style="color:${color}">${escapeHtml(location.status)}</div></div>`);
+                    marker.bindPopup(`<div class="network-map-popup"><span class="network-map-popup-type">${escapeHtml(location.type)}</span><div class="network-map-popup-title">${escapeHtml(location.name)}</div><div><strong>Parent:</strong> ${escapeHtml(location.parent ?? 'Network root')}</div><div>${escapeHtml(location.detail)}</div><div><strong>Address:</strong> ${escapeHtml(location.address)}</div><div><strong>Capacity:</strong> ${escapeHtml(location.capacity)}</div><div><strong>Connected records:</strong> ${escapeHtml(location.connections)}</div><div class="network-map-popup-status" style="color:${color}">${escapeHtml(location.status)}</div><small>Click marker to show connected network links.</small></div>`);
+                    marker.on('click', () => showConnections(marker));
                     marker.bindTooltip(escapeHtml(location.name));
                     layers[location.type].addLayer(marker);
                     markers.push(marker);
                 }
 
+                const markersById = new Map(markers.map((marker) => [marker.locationData.id, marker]));
+                const locationsById = new Map(locations.map((location) => [location.id, location]));
+                const showConnections = (rootMarker) => {
+                    connectionLayer.clearLayers();
+                    const queue = [rootMarker.locationData.id];
+                    const visited = new Set(queue);
+                    let connectedCount = 0;
+
+                    while (queue.length) {
+                        const parentId = queue.shift();
+                        const parentLocation = locationsById.get(parentId);
+                        const parentMarker = markersById.get(parentId);
+                        const children = locations.filter((location) => location.parentId === parentId);
+
+                        for (const childLocation of children) {
+                            if (visited.has(childLocation.id)) continue;
+                            visited.add(childLocation.id);
+                            queue.push(childLocation.id);
+                            connectedCount++;
+
+                            const childMarker = markersById.get(childLocation.id);
+                            if (!parentMarker || !childMarker) continue;
+
+                            const color = childLocation.type === 'LCP' ? '#16a34a' : childLocation.type === 'NAP' ? '#d97706' : '#2563eb';
+                            L.polyline([parentMarker.getLatLng(), childMarker.getLatLng()], { color, weight: 3, opacity: .85 })
+                                .addTo(connectionLayer);
+                        }
+                    }
+
+                    controls.message.textContent = connectedCount
+                        ? `${rootMarker.locationData.name}: found ${connectedCount} connected record(s); lines appear where both ends have coordinates.`
+                        : `${rootMarker.locationData.name}: no child records are connected.`;
+                };
                 const clearTemporary = () => { temporaryLayers.forEach((layer) => map.removeLayer(layer)); temporaryLayers = []; };
                 const setMode = (mode) => {
                     if (mode !== 'pick') selected.pick = false;

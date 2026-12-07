@@ -14,6 +14,31 @@ class SessionController extends Controller
         return $this->homeFor($request->user());
     }
 
+    public function store(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()->withErrors(['email' => 'The email or password is incorrect.'])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+        $user = $request->user();
+
+        if (! $user->is_active || $user->role === 'SUBSCRIBER' || ! $user->roleDefinition?->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors(['email' => 'This account cannot access staff sign-in.'])->onlyInput('email');
+        }
+
+        return $this->homeFor($user);
+    }
+
     public function destroy(Request $request): RedirectResponse
     {
         $role = $request->user()?->role;

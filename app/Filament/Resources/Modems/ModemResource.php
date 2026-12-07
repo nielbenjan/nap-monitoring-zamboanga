@@ -20,7 +20,7 @@ class ModemResource extends Resource
 {
     use AuthorizesNetworkPermission;
 
-    protected static string $requiredPermission = 'ADMIN';
+    protected static string $requiredPermission = 'lcps|naps|subscribers';
 
     protected static ?string $model = Modem::class;
 

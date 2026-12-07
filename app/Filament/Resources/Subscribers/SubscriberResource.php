@@ -44,6 +44,19 @@ class SubscriberResource extends Resource
         return SubscribersTable::configure($table);
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->with([
+                'nap',
+                'package',
+                'modem',
+                'packageAssignments.package',
+                'packageAssignments.modem',
+                'modemAssignments.modem',
+            ]);
+    }
+
     public static function getRelations(): array
     {
         return [

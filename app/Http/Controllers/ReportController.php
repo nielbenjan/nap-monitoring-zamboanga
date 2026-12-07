@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\ReportRun;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,27 @@ class ReportController extends Controller
     public function download(Request $request): Response
     {
         $data = $this->reportData($request);
+        $reportRun = ReportRun::query()->create([
+            'user_id' => $request->user()?->getKey(),
+            'period' => $data['period'],
+            'reference_date' => $data['date']->toDateString(),
+            'period_start' => $data['start']->toDateString(),
+            'period_end' => $data['end']->toDateString(),
+            'metrics' => $data['metrics'],
+            'breakdown' => $data['dailyRows'],
+        ]);
+        AuditLog::query()->create([
+            'user_id' => $request->user()?->getKey(),
+            'action' => 'generated',
+            'auditable_type' => ReportRun::class,
+            'auditable_id' => (string) $reportRun->getKey(),
+            'subject_label' => ucfirst($data['period']).' report',
+            'metadata' => [
+                'metrics' => $data['metrics'],
+                'period_start' => $data['start']->toDateString(),
+                'period_end' => $data['end']->toDateString(),
+            ],
+        ]);
         $lines = [
             'NAP Monitoring - '.$data['title'],
             'Reporting period: '.$data['rangeLabel'],
@@ -116,9 +138,12 @@ class ReportController extends Controller
             'date' => $date,
             'title' => ucfirst($period).' report',
             'rangeLabel' => $start->format('M j, Y').' - '.$end->format('M j, Y'),
+            'start' => $start,
+            'end' => $end,
             'rowLabel' => $period === 'yearly' ? 'Monthly' : 'Daily',
             'metrics' => $metrics,
             'dailyRows' => $dailyRows,
+            'reportRuns' => ReportRun::query()->with('user')->latest()->limit(12)->get(),
             'activities' => $this->recentActivity(),
             'chartData' => [
                 'labels' => array_column($dailyRows, 'label'),
@@ -130,60 +155,31 @@ class ReportController extends Controller
     /** @return array<int, array{date: string, description: string, user: string}> */
     private function recentActivity(): array
     {
-        $sources = [
-            ['table' => 'olts', 'id' => 'olt_id', 'name' => 'olt_name', 'type' => 'OLT'],
-            ['table' => 'lcps', 'id' => 'lcp_id', 'name' => 'lcp_name', 'type' => 'LCP'],
-            ['table' => 'naps', 'id' => 'nap_id', 'name' => 'nap_name', 'type' => 'NAP'],
-            ['table' => 'subscribers', 'id' => 'subscriber_id', 'name' => 'subscriber_name', 'type' => 'Subscriber', 'updater' => null],
-            ['table' => 'packages', 'id' => 'package_id', 'name' => 'name', 'type' => 'Package'],
-        ];
-        $activities = collect();
+        return AuditLog::query()
+            ->with('user:id,name')
+            ->latest()
+            ->limit(30)
+            ->get()
+            ->map(function (AuditLog $log): array {
+                $type = class_basename($log->auditable_type);
+                $type = $type === 'ReportRun' ? 'Report' : preg_replace('/(?<!^)[A-Z]/', ' $0', $type);
+                $verb = match ($log->action) {
+                    'created' => 'added',
+                    'updated' => 'updated',
+                    'archived' => 'archived',
+                    'deleted' => 'deleted',
+                    'restored' => 'restored',
+                    'generated' => 'generated',
+                    default => $log->action,
+                };
 
-        foreach ($sources as $source) {
-            /** @var Builder $query */
-            $query = DB::table($source['table'].' as records')
-                ->leftJoin('users as creators', 'creators.id', '=', 'records.user_id')
-                ->whereNull('records.deleted_at')
-                ->whereNotNull('records.created_at')
-                ->select(['records.'.$source['id'].' as id', 'records.'.$source['name'].' as name', 'records.created_at', 'records.updated_at', 'creators.name as creator']);
-
-            $updaterColumn = array_key_exists('updater', $source) ? $source['updater'] : 'updated_by';
-
-            if ($updaterColumn !== null) {
-                $query->leftJoin('users as editors', 'editors.id', '=', 'records.'.$updaterColumn)
-                    ->addSelect('editors.name as editor');
-            } else {
-                $query->selectRaw('NULL as editor');
-            }
-
-            $query
-                ->latest('records.created_at')
-                ->limit(12);
-
-            foreach ($query->get() as $record) {
-                $activities->push([
-                    'timestamp' => CarbonImmutable::parse($record->created_at),
-                    'date' => CarbonImmutable::parse($record->created_at)->format('M j, Y H:i'),
-                    'description' => $source['type'].' added: '.$record->name,
-                    'user' => $record->creator ?: 'System',
-                ]);
-
-                if ($record->updated_at && CarbonImmutable::parse($record->updated_at)->gt(CarbonImmutable::parse($record->created_at))) {
-                    $activities->push([
-                        'timestamp' => CarbonImmutable::parse($record->updated_at),
-                        'date' => CarbonImmutable::parse($record->updated_at)->format('M j, Y H:i'),
-                        'description' => $source['type'].' updated: '.$record->name,
-                        'user' => $record->editor ?: 'System',
-                    ]);
-                }
-            }
-        }
-
-        return $activities->sortByDesc('timestamp')->take(20)->values()->map(fn (array $activity): array => [
-            'date' => $activity['date'],
-            'description' => $activity['description'],
-            'user' => $activity['user'],
-        ])->all();
+                return [
+                    'date' => $log->created_at?->format('M j, Y H:i') ?? '',
+                    'description' => trim($type.' '.$verb.($log->subject_label ? ': '.$log->subject_label : '')),
+                    'user' => $log->user?->name ?? 'System',
+                ];
+            })
+            ->all();
     }
 
     /** @param array<int, string> $lines */

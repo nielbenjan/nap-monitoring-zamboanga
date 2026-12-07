@@ -6,8 +6,10 @@ use App\Models\Modem;
 use App\Models\Nap;
 use App\Models\Package;
 use App\Models\Subscriber;
+use App\Models\SubscriberModemAssignment;
 use Closure;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
@@ -47,18 +49,9 @@ class SubscriberForm
                                 return;
                             }
 
-                            $napId = $get('nap_id');
-
-                            if (blank($napId)) {
-                                $fail('Select a NAP before assigning a port.');
-
-                                return;
-                            }
-
-                            $nap = Nap::query()->find($napId);
-
+                            $nap = Nap::query()->find($get('nap_id'));
                             if (! $nap) {
-                                $fail('The selected NAP could not be found.');
+                                $fail('Select a NAP before assigning a port.');
 
                                 return;
                             }
@@ -69,35 +62,15 @@ class SubscriberForm
                                 return;
                             }
 
-                            $otherSubscriber = Subscriber::query()
-                                ->where('nap_id', $nap->getKey())
+                            $occupied = $nap->subscribers()
                                 ->where('nap_port', $value)
                                 ->whereNull('port_freed_at')
                                 ->where('status', '!=', 'DISCONNECTED')
-                                ->when(
-                                    $record?->exists,
-                                    fn ($query) => $query->where('subscriber_id', '!=', $record->getKey()),
-                                )
+                                ->when($record?->exists, fn ($query) => $query->where('subscriber_id', '!=', $record->getKey()))
                                 ->exists();
 
-                            if ($otherSubscriber) {
-                                $fail('That port is already assigned to another subscriber on this NAP.');
-
-                                return;
-                            }
-
-                            $occupiedPorts = $nap->subscribers()
-                                ->whereNotNull('nap_port')
-                                ->whereNull('port_freed_at')
-                                ->where('status', '!=', 'DISCONNECTED')
-                                ->when(
-                                    $record?->exists,
-                                    fn ($query) => $query->where('subscriber_id', '!=', $record->getKey()),
-                                )
-                                ->count();
-
-                            if ($occupiedPorts >= $nap->max_subscribers) {
-                                $fail('This NAP has reached its subscriber capacity.');
+                            if ($occupied) {
+                                $fail('That port is already assigned to another subscriber.');
                             }
                         },
                     ])
@@ -130,18 +103,105 @@ class SubscriberForm
                     ->minValue(-180)
                     ->maxValue(180)
                     ->default(null),
-                Select::make('package_id')
-                    ->label('Package')
-                    ->relationship('package', 'name')
-                    ->getOptionLabelFromRecordUsing(fn (Package $record): string => "{$record->name} ({$record->speed})".($record->status ? '' : ' — Inactive'))
-                    ->searchable(['name', 'speed'])
-                    ->preload(),
-                Select::make('modem_id')
-                    ->label('Modem')
-                    ->relationship('modem', 'serial_number')
-                    ->getOptionLabelFromRecordUsing(fn (Modem $record): string => "{$record->serial_number} ({$record->model} — {$record->status})")
-                    ->searchable(['serial_number', 'model'])
-                    ->preload(),
+                Repeater::make('services')
+                    ->label('Modems and packages')
+                    ->schema([
+                        Select::make('modem_id')
+                            ->label('Modem')
+                            ->options(function (?Subscriber $record): array {
+                                $modems = Modem::query()
+                                    ->where(function ($query) use ($record): void {
+                                        $query->where('status', 'Available');
+
+                                        if ($record?->exists) {
+                                            $query->orWhereIn(
+                                                'id',
+                                                SubscriberModemAssignment::query()
+                                                    ->select('modem_id')
+                                                    ->where('subscriber_id', $record->getKey())
+                                                    ->whereNull('released_at'),
+                                            );
+
+                                            if ($record->modem_id) {
+                                                $query->orWhere('id', $record->modem_id);
+                                            }
+                                        }
+                                    })
+                                    ->orderBy('serial_number')
+                                    ->get();
+
+                                return $modems->mapWithKeys(fn (Modem $modem): array => [
+                                    $modem->getKey() => "{$modem->serial_number} · {$modem->model} · {$modem->status}",
+                                ])->all();
+                            })
+                            ->searchable()
+                            ->live()
+                            ->default(null),
+                        Select::make('package_id')
+                            ->label('Compatible package')
+                            ->options(function (Get $get): array {
+                                $modemId = $get('modem_id');
+                                if (blank($modemId)) {
+                                    return Package::query()
+                                        ->where('status', true)
+                                        ->orderBy('name')
+                                        ->pluck('name', 'package_id')
+                                        ->all();
+                                }
+
+                                $modem = Modem::query()->with('packages')->find($modemId);
+                                if (! $modem) {
+                                    return [];
+                                }
+
+                                return $modem->packages
+                                    ->where('status', true)
+                                    ->sortBy('name')
+                                    ->mapWithKeys(fn (Package $package): array => [
+                                        $package->getKey() => "{$package->name} · {$package->speed}",
+                                    ])
+                                    ->all();
+                            })
+                            ->searchable()
+                            ->required(fn (Get $get): bool => filled($get('modem_id')))
+                            ->helperText('Selecting a modem limits this list to packages configured for that modem.'),
+                    ])
+                    ->columns(2)
+                    ->defaultItems(1)
+                    ->minItems(0)
+                    ->maxItems(25)
+                    ->addActionLabel('Add another modem and package')
+                    ->columnSpanFull()
+                    ->afterStateHydrated(function (Repeater $component, ?Subscriber $record): void {
+                        if (! $record?->exists) {
+                            return;
+                        }
+
+                        $services = $record->packageAssignments()
+                            ->with('package')
+                            ->get()
+                            ->map(fn ($assignment): array => [
+                                'modem_id' => $assignment->modem_id,
+                                'package_id' => $assignment->package_id,
+                            ])
+                            ->all();
+
+                        if ($services === [] && ($record->package_id || $record->modem_id)) {
+                            $services[] = [
+                                'modem_id' => $record->modem_id,
+                                'package_id' => $record->package_id,
+                            ];
+                        }
+
+                        $assignedModemIds = collect($services)->pluck('modem_id')->filter()->all();
+                        foreach ($record->modemAssignments()->whereNull('released_at')->pluck('modem_id') as $modemId) {
+                            if (! in_array($modemId, $assignedModemIds, true)) {
+                                $services[] = ['modem_id' => $modemId, 'package_id' => null];
+                            }
+                        }
+
+                        $component->state($services);
+                    }),
                 DatePicker::make('activation_date')
                     ->label('Activation date'),
                 DatePicker::make('subscription_start_date')

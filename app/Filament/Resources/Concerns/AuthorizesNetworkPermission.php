@@ -53,7 +53,11 @@ trait AuthorizesNetworkPermission
             return true;
         }
 
-        return static::$requiredPermission !== 'ADMIN'
-            && $user->hasPermission(static::$requiredPermission);
+        if (static::$requiredPermission === 'ADMIN') {
+            return false;
+        }
+
+        return collect(explode('|', static::$requiredPermission))
+            ->contains(fn (string $permission): bool => $user->hasPermission($permission));
     }
 }

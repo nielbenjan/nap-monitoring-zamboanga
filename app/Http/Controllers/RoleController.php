@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\UserRoleAssignmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -85,36 +84,13 @@ class RoleController extends Controller
         return back()->with('success', 'Role deleted.');
     }
 
-    public function assign(Request $request, User $user): RedirectResponse
+    public function assign(Request $request, User $user, UserRoleAssignmentService $roleAssignment): RedirectResponse
     {
-        if ($user->role === 'SUBSCRIBER') {
-            throw ValidationException::withMessages(['role_key' => 'Subscriber portal accounts cannot be assigned a staff role.']);
-        }
-
         $data = $request->validate([
-            'role_key' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('role_key', '<>', 'SUBSCRIBER')],
+            'role_key' => ['required', 'string', 'max:50'],
         ]);
 
-        if ($user->is($request->user()) && $data['role_key'] !== 'ADMIN') {
-            throw ValidationException::withMessages(['role_key' => 'You cannot remove your own administrator access.']);
-        }
-
-        DB::transaction(function () use ($data, $user): void {
-            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
-
-            if ($lockedUser->role === 'ADMIN' && $data['role_key'] !== 'ADMIN') {
-                $activeAdministrators = User::query()->where('role', 'ADMIN')->where('is_active', true)->lockForUpdate()->get();
-                if ($activeAdministrators->count() <= 1) {
-                    throw ValidationException::withMessages(['role_key' => 'At least one active administrator must remain.']);
-                }
-            }
-
-            $departmentId = Department::query()
-                ->where('code', $data['role_key'])
-                ->where('status', 'ACTIVE')
-                ->value('department_id');
-            $lockedUser->update(['role' => $data['role_key'], 'department_id' => $departmentId]);
-        });
+        $roleAssignment->assign($user, $data['role_key'], $request->user());
 
         return back()->with('success', 'User role updated.');
     }

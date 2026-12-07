@@ -17,7 +17,18 @@ return new class extends Migration
         DB::table('subscriber_package_assignments')
             ->join('subscribers', 'subscribers.subscriber_id', '=', 'subscriber_package_assignments.subscriber_id')
             ->whereNotNull('subscribers.modem_id')
-            ->update(['subscriber_package_assignments.modem_id' => DB::raw('subscribers.modem_id')]);
+            ->select([
+                'subscriber_package_assignments.id as assignment_id',
+                'subscribers.modem_id',
+            ])
+            ->orderBy('subscriber_package_assignments.id')
+            ->chunkById(500, function ($assignments): void {
+                foreach ($assignments as $assignment) {
+                    DB::table('subscriber_package_assignments')
+                        ->where('id', $assignment->assignment_id)
+                        ->update(['modem_id' => $assignment->modem_id]);
+                }
+            }, 'subscriber_package_assignments.id', 'assignment_id');
     }
 
     public function down(): void

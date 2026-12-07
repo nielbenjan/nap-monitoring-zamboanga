@@ -33,14 +33,28 @@ class SubscribersTable
                     ->label('NAP port')
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('package.name')
-                    ->label('Package')
-                    ->placeholder('Not assigned')
-                    ->searchable(),
-                TextColumn::make('modem.serial_number')
-                    ->label('Modem')
-                    ->placeholder('Not assigned')
-                    ->searchable(),
+                TextColumn::make('service_assignments')
+                    ->label('Modems and packages')
+                    ->state(function (Subscriber $record): array {
+                        $assignments = $record->packageAssignments
+                            ->map(fn ($assignment): string => ($assignment->modem?->serial_number ?? 'Package only').' → '.($assignment->package?->name ?? 'Unavailable package'))
+                            ->values();
+
+                        $pairedModemIds = $record->packageAssignments->pluck('modem_id')->filter()->all();
+                        foreach ($record->modemAssignments->whereNull('released_at') as $assignment) {
+                            if (! in_array($assignment->modem_id, $pairedModemIds, true)) {
+                                $assignments->push(($assignment->modem?->serial_number ?? 'Unavailable modem').' → No package assigned');
+                            }
+                        }
+
+                        if ($assignments->isEmpty() && ($record->package_id || $record->modem_id)) {
+                            $assignments->push(($record->modem?->serial_number ?? 'Package only').' → '.($record->package?->name ?? 'No package assigned'));
+                        }
+
+                        return $assignments->all() ?: ['Not assigned'];
+                    })
+                    ->listWithLineBreaks()
+                    ->bulleted(),
                 TextColumn::make('activation_date')
                     ->label('Activation date')
                     ->date()

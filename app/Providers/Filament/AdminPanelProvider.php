@@ -2,11 +2,13 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Pages\StaffLogin;
 use App\Filament\Widgets\DashboardOverviewWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -29,7 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(StaffLogin::class)
             ->brandName('NAP Monitoring System')
             ->brandLogo(fn (): HtmlString => new HtmlString(
                 view('filament.partials.brand-lockup', [
@@ -61,6 +63,15 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
                 Dashboard::class,
+            ])
+            ->navigationItems([
+                NavigationItem::make('Reports & activity')
+                    ->url(fn (): string => route('reports.index'))
+                    ->icon('heroicon-o-chart-bar')
+                    ->group('Management')
+                    ->sort(90)
+                    ->visible(fn (): bool => auth()->user()?->role === 'ADMIN')
+                    ->isActiveWhen(fn (): bool => request()->routeIs('reports.*')),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([

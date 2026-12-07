@@ -44,6 +44,7 @@ class DashboardOverviewWidget extends Widget
         $assignedNapPorts = Subscriber::query()
             ->whereNotNull('nap_port')
             ->whereNull('port_freed_at')
+            ->where('status', '!=', 'DISCONNECTED')
             ->whereHas('nap', fn ($query) => $query->where('status', 'ACTIVE'))
             ->count();
 
@@ -107,8 +108,8 @@ class DashboardOverviewWidget extends Widget
                 ])
                 ->values(),
             'topPackages' => Package::query()
-                ->withCount('subscribers')
-                ->has('subscribers')
+                ->withCount(['subscribers' => fn ($query) => $query->whereHas('subscriber')])
+                ->whereHas('subscribers', fn ($query) => $query->whereHas('subscriber'))
                 ->orderByDesc('subscribers_count')
                 ->limit(5)
                 ->get(),

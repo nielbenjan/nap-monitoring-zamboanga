@@ -6,10 +6,13 @@ use App\Models\Modem;
 use App\Models\Nap;
 use App\Models\Package;
 use App\Models\Subscriber;
+use App\Models\SubscriberModemAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -17,7 +20,29 @@ class SubscriberController extends Controller
 {
     public function details(Request $request, Subscriber $subscriber): JsonResponse
     {
-        $subscriber->load(['nap.lcp.olt', 'package', 'modem', 'portalAccount', 'creator']);
+        $subscriber->load(['nap.lcp.olt', 'package', 'modem', 'packageAssignments.package', 'packageAssignments.modem', 'modemAssignments.modem', 'portalAccount', 'creator']);
+        $packageNames = $subscriber->packageAssignments->map(fn ($assignment): string => $assignment->package?->name ?? 'Unavailable package')->all();
+        $packageSpeeds = $subscriber->packageAssignments->map(fn ($assignment): ?string => $assignment->package?->speed)->filter()->all();
+        $serviceAssignments = $subscriber->packageAssignments
+            ->map(fn ($assignment): string => ($assignment->modem?->serial_number ?? 'Package only').' → '.($assignment->package?->name ?? 'Unavailable package'))
+            ->all();
+        $pairedModemIds = $subscriber->packageAssignments->pluck('modem_id')->filter()->all();
+        $modemSerials = $subscriber->modemAssignments
+            ->whereNull('released_at')
+            ->map(fn ($assignment): ?string => $assignment->modem?->serial_number)
+            ->filter()
+            ->values()
+            ->all();
+
+        foreach ($subscriber->modemAssignments->whereNull('released_at') as $assignment) {
+            if (! in_array($assignment->modem_id, $pairedModemIds, true)) {
+                $serviceAssignments[] = ($assignment->modem?->serial_number ?? 'Unavailable modem').' → No package assigned';
+            }
+        }
+
+        if ($serviceAssignments === [] && ($subscriber->package_id || $subscriber->modem_id)) {
+            $serviceAssignments[] = ($subscriber->modem?->serial_number ?? 'Package only').' → '.($subscriber->package?->name ?? 'No package assigned');
+        }
         $fields = [
             ['label' => 'Account number', 'value' => $subscriber->account_no ?: 'Not assigned'],
             ['label' => 'Email', 'value' => $subscriber->subscriber_email ?: 'Not provided'],
@@ -35,9 +60,10 @@ class SubscriberController extends Controller
         $fields = array_merge($fields, [
             ['label' => 'NAP', 'value' => $subscriber->nap?->nap_name ?? 'Not assigned'],
             ['label' => 'NAP port (0-based)', 'value' => $subscriber->nap_port !== null ? (string) $subscriber->nap_port : 'Not assigned'],
-            ['label' => 'Package', 'value' => $subscriber->package?->name ?? 'Not assigned'],
-            ['label' => 'Speed', 'value' => $subscriber->package?->speed ?? 'Not assigned'],
-            ['label' => 'Modem serial', 'value' => $subscriber->modem?->serial_number ?? $subscriber->serial_no ?? 'Not assigned'],
+            ['label' => 'Packages', 'value' => implode(', ', $packageNames) ?: ($subscriber->package?->name ?? 'Not assigned')],
+            ['label' => 'Modem/package pairs', 'value' => implode("\n", $serviceAssignments) ?: 'Not assigned', 'multiline' => true],
+            ['label' => 'Package speeds', 'value' => implode(', ', $packageSpeeds) ?: ($subscriber->package?->speed ?? 'Not assigned')],
+            ['label' => 'Modems', 'value' => implode(', ', $modemSerials) ?: ($subscriber->modem?->serial_number ?? $subscriber->serial_no ?? 'Not assigned')],
             ['label' => 'Status', 'value' => ucfirst(strtolower($subscriber->status))],
             ['label' => 'Activation date', 'value' => $subscriber->activation_date?->format('M j, Y') ?? 'Not activated'],
             ['label' => 'Subscription start', 'value' => $subscriber->subscription_start_date?->format('M j, Y') ?? 'Not set'],
@@ -67,7 +93,7 @@ class SubscriberController extends Controller
         ]);
 
         $query = Subscriber::query()
-            ->with(['nap.lcp.olt', 'package', 'modem'])
+            ->with(['nap.lcp.olt', 'package', 'modem', 'packageAssignments.package', 'packageAssignments.modem', 'modemAssignments.modem'])
             ->when($request->boolean('trash'), fn ($builder) => $builder->onlyTrashed())
             ->when(! $request->boolean('trash'), fn ($builder) => $builder->whereNull('deleted_at'))
             ->when($request->filled('search'), function ($builder) use ($request): void {
@@ -92,7 +118,7 @@ class SubscriberController extends Controller
             'subscribers' => $query->paginate(min(max($request->integer('per_page', 25), 10), 100))->withQueryString(),
             'naps' => Nap::query()->where('status', 'ACTIVE')->with(['lcp.olt', 'subscribers'])->orderBy('nap_name')->get(),
             'packages' => Package::query()->where('status', true)->orderBy('name')->get(),
-            'modems' => Modem::query()->whereIn('status', ['Available', 'In Use'])->orderBy('serial_number')->get(),
+            'modems' => Modem::query()->with('packages')->orderBy('serial_number')->get(),
             'subscriberTotals' => [
                 'total' => Subscriber::query()->count(),
                 'active' => Subscriber::query()->where('status', 'ACTIVE')->count(),
@@ -113,8 +139,9 @@ class SubscriberController extends Controller
 
         DB::transaction(function () use ($data): void {
             $subscriber = new Subscriber;
+            $subscriber->fill(Arr::except($data, ['services']))->save();
             $this->synchronizeAssignments($data, $subscriber);
-            $subscriber->fill($data)->save();
+            $subscriber->update($data);
         });
 
         return redirect()->route('subscribers.index')->with('success', 'Subscriber created.');
@@ -138,7 +165,11 @@ class SubscriberController extends Controller
         DB::transaction(function () use ($subscriber): void {
             $lockedSubscriber = Subscriber::query()->lockForUpdate()->findOrFail($subscriber->getKey());
 
-            if ($lockedSubscriber->modem_id) {
+            $assignedModemIds = $lockedSubscriber->modemAssignments()->whereNull('released_at')->pluck('modem_id')->all();
+
+            if ($assignedModemIds !== []) {
+                Modem::query()->whereIn('id', $assignedModemIds)->update(['status' => 'Available']);
+            } elseif ($lockedSubscriber->modem_id) {
                 Modem::query()->whereKey($lockedSubscriber->modem_id)->update(['status' => 'Available']);
             }
 
@@ -179,12 +210,32 @@ class SubscriberController extends Controller
                 $record->nap_port = $port;
             }
 
-            if ($record->modem_id) {
-                $modem = Modem::query()->lockForUpdate()->find($record->modem_id);
-                if (! $modem || $modem->status !== 'Available') {
-                    throw ValidationException::withMessages(['subscriber' => 'This subscriber cannot be restored because its modem is no longer available.']);
+            $modemAssignments = $record->modemAssignments()->whereNull('released_at')->get();
+            $modemIdsToRestore = $modemAssignments->isNotEmpty()
+                ? $modemAssignments->pluck('modem_id')->all()
+                : ($record->modem_id ? [$record->modem_id] : []);
+
+            if ($modemIdsToRestore !== []) {
+                $modems = Modem::query()->whereIn('id', $modemIdsToRestore)->lockForUpdate()->get()->keyBy('id');
+
+                if ($modems->count() !== count($modemIdsToRestore)) {
+                    throw ValidationException::withMessages(['subscriber' => 'This subscriber cannot be restored because one or more assigned modems are no longer available.']);
                 }
-                $modem->update(['status' => 'In Use']);
+
+                foreach ($modems as $modem) {
+                    $assignedElsewhere = SubscriberModemAssignment::query()
+                        ->where('modem_id', $modem->getKey())
+                        ->whereNull('released_at')
+                        ->where('subscriber_id', '!=', $record->getKey())
+                        ->whereHas('subscriber')
+                        ->exists();
+
+                    if ($modem->status !== 'Available' || $assignedElsewhere) {
+                        throw ValidationException::withMessages(['subscriber' => 'This subscriber cannot be restored because one or more assigned modems are no longer available.']);
+                    }
+
+                    $modem->update(['status' => 'In Use']);
+                }
             }
 
             $record->port_freed_at = null;
@@ -195,10 +246,10 @@ class SubscriberController extends Controller
         return back()->with('success', 'Subscriber restored.');
     }
 
-    /** @return array<string, int|string|float|bool|null> */
+    /** @return array<string, mixed> */
     private function validatedData(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'account_no' => ['nullable', 'string', 'size:6'],
             'serial_no' => ['nullable', 'string', 'max:50'],
             'subscriber_name' => ['required', 'string', 'max:100'],
@@ -207,8 +258,10 @@ class SubscriberController extends Controller
             'subscriber_address' => ['nullable', 'string', 'max:255'],
             'nap_id' => ['nullable', 'string', 'exists:naps,nap_id'],
             'nap_port' => ['nullable', 'integer', 'min:0'],
-            'package_id' => ['nullable', 'string', 'exists:packages,package_id'],
-            'modem_id' => ['nullable', 'string', 'exists:modems,id'],
+            'services' => ['sometimes', 'array', 'max:25'],
+            'services.*' => ['array:modem_id,package_id'],
+            'services.*.modem_id' => ['nullable', 'string', 'exists:modems,id'],
+            'services.*.package_id' => ['nullable', 'string', Rule::exists('packages', 'package_id')->where('status', true)],
             'billing_frequency' => ['required', 'in:monthly,quarterly,semi_annual,annual'],
             'payment_terms' => ['required', 'in:prepaid,postpaid'],
             'status' => ['required', 'in:ACTIVE,INACTIVE,SUSPENDED,DISCONNECTED'],
@@ -217,11 +270,81 @@ class SubscriberController extends Controller
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
+
+        $selectedModemIds = [];
+        $selectedPackageIds = [];
+
+        foreach ($data['services'] ?? [] as $index => $service) {
+            if (! empty($service['modem_id']) && empty($service['package_id'])) {
+                throw ValidationException::withMessages([
+                    "services.$index.package_id" => 'Choose a package for each selected modem.',
+                ]);
+            }
+
+            if (! empty($service['modem_id'])) {
+                $selectedModemIds[] = $service['modem_id'];
+            }
+
+            if (! empty($service['package_id'])) {
+                $selectedPackageIds[] = $service['package_id'];
+            }
+        }
+
+        if (count($selectedModemIds) !== count(array_unique($selectedModemIds))) {
+            throw ValidationException::withMessages(['services' => 'Each modem can only be assigned once to a subscriber.']);
+        }
+
+        if (count($selectedPackageIds) !== count(array_unique($selectedPackageIds))) {
+            throw ValidationException::withMessages(['services' => 'Each package can only be assigned once to a subscriber.']);
+        }
+
+        return $data;
     }
 
-    /** @param array<string, int|string|float|bool|null> $data */
+    /** @param array<string, mixed> $data */
     public function synchronizeAssignments(array &$data, Subscriber $subscriber): void
     {
+        $rawServices = $data['services'] ?? [];
+        $selectedModemIds = [];
+        $selectedPackageIds = [];
+
+        foreach ($rawServices as $index => $service) {
+            if (! empty($service['modem_id']) && empty($service['package_id'])) {
+                throw ValidationException::withMessages([
+                    "services.$index.package_id" => 'Choose a package for each selected modem.',
+                ]);
+            }
+
+            if (! empty($service['modem_id'])) {
+                $selectedModemIds[] = (string) $service['modem_id'];
+            }
+
+            if (! empty($service['package_id'])) {
+                $selectedPackageIds[] = (string) $service['package_id'];
+
+                if (! Package::query()->whereKey($service['package_id'])->where('status', true)->exists()) {
+                    throw ValidationException::withMessages([
+                        "services.$index.package_id" => 'Choose an active package.',
+                    ]);
+                }
+            }
+        }
+
+        if (count($selectedModemIds) !== count(array_unique($selectedModemIds))) {
+            throw ValidationException::withMessages(['services' => 'Each modem can only be assigned once to a subscriber.']);
+        }
+
+        if (count($selectedPackageIds) !== count(array_unique($selectedPackageIds))) {
+            throw ValidationException::withMessages(['services' => 'Each package can only be assigned once to a subscriber.']);
+        }
+
+        $services = collect($rawServices)
+            ->filter(fn (array $service): bool => ! empty($service['package_id']) || ! empty($service['modem_id']))
+            ->values();
+        $packageIds = $services->pluck('package_id')->filter()->unique()->values()->all();
+        $modemIds = $services->pluck('modem_id')->filter()->unique()->values()->all();
+        unset($data['services']);
+
         if (! empty($data['nap_id']) && $data['status'] !== 'DISCONNECTED') {
             $nap = Nap::query()->where('status', 'ACTIVE')->lockForUpdate()->findOrFail($data['nap_id']);
             $occupiedPorts = Subscriber::query()
@@ -268,24 +391,89 @@ class SubscriberController extends Controller
             $data['nap_port'] = null;
         }
 
-        $previousModemId = $subscriber->modem_id;
-        $selectedModemId = $data['modem_id'] ?? null;
-
-        if ($selectedModemId !== null) {
-            $modem = Modem::query()->lockForUpdate()->findOrFail($selectedModemId);
-
-            if ($modem->status !== 'Available' && $selectedModemId !== $previousModemId) {
-                throw ValidationException::withMessages([
-                    'modem_id' => 'The selected modem is no longer available.',
-                ]);
-            }
-
-            $modem->update(['status' => 'In Use']);
-            $data['serial_no'] = $modem->serial_number;
+        if ($packageIds === []) {
+            $subscriber->packageAssignments()->delete();
+        } else {
+            $subscriber->packageAssignments()->whereNotIn('package_id', $packageIds)->delete();
         }
 
-        if ($previousModemId !== null && $previousModemId !== $selectedModemId) {
-            Modem::query()->whereKey($previousModemId)->update(['status' => 'Available']);
+        foreach ($services as $service) {
+            if (empty($service['package_id'])) {
+                continue;
+            }
+
+            $subscriber->packageAssignments()->updateOrCreate(
+                ['package_id' => $service['package_id']],
+                ['modem_id' => $service['modem_id'] ?: null],
+            );
+        }
+
+        $data['package_id'] = $packageIds[0] ?? null;
+
+        $currentModemIds = $subscriber->modemAssignments()
+            ->whereNull('released_at')
+            ->pluck('modem_id')
+            ->map(fn ($modemId): string => (string) $modemId)
+            ->all();
+        $releasedModemIds = array_values(array_diff($currentModemIds, $modemIds));
+
+        if ($releasedModemIds !== []) {
+            $subscriber->modemAssignments()
+                ->whereIn('modem_id', $releasedModemIds)
+                ->whereNull('released_at')
+                ->update(['released_at' => now(), 'updated_at' => now()]);
+            Modem::query()->whereIn('id', $releasedModemIds)->update(['status' => 'Available']);
+        }
+
+        $selectedModems = collect();
+
+        if ($modemIds !== []) {
+            $selectedModems = Modem::query()->with('packages')->whereIn('id', $modemIds)->lockForUpdate()->get()->keyBy(fn (Modem $modem): string => (string) $modem->getKey());
+
+            if ($selectedModems->count() !== count($modemIds)) {
+                throw ValidationException::withMessages(['services' => 'One or more selected modems are no longer available.']);
+            }
+
+            $selectedModems = collect($modemIds)
+                ->map(fn (string $modemId): ?Modem => $selectedModems->get($modemId))
+                ->filter()
+                ->values();
+
+            foreach ($services as $index => $service) {
+                $selectedModem = $selectedModems->firstWhere('id', $service['modem_id'] ?? null);
+
+                if (! empty($service['modem_id']) && (! $selectedModem || ! $selectedModem->packages->contains('package_id', $service['package_id']))) {
+                    throw ValidationException::withMessages([
+                        "services.$index.package_id" => 'That package is not available for the selected modem.',
+                    ]);
+                }
+            }
+
+            foreach ($selectedModems as $modem) {
+                $assignedElsewhere = SubscriberModemAssignment::query()
+                    ->where('modem_id', $modem->getKey())
+                    ->whereNull('released_at')
+                    ->where('subscriber_id', '!=', $subscriber->getKey())
+                    ->whereHas('subscriber')
+                    ->exists();
+                $alreadyAssignedHere = in_array((string) $modem->getKey(), $currentModemIds, true);
+
+                if ($assignedElsewhere || ($modem->status !== 'Available' && ! $alreadyAssignedHere)) {
+                    throw ValidationException::withMessages(['services' => 'One or more selected modems are no longer available.']);
+                }
+
+                $assignment = $subscriber->modemAssignments()->firstOrNew(['modem_id' => $modem->getKey()]);
+                $assignment->released_at = null;
+                $assignment->save();
+                $modem->update(['status' => 'In Use']);
+            }
+        }
+
+        $primaryModem = $selectedModems->first();
+        $data['modem_id'] = $primaryModem?->getKey();
+
+        if ($primaryModem) {
+            $data['serial_no'] = $primaryModem->serial_number;
         }
 
         if (isset($data['latitude'], $data['longitude'])) {

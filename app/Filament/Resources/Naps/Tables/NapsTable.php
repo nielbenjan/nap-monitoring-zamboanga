@@ -46,7 +46,8 @@ class NapsTable
                     ->counts([
                         'subscribers' => fn (Builder $query) => $query
                             ->whereNotNull('nap_port')
-                            ->whereNull('port_freed_at'),
+                            ->whereNull('port_freed_at')
+                            ->where('status', '!=', 'DISCONNECTED'),
                     ])
                     ->formatStateUsing(fn (int|string $state, Nap $record): string => "{$state} / {$record->max_subscribers} used · ".max(0, $record->max_subscribers - (int) $state).' available')
                     ->badge()

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Modems\Tables;
 
+use App\Filament\Resources\Modems\ModemInventoryWriter;
+use App\Models\Modem;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -57,7 +59,8 @@ class ModemsTable
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->using(fn (array $data, Modem $record) => app(ModemInventoryWriter::class)->update($record, $data)),
             ]);
     }
 }
