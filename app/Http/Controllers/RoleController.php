@@ -59,14 +59,14 @@ class RoleController extends Controller
             throw ValidationException::withMessages(['is_active' => 'Reassign this role’s users before deactivating it.']);
         }
 
-        if (! $role->is_system) {
-            $data['permissions'] = $data['permissions'] ?? [];
-        } else {
+        if (in_array($role->role_key, ['ADMIN', 'SUBSCRIBER'], true)) {
             unset($data['permissions']);
+        } else {
+            $data['permissions'] = $data['permissions'] ?? [];
         }
         $role->update($data);
 
-        return back()->with('success', 'Role updated.');
+        return back()->with('success', 'Role updated. Access changes apply to all users assigned to this role.');
     }
 
     public function destroy(Role $role): RedirectResponse

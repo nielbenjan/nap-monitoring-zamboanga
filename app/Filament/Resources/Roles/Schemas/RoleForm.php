@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Roles\Schemas;
 
+use App\Models\Role;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -38,11 +39,14 @@ class RoleForm
                         'naps' => 'NAP management',
                         'subscribers' => 'Subscribers',
                     ])
+                    ->disabled(fn (?Role $record): bool => $record !== null && in_array($record->role_key, ['ADMIN', 'SUBSCRIBER'], true))
+                    ->helperText('Access changes apply to every user assigned to this role.')
                     ->columns(2)
                     ->columnSpanFull(),
                 Toggle::make('is_active')
                     ->label('Active and available for assignment')
                     ->default(true)
+                    ->disabled(fn (?Role $record): bool => $record?->is_system ?? false)
                     ->required(),
             ]);
     }

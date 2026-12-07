@@ -51,7 +51,7 @@ class RolesTable
             ])
             ->recordActions([
                 EditAction::make()
-                    ->visible(fn (Role $record): bool => ! $record->is_system),
+                    ->visible(fn (Role $record): bool => ! in_array($record->role_key, ['ADMIN', 'SUBSCRIBER'], true)),
                 DeleteAction::make()
                     ->requiresConfirmation()
                     ->visible(fn (Role $record): bool => ! $record->is_system && $record->users_count === 0),
