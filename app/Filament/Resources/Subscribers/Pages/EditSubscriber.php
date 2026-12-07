@@ -17,10 +17,6 @@ class EditSubscriber extends EditRecord
     {
         return DB::transaction(function () use ($record, $data): Model {
             $subscriber = Subscriber::query()->lockForUpdate()->findOrFail($record->getKey());
-            $data['services'] = [[
-                'package_id' => $data['package_id'] ?? null,
-                'modem_id' => $data['modem_id'] ?? null,
-            ]];
             app(SubscriberController::class)->synchronizeAssignments($data, $subscriber);
             $subscriber->update($data);
 

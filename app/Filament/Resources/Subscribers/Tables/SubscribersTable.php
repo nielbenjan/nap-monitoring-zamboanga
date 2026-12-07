@@ -79,10 +79,6 @@ class SubscribersTable
                     ->using(function (array $data, Subscriber $record): void {
                         DB::transaction(function () use ($data, $record): void {
                             $subscriber = Subscriber::query()->lockForUpdate()->findOrFail($record->getKey());
-                            $data['services'] = [[
-                                'package_id' => $data['package_id'] ?? null,
-                                'modem_id' => $data['modem_id'] ?? null,
-                            ]];
                             app(SubscriberController::class)->synchronizeAssignments($data, $subscriber);
                             $subscriber->update($data);
                         });
