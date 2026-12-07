@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Filament\Resources\Olts\Pages;
+
+use App\Filament\Resources\Olts\OltResource;
+use Filament\Actions\CreateAction;
+use Filament\Resources\Pages\ListRecords;
+
+class ListOlts extends ListRecords
+{
+    protected static string $resource = OltResource::class;
+
+    protected static ?string $breadcrumb = 'Inventory';
+
+    protected static ?string $title = 'OLT Inventory';
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make()
+                ->label('Add OLT')
+                ->mutateDataUsing(fn (array $data): array => [...$data, 'user_id' => auth()->id()])
+                ->modalWidth('3xl')
+                ->stickyModalHeader()
+                ->stickyModalFooter(),
+        ];
+    }
+}

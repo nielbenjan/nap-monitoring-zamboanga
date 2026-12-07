@@ -1,0 +1,10 @@
+@extends('subscriber.layout')
+@section('title', 'My profile')
+@section('content')
+<main>
+    @if(session('success'))<div class="notice">{{ session('success') }}</div>@endif
+    @if($errors->any())<div class="notice error" role="alert">{{ $errors->first() }}</div>@endif
+    <div class="heading"><div><span class="eyebrow">Account settings</span><h1>My profile</h1><p>Update your contact information and account password.</p></div></div>
+    <section class="card"><div class="card-head"><h2>Personal information</h2></div><div class="card-body"><form method="POST" action="{{ route('subscriber.profile.update') }}">@csrf @method('PATCH')<div class="form-grid"><div class="field"><label for="name">Full name</label><input id="name" name="name" value="{{ old('name', $subscriber->subscriber_name) }}" autocomplete="name" required></div><div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" value="{{ old('email', $subscriber->subscriber_email) }}" autocomplete="email" required></div><div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" value="{{ old('phone', $subscriber->subscriber_phone) }}" autocomplete="tel" required></div><div class="field"><label for="address">Service address</label><input id="address" name="address" value="{{ old('address', $subscriber->subscriber_address) }}" autocomplete="street-address" required></div><div class="field"><label for="current_password">Current password (only to change password)</label><input id="current_password" name="current_password" type="password" autocomplete="current-password"></div><div class="field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="12"></div><div class="field"><label for="password_confirmation">Confirm new password</label><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12"></div></div><div class="actions"><button class="button primary" type="submit">Save changes</button></div></form></div></section>
+</main>
+@endsection
