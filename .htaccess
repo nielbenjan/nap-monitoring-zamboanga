@@ -1,0 +1,19 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Serve public assets from Laravel's public directory.
+    RewriteRule ^(build|images|css|js|fonts|storage|favicon\.ico|robots\.txt)(/.*)?$ public/$1$2 [L]
+
+    # Keep application source and configuration files outside the web surface.
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|tests|vendor|\.git|\.agents|\.ai|\.codex)(/|$) - [F,L,NC]
+    RewriteRule ^(\.env(\..*)?|artisan|composer\.(json|lock)|phpunit\.xml|package(-lock)?\.json|vite\.config\.js)(/|$) - [F,L,NC]
+    RewriteRule (^|/)\.[^/]+ - [F,L]
+
+    # Send application URLs to Laravel's front controller.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>

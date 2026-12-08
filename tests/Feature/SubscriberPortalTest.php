@@ -13,6 +13,48 @@ class SubscriberPortalTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_guest_opening_the_portal_sees_both_workspace_options(): void
+    {
+        $this->get(route('filament.public.pages.public-home'))
+            ->assertOk()
+            ->assertSee('Choose your workspace')
+            ->assertSee(route('filament.admin.auth.login'))
+            ->assertSee(route('subscriber.login'));
+    }
+
+    public function test_admin_opening_the_portal_is_redirected_to_the_admin_dashboard(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'ADMIN',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('filament.public.pages.public-home'))
+            ->assertRedirect(route('filament.admin.pages.dashboard'));
+    }
+
+    public function test_staff_opening_the_portal_is_redirected_to_a_permitted_workspace(): void
+    {
+        $staff = User::factory()->create([
+            'role' => 'PLANNING',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('filament.public.pages.public-home'))
+            ->assertRedirect(route('filament.admin.resources.olts.index'));
+    }
+
+    public function test_subscriber_opening_the_portal_is_redirected_to_their_dashboard(): void
+    {
+        $subscriber = $this->createPortalAccount($this->createPackage());
+
+        $this->actingAs($subscriber)
+            ->get(route('filament.public.pages.public-home'))
+            ->assertRedirect(route('subscriber.dashboard'));
+    }
+
     public function test_registration_creates_a_subscriber_role_account_and_pending_subscriber_record(): void
     {
         $package = $this->createPackage();

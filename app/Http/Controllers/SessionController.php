@@ -63,11 +63,25 @@ class SessionController extends Controller
         if (! $user) {
             return redirect()->route('filament.admin.auth.login');
         }
+
+        if (! $user->is_active || ! $user->roleDefinition?->is_active) {
+            Auth::logout();
+
+            return redirect()->route($user->role === 'SUBSCRIBER' ? 'subscriber.login' : 'filament.admin.auth.login');
+        }
+
         if ($user->role === 'ADMIN') {
             return redirect()->route('filament.admin.pages.dashboard');
         }
-        if ($user->role === 'SUBSCRIBER' && $user->subscriber_id && $user->is_active) {
-            return redirect()->route('subscriber.dashboard');
+
+        if ($user->role === 'SUBSCRIBER') {
+            if ($user->subscriber_id) {
+                return redirect()->route('subscriber.dashboard');
+            }
+
+            Auth::logout();
+
+            return redirect()->route('subscriber.login');
         }
 
         foreach ([

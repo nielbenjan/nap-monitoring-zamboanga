@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\PublicPages\PublicHome;
+use App\Http\Middleware\RedirectAuthenticatedUsersToPortalHome;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
@@ -50,6 +51,7 @@ class PublicPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                RedirectAuthenticatedUsersToPortalHome::class,
             ]);
     }
 }
