@@ -30,6 +30,7 @@
             </div>
 
             <div class="nap-staff-login__form">
+                <x-turnstile action="staff_login" />
                 {{ $this->content }}
             </div>
         </section>
@@ -43,6 +44,20 @@
 
 @script
 <script>
+    window.staffTurnstileVerified = (token) => {
+        const componentRoot = document.querySelector('[wire\\:id]');
+        const componentId = componentRoot?.getAttribute('wire:id');
+        const component = componentId ? window.Livewire?.find(componentId) : null;
+        component?.set('turnstileToken', token);
+    };
+
+    window.staffTurnstileExpired = () => {
+        const componentRoot = document.querySelector('[wire\\:id]');
+        const componentId = componentRoot?.getAttribute('wire:id');
+        const component = componentId ? window.Livewire?.find(componentId) : null;
+        component?.set('turnstileToken', null);
+    };
+
     (() => {
         const page = document.querySelector('.nap-staff-login');
         if (page) window.requestAnimationFrame(() => window.requestAnimationFrame(() => page.classList.remove('nap-staff-login--entering')));

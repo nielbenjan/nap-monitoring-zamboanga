@@ -41,7 +41,7 @@
         <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required maxlength="255"></div>
         <div class="field"><label for="password">Password</label><div class="password-input"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="12"><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
         <div class="field"><label for="password_confirmation">Confirm password</label><div class="password-input"><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="12"><button class="password-toggle" type="button" aria-label="Show confirmation password" aria-pressed="false" aria-controls="password_confirmation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-        <button class="submit" type="submit">Create administrator</button>
+        <x-turnstile action="initial_setup" /><button class="submit" type="submit">Create administrator</button>
     </form>
     <p class="notice">The first account receives the ADMIN role. Setup closes after it is created.</p>
 </main>

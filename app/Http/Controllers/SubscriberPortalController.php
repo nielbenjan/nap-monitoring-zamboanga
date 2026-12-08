@@ -6,6 +6,7 @@ use App\Models\Package;
 use App\Models\Role;
 use App\Models\Subscriber;
 use App\Models\User;
+use App\Services\TurnstileVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,8 +41,12 @@ class SubscriberPortalController extends Controller
         ]);
     }
 
-    public function authenticate(Request $request): RedirectResponse
+    public function authenticate(Request $request, TurnstileVerifier $turnstile): RedirectResponse
     {
+        if (! $turnstile->verify($request->input('cf-turnstile-response'), 'subscriber_login', $request->ip())) {
+            return back()->withErrors(['turnstile' => 'Please complete the security check.'])->onlyInput('email');
+        }
+
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -65,8 +70,12 @@ class SubscriberPortalController extends Controller
         return redirect()->intended(route('subscriber.dashboard'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, TurnstileVerifier $turnstile): RedirectResponse
     {
+        if (! $turnstile->verify($request->input('cf-turnstile-response'), 'subscriber_register', $request->ip())) {
+            return back()->withErrors(['turnstile' => 'Please complete the security check.'])->withInput($request->except(['password', 'password_confirmation', 'cf-turnstile-response']));
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')],
