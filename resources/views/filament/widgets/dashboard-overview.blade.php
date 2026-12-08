@@ -6,6 +6,10 @@
         gap: 1.25rem;
     }
 
+    .nap-dashboard__heading h1 { margin: 0; color: #172536; font-size: 1.6rem; font-weight: 750; letter-spacing: -0.03em; }
+    .nap-dashboard__heading p { margin: 0.35rem 0 0; color: #718197; font-size: 0.9rem; }
+    .dark .nap-dashboard__heading h1 { color: #f3f4f6; }
+
     .nap-dashboard__inventory,
     .nap-dashboard__status-grid,
     .nap-dashboard__packages,
@@ -166,6 +170,11 @@
     </style>
 
     <div class="nap-dashboard">
+        <header class="nap-dashboard__heading">
+            <h1>{{ $dashboardTitle }}</h1>
+            <p>{{ $dashboardDescription }}</p>
+        </header>
+
         <div class="nap-dashboard__inventory">
             @foreach ($inventoryCards as $card)
                 <a href="{{ $card['href'] }}" class="nap-dashboard__inventory-card nap-dashboard__inventory-card--{{ $card['tone'] }}">
@@ -176,6 +185,7 @@
             @endforeach
         </div>
 
+        @if ($showSubscriberSections)
         <x-filament::section heading="Subscriber Status Breakdown">
             <div class="nap-dashboard__status-grid">
                 @foreach ($subscriberStatuses as $status)
@@ -189,7 +199,9 @@
                 @endforeach
             </div>
         </x-filament::section>
+        @endif
 
+        @if ($showTopPackages)
         <x-filament::section heading="Top Packages">
             @if ($topPackages->isEmpty())
                 <p class="nap-dashboard__empty">No subscriber package assignments yet.</p>
@@ -207,7 +219,9 @@
                 </div>
             @endif
         </x-filament::section>
+        @endif
 
+        @if ($quickActions->isNotEmpty())
         <x-filament::section heading="Quick Actions">
             <div class="nap-dashboard__actions">
                 @foreach ($quickActions as $action)
@@ -217,6 +231,7 @@
                 @endforeach
             </div>
         </x-filament::section>
+        @endif
 
         <div class="nap-dashboard__lower-grid">
             <x-filament::section heading="Network Health">
@@ -241,7 +256,7 @@
                 </div>
             </x-filament::section>
 
-            <x-filament::section heading="System Overview">
+            <x-filament::section heading="Your Workspace">
                 <div class="nap-dashboard__overview-list">
                     @foreach ($systemOverview as $item)
                         <div class="nap-dashboard__overview-row">

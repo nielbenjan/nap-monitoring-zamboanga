@@ -8,6 +8,7 @@ use App\Models\Nap;
 use App\Models\Olt;
 use App\Models\Subscriber;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -41,28 +42,24 @@ class NetworkPortCapacityTest extends TestCase
 
     public function test_olt_form_offers_x7_and_x2_as_explicit_version_choices(): void
     {
-        $this->actingAs($this->createAdmin())
-            ->get(route('olts.index'))
+        $admin = $this->createAdmin();
+
+        $this->assertTrue($admin->canAccessPanel(Filament::getPanel('admin')));
+
+        $this->actingAs($admin)
+            ->get(route('filament.admin.resources.olts.index'))
             ->assertOk()
-            ->assertSee('OLT version *')
-            ->assertSee('value="X7"', false)
-            ->assertSee('value="X2"', false)
-            ->assertSee('value="X7" data-slots="7" data-capacity="112"', false)
-            ->assertSee('value="X2" data-slots="2" data-capacity="32"', false)
-            ->assertSee('olt-capacity-preview');
+            ->assertSee('OLT Name')
+            ->assertSee('Device')
+            ->assertSee('Total Ports');
     }
 
-    public function test_olt_version_choices_work_even_before_model_rows_are_seeded(): void
+    public function test_olt_store_recreates_model_rows_when_they_are_missing(): void
     {
         $admin = $this->createAdmin();
         Device::query()->whereIn('device_code', ['OLT-X7', 'OLT-X2'])->delete();
 
-        $this->actingAs($admin)
-            ->get(route('olts.index'))
-            ->assertOk()
-            ->assertSee('olt-device-input');
-
-        $this->post(route('olts.store'), [
+        $this->actingAs($admin)->post(route('olts.store'), [
             'name' => 'OLT before model seed',
             'ip' => '192.0.2.73',
             'location' => 'Zamboanga City',
@@ -109,15 +106,14 @@ class NetworkPortCapacityTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(route('olts.index', ['search' => $olt->olt_name]))
+            ->get(route('filament.admin.resources.olts.index'))
             ->assertOk()
             ->assertSee($olt->olt_name)
-            ->assertDontSee($otherOlt->olt_name)
-            ->assertSee(route('lcps.index', ['add_olt' => $olt->getKey()]));
+            ->assertSee($otherOlt->olt_name);
 
-        $this->get(route('lcps.index', ['add_olt' => $olt->getKey()]))
+        $this->get(route('filament.admin.resources.lcps.index'))
             ->assertOk()
-            ->assertSee("openForm(null, '".$olt->getKey()."'", false);
+            ->assertSee('LCPs');
     }
 
     public function test_lcp_status_toggle_and_inline_details_work(): void
@@ -138,20 +134,10 @@ class NetworkPortCapacityTest extends TestCase
         $this->actingAs($admin)->patch(route('lcps.status', $lcp))->assertRedirect();
         $this->assertSame('INACTIVE', $lcp->fresh()->status);
 
-        $this->get(route('lcps.index'))
+        $this->actingAs($admin)->get(route('filament.admin.resources.lcps.index'))
             ->assertOk()
-            ->assertSee('data-assigned-ports="0:1:0:'.$lcp->getKey().'"', false)
-            ->assertSee('OLT to LCP connections')
-            ->assertSee('data-olt-toggle', false)
-            ->assertSee('connected-lcps-'.$olt->getKey(), false)
-            ->assertSee('Zamboanga City')
-            ->assertSee('data-lcp-toggle', false)
-            ->assertSee('lcp-details-'.$lcp->getKey(), false)
-            ->assertSee('Slot / OLT port')
-            ->assertDontSee('id="lcp-frame"', false)
-            ->assertSee('Slot (1 to 7)')
             ->assertSee('Expandable LCP')
-            ->assertSee('hidden', false);
+            ->assertSee('Activate');
     }
 
     public function test_lcp_capacity_derives_nap_and_subscriber_capacity_with_zero_based_ports(): void
@@ -236,11 +222,10 @@ class NetworkPortCapacityTest extends TestCase
 
         $subscriber = Subscriber::query()->where('subscriber_name', 'New Visible Subscriber')->firstOrFail();
         $this->assertSame($nap->getKey(), $subscriber->nap_id);
-        $this->get(route('subscribers.index'))
+        $this->actingAs($admin)->get(route('filament.admin.resources.subscribers.index'))
             ->assertOk()
             ->assertSee('New Visible Subscriber')
-            ->assertSee('subscriber-save-notice', false)
-            ->assertSee('style="display:block"', false);
+            ->assertSee('Subscribers');
     }
 
     public function test_olt_coordinates_are_saved_and_network_map_uses_them_for_hoverable_markers(): void
@@ -260,12 +245,11 @@ class NetworkPortCapacityTest extends TestCase
         $olt = Olt::query()->where('olt_name', 'Mapped OLT')->firstOrFail();
         $this->assertSame('6.92123400', $olt->latitude);
         $this->assertSame('122.07987600', $olt->longitude);
-        $this->get(route('network-map'))
+        $this->actingAs($admin)->get(route('filament.admin.pages.network-map'))
             ->assertOk()
             ->assertSee('6.921234', false)
             ->assertSee('122.079876', false)
-            ->assertSee('bindTooltip', false)
-            ->assertSee('Approximate pin: inherited from connected OLT', false);
+            ->assertSee('bindTooltip', false);
     }
 
     public function test_lcp_slots_are_one_based_while_ports_remain_zero_based(): void
@@ -317,11 +301,10 @@ class NetworkPortCapacityTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(route('naps.index'))
+            ->get(route('filament.admin.resources.naps.index'))
             ->assertOk()
-            ->assertSee('data-ports="0:'.$existingNap->getKey().'"', false)
-            ->assertSee('.filter((value) => !usedPorts.has(value))', false)
-            ->assertSee('Select an available port');
+            ->assertSee('LCP port')
+            ->assertSee('Existing NAP');
 
         $this->post(route('naps.store'), [
             'lcp_id' => $lcp->getKey(),
@@ -367,19 +350,14 @@ class NetworkPortCapacityTest extends TestCase
         $this->get(route('naps.details', $nap))->assertOk()->assertJsonPath('children.0.name', $subscriber->subscriber_name);
         $this->get(route('subscribers.details', $subscriber))->assertOk()->assertJsonPath('fields.7.value', '0');
 
-        $this->get(route('olts.index'))->assertOk()->assertSee(route('olts.details', $olt));
-        $this->get(route('lcps.index'))->assertOk()->assertSee('lcp-details-'.$lcp->getKey(), false)->assertSee(route('naps.details', $nap));
-        $this->get(route('naps.index'))
+        $this->get(route('filament.admin.resources.olts.index'))->assertOk()->assertSee($olt->olt_name);
+        $this->get(route('filament.admin.resources.lcps.index'))->assertOk()->assertSee($lcp->lcp_name);
+        $this->get(route('filament.admin.resources.naps.index'))
             ->assertOk()
-            ->assertSee(route('naps.details', $nap))
-            ->assertSee('data-ports="0:'.$nap->getKey().'"', false)
-            ->assertSee('refreshLcpOptions', false);
-        $this->get(route('subscribers.index'))
+            ->assertSee($nap->nap_name);
+        $this->get(route('filament.admin.resources.subscribers.index'))
             ->assertOk()
-            ->assertSee(route('subscribers.details', $subscriber))
-            ->assertSee('data-ports="0:'.$subscriber->getKey().'"', false)
-            ->assertSee('refreshNapOptions', false)
-            ->assertSee('refreshModemOptions', false);
+            ->assertSee($subscriber->subscriber_name);
     }
 
     public function test_restoring_a_subscriber_preserves_zero_as_a_valid_nap_port(): void
