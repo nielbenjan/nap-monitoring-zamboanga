@@ -72,6 +72,7 @@ class DevicesTable
                     ->color('success')
                     ->action(fn (Device $record) => $record->update(['status' => 'ACTIVE']))
                     ->visible(fn (Device $record): bool => $record->status === 'INACTIVE'),
-            ]);
+            ])
+            ->stackedOnMobile();
     }
 }

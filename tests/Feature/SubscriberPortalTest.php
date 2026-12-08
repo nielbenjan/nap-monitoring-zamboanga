@@ -34,6 +34,19 @@ class SubscriberPortalTest extends TestCase
             ->assertRedirect(route('filament.admin.pages.dashboard'));
     }
 
+    public function test_admin_dashboard_renders_for_an_active_administrator(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'ADMIN',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('filament.admin.pages.dashboard'))
+            ->assertOk()
+            ->assertSee('Dashboard');
+    }
+
     public function test_staff_opening_the_portal_is_redirected_to_a_permitted_workspace(): void
     {
         $staff = User::factory()->create([
@@ -125,6 +138,15 @@ class SubscriberPortalTest extends TestCase
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    }
+
+    public function test_staff_login_page_is_visible_without_javascript(): void
+    {
+        $this->get(route('filament.admin.auth.login'))
+            ->assertOk()
+            ->assertSee('Staff Access')
+            ->assertSee('Enter your staff account details to continue.')
+            ->assertDontSee('nap-staff-login--entering');
     }
 
     public function test_subscriber_can_sign_in_through_the_subscriber_login_page(): void

@@ -55,6 +55,7 @@ class RolesTable
                 DeleteAction::make()
                     ->requiresConfirmation()
                     ->visible(fn (Role $record): bool => ! $record->is_system && $record->users_count === 0),
-            ]);
+            ])
+            ->stackedOnMobile();
     }
 }

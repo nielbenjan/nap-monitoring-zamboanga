@@ -4,29 +4,89 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Throwable;
 
 class UserProfileController extends Controller
 {
+    public function edit(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->role === 'SUBSCRIBER') {
+            return redirect()->route('subscriber.profile');
+        }
+
+        $user->loadMissing(['department', 'roleDefinition']);
+
+        return view('profile.edit', ['user' => $user]);
+    }
+
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $subscriber = $user->role === 'SUBSCRIBER'
+            ? $user->subscriber()->firstOrFail()
+            : null;
+
         $data = $request->validateWithBag('profile', [
-            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
-            'current_password' => ['nullable', 'required_with:password', 'current_password'],
-            'password' => ['nullable', 'string', 'min:12', 'confirmed'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_profile_picture' => ['nullable', 'boolean'],
         ]);
 
-        $user->name = $data['name'];
-        $user->email = $data['email'];
+        $previousPicturePath = $user->profile_picture_path;
+        $emailChanged = $user->email !== $data['email'];
+        $newPicturePath = $request->file('profile_picture')?->store('profile-photos', 'public');
 
-        if (! empty($data['password'])) {
-            $user->password = $data['password'];
+        try {
+            DB::transaction(function () use ($data, $emailChanged, $newPicturePath, $request, $subscriber, $user): void {
+                $user->email = $data['email'];
+                if ($emailChanged) {
+                    $user->email_verified_at = null;
+                }
+                if ($subscriber === null) {
+                    $user->phone = $data['phone'] ?? null;
+                    $user->address = $data['address'] ?? null;
+                }
+
+                if ($newPicturePath !== null) {
+                    $user->profile_picture_path = $newPicturePath;
+                } elseif ($request->boolean('remove_profile_picture')) {
+                    $user->profile_picture_path = null;
+                }
+
+                $user->save();
+
+                if ($subscriber !== null) {
+                    $subscriber->update([
+                        'subscriber_email' => $data['email'],
+                        'subscriber_phone' => $data['phone'] ?? null,
+                        'subscriber_address' => $data['address'] ?? null,
+                    ]);
+                }
+            });
+        } catch (Throwable $exception) {
+            if ($newPicturePath !== null) {
+                Storage::disk('public')->delete($newPicturePath);
+            }
+
+            throw $exception;
         }
 
-        $user->save();
+        if ($previousPicturePath && $previousPicturePath !== $user->profile_picture_path) {
+            Storage::disk('public')->delete($previousPicturePath);
+        }
 
-        return back()->with('profile_status', 'Your profile was updated.');
+        $message = 'Your profile was updated.';
+
+        return $request->routeIs('subscriber.profile.update')
+            ? back()->with('success', $message)
+            : back()->with('profile_status', $message);
     }
 }

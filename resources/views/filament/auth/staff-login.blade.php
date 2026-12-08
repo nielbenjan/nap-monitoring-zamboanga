@@ -1,4 +1,4 @@
-<div class="nap-staff-login nap-staff-login--entering">
+<div class="nap-staff-login">
     <header class="nap-staff-login__header">
         <a class="nap-staff-login__brand" href="{{ route('landing') }}" aria-label="NAP Monitoring System homepage">
             <img class="nap-staff-login__logo nap-staff-login__logo--light" src="{{ asset('images/parasat-logo-black.png') }}" alt="Parasat HD">
@@ -58,9 +58,5 @@
         component?.set('turnstileToken', null);
     };
 
-    (() => {
-        const page = document.querySelector('.nap-staff-login');
-        if (page) window.requestAnimationFrame(() => window.requestAnimationFrame(() => page.classList.remove('nap-staff-login--entering')));
-    })();
 </script>
 @endscript

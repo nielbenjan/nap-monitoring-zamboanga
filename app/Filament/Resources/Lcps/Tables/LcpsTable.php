@@ -77,6 +77,7 @@ class LcpsTable
                     ->action(fn (Lcp $record) => $record->update(['status' => 'ACTIVE', 'updated_by' => auth()->id()]))
                     ->visible(fn (Lcp $record): bool => $record->status === 'INACTIVE'),
             ])
-            ->toolbarActions([]);
+            ->toolbarActions([])
+            ->stackedOnMobile();
     }
 }

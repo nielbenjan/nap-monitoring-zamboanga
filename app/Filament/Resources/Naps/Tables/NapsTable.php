@@ -89,6 +89,7 @@ class NapsTable
                     ->action(fn (Nap $record) => $record->update(['status' => 'ACTIVE', 'updated_by' => auth()->id()]))
                     ->visible(fn (Nap $record): bool => $record->status === 'INACTIVE'),
             ])
-            ->toolbarActions([]);
+            ->toolbarActions([])
+            ->stackedOnMobile();
     }
 }

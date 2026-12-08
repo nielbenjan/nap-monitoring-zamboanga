@@ -97,6 +97,7 @@ class SubscribersTable
                             $subscriber->update($data);
                         });
                     }),
-            ]);
+            ])
+            ->stackedOnMobile();
     }
 }

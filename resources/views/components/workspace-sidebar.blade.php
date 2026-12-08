@@ -45,9 +45,13 @@
     body.dark-mode:has(.app-sidebar) :is(.menu-toggle,.icon-button,.billing,.secondary,.secondary-button,.row-action,.mini,.bulk-button,.filter-action,.restore,.button:not(.primary),.close,.close-button,.profile-dialog-close,.basemap:not(.active)):hover{border-color:#536a86!important;background:#243247!important;color:#fff!important}
     body.dark-mode:has(.app-sidebar) .filter-action{border-color:#3978f6!important;background:#3978f6!important;color:#fff!important}
     body.dark-mode:has(.app-sidebar) :is(.row-action.delete,.danger,.delete){border-color:#70404a!important;background:#33232b!important;color:#ffadb6!important}
+    body:has(.app-sidebar) table{width:100%;max-width:100%;table-layout:fixed}
+    body:has(.app-sidebar) :is(th,td){min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+    body:has(.app-sidebar) td :is(form,.actions){min-width:0;flex-wrap:wrap}
+    body:has(.app-sidebar) td :is(input,select){max-width:100%;min-width:0}
     @media(max-width:680px){body:has(.app-sidebar) .topbar{height:60px;padding:0 12px}}
 </style>
-@if (request()->routeIs('lcps.*', 'naps.*', 'modems.*', 'roles.*', 'users.*', 'archive.*', 'reports.*'))
+@if (request()->routeIs('lcps.*', 'naps.*', 'modems.*', 'roles.*', 'users.*', 'archive.*', 'reports.*', 'profile.edit'))
     <style>
         body:has(.app-sidebar) :is(.content,.page){width:min(1600px,100%);margin-inline:auto;padding:28px clamp(16px,2.2vw,32px) 48px}
         body:has(.app-sidebar) :is(.page-heading,.heading){margin-bottom:20px}

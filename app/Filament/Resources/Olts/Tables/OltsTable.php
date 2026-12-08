@@ -79,6 +79,7 @@ class OltsTable
                     ->color('success')
                     ->action(fn (Olt $record) => $record->update(['status' => 'ACTIVE', 'updated_by' => auth()->id()]))
                     ->visible(fn (Olt $record): bool => $record->status === 'INACTIVE'),
-            ]);
+            ])
+            ->stackedOnMobile();
     }
 }

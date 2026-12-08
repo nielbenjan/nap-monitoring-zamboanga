@@ -53,6 +53,7 @@ class PackagesTable
                     ->color('success')
                     ->action(fn (Package $record) => $record->update(['status' => true, 'updated_by' => auth()->id()]))
                     ->visible(fn (Package $record): bool => ! (bool) $record->status),
-            ]);
+            ])
+            ->stackedOnMobile();
     }
 }

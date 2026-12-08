@@ -11,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -162,35 +161,5 @@ class SubscriberPortalController extends Controller
         return view('subscriber.profile', [
             'subscriber' => $request->user()->subscriber()->firstOrFail(),
         ]);
-    }
-
-    public function updateProfile(Request $request): RedirectResponse
-    {
-        $user = $request->user();
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($user->getKey())],
-            'phone' => ['required', 'string', 'max:20'],
-            'address' => ['required', 'string', 'max:255'],
-            'current_password' => ['nullable', 'required_with:password', 'current_password'],
-            'password' => ['nullable', 'string', 'min:12', 'confirmed'],
-        ]);
-
-        DB::transaction(function () use ($data, $user): void {
-            $user->name = $data['name'];
-            $user->email = $data['email'];
-            if (! empty($data['password'])) {
-                $user->password = Hash::make($data['password']);
-            }
-            $user->save();
-            $user->subscriber()->firstOrFail()->update([
-                'subscriber_name' => $data['name'],
-                'subscriber_email' => $data['email'],
-                'subscriber_phone' => $data['phone'],
-                'subscriber_address' => $data['address'],
-            ]);
-        });
-
-        return back()->with('success', 'Your profile was updated.');
     }
 }

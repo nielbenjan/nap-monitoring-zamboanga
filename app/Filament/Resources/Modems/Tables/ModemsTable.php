@@ -61,6 +61,7 @@ class ModemsTable
             ->recordActions([
                 EditAction::make()
                     ->using(fn (array $data, Modem $record) => app(ModemInventoryWriter::class)->update($record, $data)),
-            ]);
+            ])
+            ->stackedOnMobile();
     }
 }

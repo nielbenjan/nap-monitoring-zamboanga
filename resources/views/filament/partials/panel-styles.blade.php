@@ -1,4 +1,12 @@
 <style>
+    .fi-ta-content-ctn { max-width: 100%; }
+    .fi-ta-table { width: 100% !important; max-width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
+    .fi-ta-table > tbody { white-space: normal !important; }
+    .fi-ta-table :is(.fi-ta-header-cell, .fi-ta-cell, .fi-ta-cell-content, .fi-ta-header-cell-sort-btn) { min-width: 0; white-space: normal !important; overflow-wrap: anywhere; }
+    .fi-ta-table .fi-ta-cell:has(.fi-ta-actions), .fi-ta-table .fi-ta-actions-header-cell { width: 8rem; }
+    .fi-ta-table .fi-ta-cell:has(.fi-ta-actions) .fi-ta-actions { flex-wrap: wrap; }
+    .fi-ta-table .fi-ta-cell .fi-badge { max-width: 100%; white-space: normal; }
+
     html.fi-theme-transition *,
     html.fi-theme-transition *::before,
     html.fi-theme-transition *::after {
@@ -328,33 +336,6 @@
     .nap-staff-login__footer { min-height: 4.5rem; border-top: 1px solid var(--login-line); color: var(--login-muted); font-size: .61rem; }
     .nap-staff-login__footer i { padding: 0 .25rem; font-style: normal; }
 
-    .nap-staff-login__header,
-    .nap-staff-login__intro .nap-staff-login__eyebrow,
-    .nap-staff-login__intro h1,
-    .nap-staff-login__intro > p,
-    .nap-staff-login__capabilities,
-    .nap-staff-login__panel,
-    .nap-staff-login__footer {
-        transition: opacity 650ms cubic-bezier(.16, 1, .3, 1), transform 650ms cubic-bezier(.16, 1, .3, 1);
-    }
-
-    .nap-staff-login--entering .nap-staff-login__header,
-    .nap-staff-login--entering .nap-staff-login__intro .nap-staff-login__eyebrow,
-    .nap-staff-login--entering .nap-staff-login__intro h1,
-    .nap-staff-login--entering .nap-staff-login__intro > p,
-    .nap-staff-login--entering .nap-staff-login__capabilities,
-    .nap-staff-login--entering .nap-staff-login__panel,
-    .nap-staff-login--entering .nap-staff-login__footer {
-        opacity: 0;
-        transform: translate3d(0, 26px, 0);
-    }
-
-    .nap-staff-login__intro h1 { transition-delay: 90ms; }
-    .nap-staff-login__intro > p { transition-delay: 180ms; }
-    .nap-staff-login__capabilities { transition-delay: 260ms; }
-    .nap-staff-login__panel { transition-delay: 340ms; }
-    .nap-staff-login__footer { transition-delay: 440ms; }
-
     @media (max-width: 900px) {
         .nap-staff-login__main { min-height: auto; grid-template-columns: 1fr; gap: 2.5rem; padding-top: 2.5rem; padding-bottom: 2.5rem; }
         .nap-staff-login__intro { max-width: 680px; }
@@ -376,17 +357,6 @@
         .nap-staff-login__capabilities span { font-size: .65rem; }
         .nap-staff-login__panel { padding: 1.3rem; }
         .nap-staff-login__footer { align-items: flex-start; flex-direction: column; justify-content: center; gap: .45rem; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .nap-staff-login__home-link { transition: none; }
-        .nap-staff-login--entering .nap-staff-login__header,
-        .nap-staff-login--entering .nap-staff-login__intro .nap-staff-login__eyebrow,
-        .nap-staff-login--entering .nap-staff-login__intro h1,
-        .nap-staff-login--entering .nap-staff-login__intro > p,
-        .nap-staff-login--entering .nap-staff-login__capabilities,
-        .nap-staff-login--entering .nap-staff-login__panel,
-        .nap-staff-login--entering .nap-staff-login__footer { opacity: 1; transform: none; transition: none; }
     }
 
 </style>

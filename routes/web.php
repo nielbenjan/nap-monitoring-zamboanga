@@ -34,6 +34,7 @@ Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth'
 Route::redirect('/landing', '/')->name('landing');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/profile', [UserProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
 
     Route::prefix('subscriber')->name('subscriber.')->middleware(EnsureSubscriber::class)->group(function (): void {
@@ -41,14 +42,14 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/packages', [SubscriberPortalController::class, 'packages'])->name('packages');
         Route::patch('/package', [SubscriberPortalController::class, 'updatePackage'])->name('package.update');
         Route::get('/profile', [SubscriberPortalController::class, 'profile'])->name('profile');
-        Route::patch('/profile', [SubscriberPortalController::class, 'updateProfile'])->name('profile.update');
+        Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
     });
 
     Route::middleware(EnsureAdministrator::class)->group(function (): void {
         Route::get('/dashboard', fn () => redirect()->route('filament.admin.pages.dashboard'))->name('dashboard');
         Route::get('/network-map', fn () => redirect()->route('filament.admin.pages.network-map'))->name('network-map');
         Route::get('/reports/download', [ReportController::class, 'download'])->name('reports.download');
-        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports', fn () => redirect()->route('filament.admin.pages.reports', request()->query()))->name('reports.index');
         Route::get('/archive', [ArchiveController::class, 'index'])->name('archive.index');
         Route::post('/archive/{type}/{record}/restore', [ArchiveController::class, 'restore'])->name('archive.restore');
 

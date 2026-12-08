@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -14,10 +15,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password', 'department_id', 'subscriber_id', 'role', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'department_id', 'subscriber_id', 'role', 'is_active', 'phone', 'address', 'designation', 'profile_picture_path'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -42,6 +44,13 @@ class User extends Authenticatable implements FilamentUser
     public function getRoleLabelAttribute(): string
     {
         return $this->roleDefinition?->name ?? 'Network user';
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->profile_picture_path
+            ? Storage::disk('public')->url($this->profile_picture_path)
+            : null;
     }
 
     public function roleDefinition(): BelongsTo

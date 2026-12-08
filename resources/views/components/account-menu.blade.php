@@ -3,6 +3,8 @@
 .account-trigger { display:grid; width:28px; height:34px; place-items:center; border:0; border-radius:7px; background:transparent; color:#8190a2; cursor:pointer; }
 .account-trigger:hover,.account-trigger[aria-expanded="true"] { background:#eef3fa; color:#2c4666; }
 .account-trigger svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.account-avatar { display:grid; width:34px; height:34px; place-items:center; border-radius:50%; background:#e9efff; color:#5378c8; font-size:10px; font-weight:750; }
+.account-avatar img { display:block; width:100%; height:100%; border-radius:inherit; object-fit:cover; }
 .account-menu { position:absolute; top:calc(100% + 12px); right:0; z-index:40; display:grid; width:min(278px,calc(100vw - 24px)); gap:5px; padding:9px; border:1px solid #e4e9f0; border-radius:12px; background:#fff; color:#25364b; box-shadow:0 18px 45px rgb(20 34 52 / 18%); }
 .account-menu[hidden] { display:none; }
 .account-menu-heading { padding:8px 9px 5px; color:#8693a3; font-size:9px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
@@ -30,7 +32,11 @@
 .profile-form { display:grid; gap:12px; padding:18px 20px 20px; }
 .profile-field { display:grid; gap:6px; }
 .profile-field label { color:#52657b; font-size:11px; font-weight:650; }
-.profile-field input { width:100%; height:39px; padding:0 11px; border:1px solid #dce4ee; border-radius:8px; background:#fff; color:#25364b; font:inherit; font-size:12px; }
+.profile-field input:not([type="checkbox"]),.profile-field textarea { width:100%; min-height:39px; padding:9px 11px; border:1px solid #dce4ee; border-radius:8px; background:#fff; color:#25364b; font:inherit; font-size:12px; }
+.profile-field textarea { min-height:76px; resize:vertical; }
+.profile-picture-row { display:flex; align-items:center; gap:12px; }
+.profile-picture-row img,.profile-picture-fallback { width:60px; height:60px; flex:0 0 60px; border-radius:50%; object-fit:cover; }
+.profile-picture-fallback { display:grid; place-items:center; background:#e9efff; color:#5378c8; font-weight:750; }
 .profile-field input:focus { outline:3px solid rgb(57 120 246 / 12%); border-color:#3978f6; }
 .profile-help,.profile-error { font-size:10px; }
 .profile-help { color:#8794a3; }
@@ -47,21 +53,25 @@ body.dark-mode .account-menu button:hover,body.dark-mode .account-menu a:hover {
 body.dark-mode .archive-header-link { border-color:#334154; background:#182332; color:#dce5f1; }
 body.dark-mode .account-menu .menu-divider { background:#334154; }
 body.dark-mode .profile-dialog-head { border-color:#334154; }
-body.dark-mode .profile-field label,body.dark-mode .profile-field input,body.dark-mode .profile-form-actions button { color:#e7edf6; }
-body.dark-mode .profile-field input,body.dark-mode .profile-form-actions button { border-color:#334154; background:#182332; }
+body.dark-mode .profile-field label,body.dark-mode .profile-field input:not([type="checkbox"]),body.dark-mode .profile-field textarea,body.dark-mode .profile-form-actions button { color:#e7edf6; }
+body.dark-mode .profile-field input:not([type="checkbox"]),body.dark-mode .profile-field textarea,body.dark-mode .profile-form-actions button { border-color:#334154; background:#182332; }
 body.dark-mode .profile-form-actions button[type="submit"] { border-color:#3978f6; background:#3978f6; }
 @media(max-width:680px) { .account-trigger { width:25px; } .account-menu { top:calc(100% + 8px); } }
 </style>
 @if (session('profile_status'))<div class="profile-status-toast" role="status">{{ session('profile_status') }}</div>@endif
-<dialog class="profile-dialog" id="profile-dialog" @if ($errors->profile->any()) data-open="true" @endif>
+<dialog class="profile-dialog" id="profile-dialog" @if ($errors->profile->any() && ! request()->routeIs('profile.edit')) data-open="true" @endif>
     <div class="profile-dialog-head"><h2>Edit my profile</h2><button class="profile-dialog-close" type="button" aria-label="Close profile">&times;</button></div>
-    <form class="profile-form" method="POST" action="{{ route('profile.update') }}">
+    <form class="profile-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
         @csrf @method('PATCH')
-        <div class="profile-field"><label for="profile-name">Full name</label><input id="profile-name" name="name" value="{{ old('name', auth()->user()->name) }}" autocomplete="name" required maxlength="255">@error('name', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
+        @php
+            $profileUser = auth()->user();
+            $profilePhone = $profileUser->role === 'SUBSCRIBER' ? $profileUser->subscriber?->subscriber_phone : $profileUser->phone;
+            $profileAddress = $profileUser->role === 'SUBSCRIBER' ? $profileUser->subscriber?->subscriber_address : $profileUser->address;
+        @endphp
+        <div class="profile-field"><label for="profile-picture">Profile picture</label><div class="profile-picture-row">@if ($profileUser->getFilamentAvatarUrl())<img id="profile-picture-preview" src="{{ $profileUser->getFilamentAvatarUrl() }}" alt="Current profile picture">@else<span id="profile-picture-fallback" class="profile-picture-fallback">{{ strtoupper(substr($profileUser->name, 0, 2)) }}</span><img id="profile-picture-preview" alt="Profile picture preview" hidden>@endif<div class="profile-field"><input id="profile-picture" name="profile_picture" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><span class="profile-help">JPG, PNG, or WebP; up to 2 MB.</span></div></div>@error('profile_picture', 'profile')<span class="profile-error">{{ $message }}</span>@enderror@if ($profileUser->profile_picture_path)<label><input type="checkbox" name="remove_profile_picture" value="1" @checked(old('remove_profile_picture'))> Remove current picture</label>@endif</div>
         <div class="profile-field"><label for="profile-email">Email address</label><input id="profile-email" name="email" type="email" value="{{ old('email', auth()->user()->email) }}" autocomplete="email" required maxlength="255">@error('email', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
-        <div class="profile-field"><label for="profile-current-password">Current password</label><input id="profile-current-password" name="current_password" type="password" autocomplete="current-password"><span class="profile-help">Required only when changing your password.</span>@error('current_password', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
-        <div class="profile-field"><label for="profile-password">New password</label><input id="profile-password" name="password" type="password" autocomplete="new-password" minlength="12"><span class="profile-help">Leave blank to keep your current password. Use at least 12 characters.</span>@error('password', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
-        <div class="profile-field"><label for="profile-password-confirmation">Confirm new password</label><input id="profile-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12"></div>
+        <div class="profile-field"><label for="profile-phone">Contact number</label><input id="profile-phone" name="phone" type="tel" value="{{ old('phone', $profilePhone) }}" autocomplete="tel" maxlength="30">@error('phone', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
+        <div class="profile-field"><label for="profile-address">Home address</label><textarea id="profile-address" name="address" autocomplete="street-address" maxlength="255">{{ old('address', $profileAddress) }}</textarea>@error('address', 'profile')<span class="profile-error">{{ $message }}</span>@enderror</div>
         <div class="profile-form-actions"><button class="profile-dialog-cancel" type="button">Cancel</button><button type="submit">Save changes</button></div>
     </form>
 </dialog>
@@ -77,6 +87,22 @@ document.addEventListener('DOMContentLoaded', () => {
         signOut.classList.add('menu-signout');
     }
     identity.querySelector(':scope > svg:last-of-type')?.remove();
+
+    const avatarUrl = @json(auth()->user()->getFilamentAvatarUrl());
+    let avatar = header.querySelector('.avatar, .user-avatar, .account-avatar');
+    if (!avatar) {
+        avatar = document.createElement('span');
+        avatar.className = 'avatar account-avatar';
+        identity.insertAdjacentElement('beforebegin', avatar);
+    }
+    if (avatarUrl) {
+        const image = document.createElement('img');
+        image.src = avatarUrl;
+        image.alt = '';
+        avatar.replaceChildren(image);
+    } else if (!avatar.textContent.trim()) {
+        avatar.textContent = identity.querySelector('strong')?.textContent.trim().slice(0, 2).toUpperCase() || 'U';
+    }
 
     const archiveLink = document.createElement('a');
     archiveLink.className = 'archive-header-link';
@@ -121,6 +147,14 @@ document.addEventListener('DOMContentLoaded', () => {
     accountMenu.querySelector('.profile-open').addEventListener('click', () => { closeMenu(); profileDialog.showModal(); });
     profileDialog.querySelectorAll('.profile-dialog-close, .profile-dialog-cancel').forEach((button) => button.addEventListener('click', () => profileDialog.close()));
     if (profileDialog.dataset.open === 'true') profileDialog.showModal();
+    profileDialog.querySelector('#profile-picture')?.addEventListener('change', (event) => {
+        const [file] = event.currentTarget.files;
+        if (!file) return;
+        const preview = profileDialog.querySelector('#profile-picture-preview');
+        preview.src = URL.createObjectURL(file);
+        preview.hidden = false;
+        profileDialog.querySelector('#profile-picture-fallback')?.remove();
+    });
 
     const themeButton = accountMenu.querySelector('.theme-toggle');
     const applyTheme = (theme) => {
