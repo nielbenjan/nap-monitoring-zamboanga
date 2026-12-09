@@ -15,10 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['name', 'email', 'password', 'department_id', 'subscriber_id', 'role', 'is_active', 'phone', 'address', 'designation', 'profile_picture_path'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'app_authentication_secret'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
@@ -38,6 +37,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'app_authentication_secret' => 'encrypted',
         ];
     }
 
@@ -49,7 +49,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     public function getFilamentAvatarUrl(): ?string
     {
         return $this->profile_picture_path
-            ? Storage::disk('public')->url($this->profile_picture_path)
+            ? asset('storage/'.$this->profile_picture_path)
             : null;
     }
 
@@ -75,6 +75,30 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         }
 
         return in_array($permission, $this->roleDefinition?->permissions ?? [], true);
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->is_active
+            && $this->role !== 'ADMIN'
+            && $this->role !== 'SUBSCRIBER'
+            && (bool) $this->roleDefinition?->is_active
+            && collect(['olts', 'lcps', 'naps', 'subscribers'])
+                ->contains(fn (string $permission): bool => $this->hasPermission($permission));
+    }
+
+    public function dashboardRoute(): string
+    {
+        return match ($this->role) {
+            'ADMIN' => route('dashboard'),
+            'SUBSCRIBER' => route('subscriber.dashboard'),
+            default => route('staff.dashboard'),
+        };
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return filled($this->app_authentication_secret);
     }
 
     public function canAccessPanel(Panel $panel): bool

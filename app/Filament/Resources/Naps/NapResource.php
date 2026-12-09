@@ -24,7 +24,9 @@ class NapResource extends Resource
 
     protected static ?string $model = Nap::class;
 
-    protected static ?string $navigationLabel = 'NAPs';
+    protected static ?string $navigationLabel = 'NAP Management';
+
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $modelLabel = 'NAP';
 

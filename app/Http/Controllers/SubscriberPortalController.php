@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -35,9 +36,7 @@ class SubscriberPortalController extends Controller
                 : redirect()->route('landing');
         }
 
-        return view('subscriber.auth.register', [
-            'packages' => Package::query()->where('status', true)->orderBy('name')->get(),
-        ]);
+        return view('subscriber.auth.register');
     }
 
     public function authenticate(Request $request, TurnstileVerifier $turnstile): RedirectResponse
@@ -52,10 +51,29 @@ class SubscriberPortalController extends Controller
             'remember' => ['nullable', 'boolean'],
         ]);
 
+        $rateLimitKey = $this->loginRateLimitKey($request, $credentials['email']);
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
+            $secondsUntilRetry = RateLimiter::availableIn($rateLimitKey);
+
+            return back()
+                ->withErrors(['email' => "Too many login attempts. Try again in {$secondsUntilRetry} seconds."])
+                ->onlyInput('email');
+        }
+
         if (! Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']], $request->boolean('remember'))) {
+            RateLimiter::hit($rateLimitKey, 60);
+
+            if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
+                return back()
+                    ->withErrors(['email' => 'Too many login attempts. Try again in 60 seconds.'])
+                    ->onlyInput('email');
+            }
+
             return back()->withErrors(['email' => 'The email or password is incorrect.'])->onlyInput('email');
         }
 
+        RateLimiter::clear($rateLimitKey);
         $request->session()->regenerate();
         $user = $request->user();
         if (! $user->is_active || $user->role !== 'SUBSCRIBER' || ! $user->subscriber_id || ! $user->roleDefinition?->is_active) {
@@ -66,7 +84,21 @@ class SubscriberPortalController extends Controller
             return back()->withErrors(['email' => 'This account cannot access the subscriber portal.'])->onlyInput('email');
         }
 
+        if ($user->hasTwoFactorEnabled()) {
+            Auth::logout();
+            $request->session()->put('two_factor.pending_user_id', $user->getKey());
+            $request->session()->put('two_factor.remember', $request->boolean('remember'));
+            $request->session()->regenerate();
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         return redirect()->intended(route('subscriber.dashboard'));
+    }
+
+    private function loginRateLimitKey(Request $request, string $email): string
+    {
+        return 'subscriber-login:'.hash('sha256', mb_strtolower(trim($email)).'|'.$request->ip());
     }
 
     public function store(Request $request, TurnstileVerifier $turnstile): RedirectResponse
@@ -80,7 +112,6 @@ class SubscriberPortalController extends Controller
             'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')],
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['required', 'string', 'max:255'],
-            'package_id' => ['required', 'string', Rule::exists('packages', 'package_id')->where('status', true)],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
 
@@ -98,14 +129,11 @@ class SubscriberPortalController extends Controller
                 'subscriber_phone' => $data['phone'],
                 'subscriber_email' => $data['email'],
                 'subscriber_address' => $data['address'],
-                'package_id' => $data['package_id'],
                 'status' => 'INACTIVE',
                 'billing_frequency' => 'monthly',
                 'payment_terms' => 'prepaid',
                 'user_id' => $user->getKey(),
             ]);
-            $subscriber->packageAssignments()->firstOrCreate(['package_id' => $data['package_id']]);
-
             $user->subscriber()->associate($subscriber);
             $user->save();
 
@@ -161,5 +189,10 @@ class SubscriberPortalController extends Controller
         return view('subscriber.profile', [
             'subscriber' => $request->user()->subscriber()->firstOrFail(),
         ]);
+    }
+
+    public function settings(): View
+    {
+        return view('subscriber.settings');
     }
 }

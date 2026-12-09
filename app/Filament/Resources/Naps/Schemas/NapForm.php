@@ -4,8 +4,10 @@ namespace App\Filament\Resources\Naps\Schemas;
 
 use App\Models\Lcp;
 use App\Models\Nap;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -31,16 +33,15 @@ class NapForm
                     ->preload()
                     ->required()
                     ->live()
-                    ->afterStateUpdated(function (?string $state, Set $set): void {
-                        $lcp = Lcp::query()->find($state);
-                        $set('max_subscribers', $lcp?->max_naps === 4 ? 16 : 8);
-                    }),
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $set('max_subscribers', $get('max_subscribers') ?: 32)),
                 TextInput::make('nap_number')
                     ->label('NAP number')
+                    ->helperText('Enter a NAP number from 1 to 8.')
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1)
+                    ->maxValue(8)
                     ->rules([
                         fn (Get $get, ?Nap $record) => Rule::unique('naps', 'nap_number')
                             ->where('lcp_id', $get('lcp_id'))
@@ -52,6 +53,7 @@ class NapForm
                     ->maxLength(100),
                 TextInput::make('lcp_port')
                     ->label('LCP port')
+                    ->helperText('LCP port numbers start at 0.')
                     ->required()
                     ->numeric()
                     ->integer()
@@ -65,6 +67,17 @@ class NapForm
                 TextInput::make('address')
                     ->maxLength(255)
                     ->default(null),
+                ViewField::make('location_picker')
+                    ->label('Map location')
+                    ->view('filament.forms.components.location-picker')
+                    ->viewData(fn (Get $get): array => [
+                        'locationPickerAddress' => $get('address'),
+                        'locationPickerAddressField' => 'address',
+                        'locationPickerLatitude' => $get('latitude'),
+                        'locationPickerLongitude' => $get('longitude'),
+                    ])
+                    ->dehydrated(false)
+                    ->columnSpanFull(),
                 TextInput::make('latitude')
                     ->numeric()
                     ->minValue(-90)
@@ -77,13 +90,27 @@ class NapForm
                     ->default(null),
                 TextInput::make('max_subscribers')
                     ->label('Maximum subscribers')
+                    ->helperText('Set the subscriber port capacity, up to 32.')
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1)
-                    ->default(8)
-                    ->readOnly()
-                    ->dehydrated(),
+                    ->maxValue(32)
+                    ->default(32)
+                    ->rules(fn (?Nap $record): array => [
+                        function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            $hasAssignedPortsOutsideCapacity = $record?->subscribers()
+                                ->whereNotNull('nap_port')
+                                ->whereNull('port_freed_at')
+                                ->where('status', '!=', 'DISCONNECTED')
+                                ->where('nap_port', '>=', (int) $value)
+                                ->exists();
+
+                            if ($hasAssignedPortsOutsideCapacity) {
+                                $fail('The capacity cannot be reduced below currently assigned subscriber ports.');
+                            }
+                        },
+                    ]),
                 Select::make('status')
                     ->options([
                         'ACTIVE' => 'Active',

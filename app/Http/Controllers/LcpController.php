@@ -81,7 +81,7 @@ class LcpController extends Controller
             'kind' => 'LCP',
             'fields' => [
                 ['label' => 'Parent OLT', 'value' => $lcp->olt?->olt_name ?? 'Unassigned'],
-                ['label' => 'Slot / OLT port', 'value' => $lcp->slot.' / '.$lcp->port],
+                ['label' => 'Slot / OLT port (0-based)', 'value' => $lcp->slot.' / '.$lcp->port],
                 ['label' => 'NAP capacity', 'value' => $lcp->max_naps.' NAP ports (0–'.($lcp->max_naps - 1).')'],
                 ['label' => 'Connected NAPs', 'value' => (string) $lcp->naps->count()],
                 ['label' => 'Subscribers per NAP', 'value' => (string) ($lcp->max_naps === 4 ? 16 : 8)],
@@ -133,8 +133,8 @@ class LcpController extends Controller
             'olt' => ['required', 'string', 'exists:olts,olt_id'],
             'name' => ['required', 'string', 'max:100'],
             'frame' => ['required', 'integer', 'min:0'],
-            'slot' => ['required', 'integer', 'between:1,7'],
-            'port' => ['required', 'integer', 'between:0,15'],
+            'slot' => ['required', 'integer', 'between:0,19'],
+            'port' => ['required', 'integer', 'between:0,31'],
             'location' => ['nullable', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
@@ -143,7 +143,9 @@ class LcpController extends Controller
         ]);
         $olt = Olt::query()->where('status', 'ACTIVE')->findOrFail($input['olt']);
 
-        if ($input['frame'] >= $olt->total_frames || $input['slot'] < 1 || $input['slot'] > $olt->slots_per_frame || $input['port'] >= 16) {
+        if ($input['frame'] >= min(10, $olt->total_frames)
+            || $input['slot'] >= min(20, $olt->slots_per_frame)
+            || $input['port'] >= min(32, $olt->ports_per_slot)) {
             throw ValidationException::withMessages([
                 'port' => 'Select an available slot and OLT port within the selected OLT configuration.',
             ]);

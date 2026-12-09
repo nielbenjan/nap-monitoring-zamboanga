@@ -70,10 +70,6 @@ class SessionController extends Controller
             return redirect()->route($user->role === 'SUBSCRIBER' ? 'subscriber.login' : 'filament.admin.auth.login');
         }
 
-        if ($user->role === 'ADMIN') {
-            return redirect()->route('filament.admin.pages.dashboard');
-        }
-
         if ($user->role === 'SUBSCRIBER') {
             if ($user->subscriber_id) {
                 return redirect()->route('subscriber.dashboard');
@@ -84,15 +80,12 @@ class SessionController extends Controller
             return redirect()->route('subscriber.login');
         }
 
-        foreach ([
-            'olts' => 'filament.admin.resources.olts.index',
-            'lcps' => 'filament.admin.resources.lcps.index',
-            'naps' => 'filament.admin.resources.naps.index',
-            'subscribers' => 'filament.admin.resources.subscribers.index',
-        ] as $permission => $route) {
-            if ($user->hasPermission($permission)) {
-                return redirect()->route($route);
-            }
+        if ($user->role === 'ADMIN') {
+            return redirect()->route('dashboard');
+        }
+
+        if ($user->isStaff()) {
+            return redirect()->route('staff.dashboard');
         }
 
         Auth::logout();

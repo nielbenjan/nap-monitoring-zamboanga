@@ -45,9 +45,9 @@
                     <div class="grid gap-2 sm:col-span-2">
                         <label for="profile-picture" class="text-sm font-medium text-gray-700 dark:text-gray-200">Profile picture</label>
                         <div class="flex flex-wrap items-center gap-4">
-                            @if ($user->getFilamentAvatarUrl())<img id="profile-picture-preview" src="{{ $user->getFilamentAvatarUrl() }}" alt="Current profile picture" class="size-20 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700">@else<span id="profile-picture-fallback" class="grid size-20 place-items-center rounded-full bg-blue-50 text-xl font-semibold text-blue-700 ring-1 ring-blue-200 dark:bg-blue-950 dark:text-blue-200 dark:ring-blue-800">{{ strtoupper(substr($user->name, 0, 2)) }}</span><img id="profile-picture-preview" alt="Profile picture preview" class="size-20 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700" hidden>@endif
+                            @if ($user->getFilamentAvatarUrl())<img id="profile-picture-preview" data-profile-picture-preview src="{{ $user->getFilamentAvatarUrl() }}" alt="Current profile picture" class="size-20 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700">@else<span id="profile-picture-fallback" data-profile-picture-fallback class="grid size-20 place-items-center rounded-full bg-blue-50 text-xl font-semibold text-blue-700 ring-1 ring-blue-200 dark:bg-blue-950 dark:text-blue-200 dark:ring-blue-800">{{ strtoupper(substr($user->name, 0, 2)) }}</span><img id="profile-picture-preview" data-profile-picture-preview alt="Profile picture preview" class="size-20 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700" hidden>@endif
                             <div class="grid min-w-0 flex-1 gap-2">
-                                <input id="profile-picture" name="profile_picture" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-white text-sm text-gray-700 file:mr-4 file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium hover:file:bg-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:file:bg-gray-800 dark:hover:file:bg-gray-700">
+                                <input id="profile-picture" data-profile-picture-input name="profile_picture" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-white text-sm text-gray-700 file:mr-4 file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium hover:file:bg-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:file:bg-gray-800 dark:hover:file:bg-gray-700">
                                 <p class="m-0 text-xs text-gray-500 dark:text-gray-400">JPG, PNG, or WebP; up to 2 MB.</p>
                                 @error('profile_picture', 'profile')<p class="m-0 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
                                 @if ($user->profile_picture_path)<label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"><input type="checkbox" name="remove_profile_picture" value="1" @checked(old('remove_profile_picture')) class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">Remove current picture</label>@endif
@@ -77,23 +77,36 @@
         </x-filament::section>
     </div>
 </main>
+@include('components.profile-picture-editor')
 @include('components.view-controls')
 @filamentScripts
 <script>
     const menuButton = document.getElementById('menu-toggle');
-    const closeWorkspaceMenu = () => { document.body.classList.remove('sidebar-open'); menuButton.setAttribute('aria-expanded', 'false'); };
-    menuButton.addEventListener('click', () => { const open = document.body.classList.toggle('sidebar-open'); menuButton.setAttribute('aria-expanded', String(open)); });
+    const workspaceDesktopSidebar = window.matchMedia('(min-width: 681px)');
+    const setWorkspaceSidebarOpen = (isOpen) => {
+        if (workspaceDesktopSidebar.matches) {
+            document.body.classList.toggle('sidebar-closed', !isOpen);
+        } else {
+            document.body.classList.toggle('sidebar-open', isOpen);
+        }
+
+        menuButton.setAttribute('aria-expanded', String(isOpen));
+    };
+    const closeWorkspaceMenu = () => setWorkspaceSidebarOpen(false);
+    menuButton.addEventListener('click', () => {
+        const isOpen = workspaceDesktopSidebar.matches
+            ? document.body.classList.contains('sidebar-closed')
+            : !document.body.classList.contains('sidebar-open');
+        setWorkspaceSidebarOpen(isOpen);
+    });
     document.querySelector('.workspace-sidebar-backdrop').addEventListener('click', closeWorkspaceMenu);
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeWorkspaceMenu(); });
-
-    document.getElementById('profile-picture')?.addEventListener('change', (event) => {
-        const [file] = event.currentTarget.files;
-        if (!file) return;
-        const preview = document.getElementById('profile-picture-preview');
-        preview.src = URL.createObjectURL(file);
-        preview.hidden = false;
-        document.getElementById('profile-picture-fallback')?.remove();
+    workspaceDesktopSidebar.addEventListener('change', () => {
+        document.body.classList.remove('sidebar-open', 'sidebar-closed');
+        menuButton.setAttribute('aria-expanded', String(workspaceDesktopSidebar.matches));
     });
+    menuButton.setAttribute('aria-expanded', String(workspaceDesktopSidebar.matches));
+
 </script>
 </body>
 </html>

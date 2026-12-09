@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Subscribers\Tables;
 
 use App\Http\Controllers\SubscriberController;
 use App\Models\Subscriber;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -30,7 +31,7 @@ class SubscribersTable
                     ->placeholder('Not assigned')
                     ->searchable(),
                 TextColumn::make('nap_port')
-                    ->label('NAP port')
+                    ->label('NAP port (0-based)')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('service_assignments')
@@ -90,6 +91,8 @@ class SubscribersTable
             ])
             ->recordActions([
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit subscriber')
                     ->using(function (array $data, Subscriber $record): void {
                         DB::transaction(function () use ($data, $record): void {
                             $subscriber = Subscriber::query()->lockForUpdate()->findOrFail($record->getKey());
@@ -97,6 +100,17 @@ class SubscribersTable
                             $subscriber->update($data);
                         });
                     }),
+                Action::make('archive')
+                    ->label('Archive subscriber')
+                    ->icon('heroicon-o-archive-box')
+                    ->iconButton()
+                    ->color('gray')
+                    ->tooltip('Archive subscriber')
+                    ->modalHeading(fn (Subscriber $record): string => "Archive {$record->subscriber_name}?")
+                    ->modalDescription('This will release the assigned modem and free the subscriber port. The subscriber can be restored from the archive later.')
+                    ->requiresConfirmation()
+                    ->action(fn (Subscriber $record) => app(SubscriberController::class)->archiveRecord($record))
+                    ->successNotificationTitle('Subscriber moved to archive.'),
             ])
             ->stackedOnMobile();
     }

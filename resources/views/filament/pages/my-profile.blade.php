@@ -23,11 +23,11 @@
                 <div class="grid justify-items-center gap-4 text-center">
                     <div class="relative">
                         @if ($user->getFilamentAvatarUrl())
-                            <img id="profile-picture-preview" src="{{ $user->getFilamentAvatarUrl() }}" alt="{{ $user->name }} profile picture" class="size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
-                            <span id="profile-picture-fallback" class="hidden size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
+                            <img id="profile-picture-preview" data-profile-picture-preview src="{{ $user->getFilamentAvatarUrl() }}" alt="{{ $user->name }} profile picture" class="size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
+                            <span id="profile-picture-fallback" data-profile-picture-fallback class="hidden size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
                         @else
-                            <span id="profile-picture-fallback" class="grid size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
-                            <img id="profile-picture-preview" alt="{{ $user->name }} profile picture" class="hidden size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
+                            <span id="profile-picture-fallback" data-profile-picture-fallback class="grid size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
+                            <img id="profile-picture-preview" data-profile-picture-preview alt="{{ $user->name }} profile picture" class="hidden size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
                         @endif
                         <button type="button" data-profile-camera aria-label="Change profile picture" title="Change profile picture" class="absolute bottom-1 right-1 grid size-10 place-items-center rounded-full bg-blue-600 text-white shadow-md transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500">
                             <x-filament::icon icon="heroicon-o-camera" class="size-5" />
@@ -94,7 +94,7 @@
                             <div class="grid items-start gap-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center">
                                 <label for="profile-picture" class="text-sm font-medium text-gray-800 dark:text-gray-200">Change profile picture</label>
                                 <div class="grid gap-2">
-                                    <input id="profile-picture" name="profile_picture" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-profile-editable @disabled(! $isEditing) class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-white text-sm text-gray-700 file:mr-4 file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:file:bg-gray-800">
+                                    <input id="profile-picture" data-profile-picture-input name="profile_picture" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-profile-editable @disabled(! $isEditing) class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-white text-sm text-gray-700 file:mr-4 file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:file:bg-gray-800">
                                     <span class="text-xs text-gray-500 dark:text-gray-400">JPG, PNG, or WebP; up to 2 MB.</span>
                                     @error('profile_picture', 'profile')<span class="text-xs text-red-600 dark:text-red-400">{{ $message }}</span>@enderror
                                     @if ($user->profile_picture_path)<label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"><input type="checkbox" name="remove_profile_picture" value="1" data-profile-editable @disabled(! $isEditing) @checked(old('remove_profile_picture')) class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">Remove current picture</label>@endif
@@ -158,6 +158,8 @@
         </div>
     </div>
 
+    @include('components.profile-picture-editor')
+
     <script>
         const profileForm = document.getElementById('profile-form');
         const profileEditActions = document.querySelector('[data-profile-edit-actions]');
@@ -215,19 +217,6 @@
                 profileFallback.classList.toggle('grid', !initialPreviewUrl);
             }
             setProfileEditing(false);
-        });
-
-        profilePictureInput?.addEventListener('change', (event) => {
-            const [file] = event.currentTarget.files;
-            if (!file || !profilePreview) return;
-            profilePreview.src = URL.createObjectURL(file);
-            profilePreview.hidden = false;
-            profilePreview.classList.remove('hidden');
-            if (profileFallback) {
-                profileFallback.hidden = true;
-                profileFallback.classList.add('hidden');
-                profileFallback.classList.remove('grid');
-            }
         });
 
         setProfileEditing(initialEditing);

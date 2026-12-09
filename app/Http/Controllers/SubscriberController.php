@@ -162,6 +162,13 @@ class SubscriberController extends Controller
 
     public function destroy(Subscriber $subscriber): RedirectResponse
     {
+        $this->archiveRecord($subscriber);
+
+        return back()->with('success', 'Subscriber moved to archive.');
+    }
+
+    public function archiveRecord(Subscriber $subscriber): void
+    {
         DB::transaction(function () use ($subscriber): void {
             $lockedSubscriber = Subscriber::query()->lockForUpdate()->findOrFail($subscriber->getKey());
 
@@ -178,8 +185,6 @@ class SubscriberController extends Controller
             $lockedSubscriber->nap_port = null;
             $lockedSubscriber->delete();
         });
-
-        return back()->with('success', 'Subscriber moved to archive.');
     }
 
     public function restore(string $subscriber): RedirectResponse
@@ -250,7 +255,7 @@ class SubscriberController extends Controller
     private function validatedData(Request $request): array
     {
         $data = $request->validate([
-            'account_no' => ['nullable', 'string', 'size:6'],
+            'account_no' => ['nullable', 'string', 'size:6', 'regex:/^[0-9]+$/'],
             'serial_no' => ['nullable', 'string', 'max:50'],
             'subscriber_name' => ['required', 'string', 'max:100'],
             'subscriber_phone' => ['nullable', 'string', 'max:20'],

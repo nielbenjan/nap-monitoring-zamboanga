@@ -24,7 +24,9 @@ class LcpResource extends Resource
 
     protected static ?string $model = Lcp::class;
 
-    protected static ?string $navigationLabel = 'LCPs';
+    protected static ?string $navigationLabel = 'LCP Management';
+
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $modelLabel = 'LCP';
 

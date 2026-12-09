@@ -36,28 +36,31 @@ class DeviceForm
                     ->numeric()
                     ->integer()
                     ->minValue(1)
+                    ->maxValue(10)
                     ->default(1),
                 TextInput::make('default_slots_per_frame')
                     ->label('Default Slots / Frame')
                     ->required()
                     ->numeric()
                     ->integer()
-                    ->minValue(1),
+                    ->minValue(1)
+                    ->maxValue(20),
                 TextInput::make('default_ports_per_slot')
                     ->label('Default Ports / Slot')
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1)
+                    ->maxValue(32)
                     ->default(16),
                 Select::make('slot_numbering')
                     ->label('Slot Numbering')
                     ->options([
-                        '0-based' => 'Starts at 0',
-                        '1-based' => 'Starts at 1',
+                        'zero-based' => 'Starts at 0',
+                        'one-based' => 'Starts at 1',
                     ])
                     ->required()
-                    ->default('1-based'),
+                    ->default('0-based'),
                 Select::make('status')
                     ->options([
                         'ACTIVE' => 'Active',

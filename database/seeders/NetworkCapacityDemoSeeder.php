@@ -35,7 +35,7 @@ class NetworkCapacityDemoSeeder extends Seeder
 
                 $linearPort = 0;
                 for ($frame = 0; $frame < $olt->total_frames; $frame++) {
-                    for ($slot = 1; $slot <= $olt->slots_per_frame; $slot++) {
+                    for ($slot = 0; $slot < $olt->slots_per_frame; $slot++) {
                         for ($port = 0; $port < $olt->ports_per_slot; $port++) {
                             $portKey = $frame.'-'.$slot.'-'.$port;
                             if ($existingPorts->has($portKey)) {
@@ -83,11 +83,11 @@ class NetworkCapacityDemoSeeder extends Seeder
                 $occupiedPorts = $existingNaps->pluck('lcp_port')->map(fn ($port): int => (int) $port)->all();
                 $usedNumbers = $existingNaps->pluck('nap_number')->map(fn ($number): int => (int) $number)->all();
                 $activeNapCount = $lcp->naps()->count();
-                $subscriberCapacity = $lcp->max_naps === 4 ? 16 : 8;
+                $subscriberCapacity = 32;
                 $oltCoordinates = $oltLocations[(string) $lcp->olt_id] ?? [6.91, 122.085];
                 $lcpLatitude = $lcp->latitude === null ? $oltCoordinates[0] : (float) $lcp->latitude;
                 $lcpLongitude = $lcp->longitude === null ? $oltCoordinates[1] : (float) $lcp->longitude;
-                $lcpOrdinal = (((int) $lcp->frame * (int) $lcp->olt->slots_per_frame + ((int) $lcp->slot - 1)) * (int) $lcp->olt->ports_per_slot) + (int) $lcp->port + 1;
+                $lcpOrdinal = (((int) $lcp->frame * (int) $lcp->olt->slots_per_frame + (int) $lcp->slot) * (int) $lcp->olt->ports_per_slot) + (int) $lcp->port + 1;
 
                 foreach ($existingNaps as $existingNap) {
                     if (! $existingNap->trashed() && str_starts_with($existingNap->nap_name, 'Demo NAP Demo ')) {

@@ -7,7 +7,7 @@
             <span class="nap-staff-login__brand-name">NAP Monitoring System</span>
         </a>
         <div class="nap-staff-login__header-meta"><span></span> Staff Access</div>
-        <a class="nap-staff-login__home-link" href="{{ route('landing') }}">Back to Homepage <span aria-hidden="true">↗</span></a>
+        <x-history-back-link class="nap-staff-login__home-link">Back to previous page <span aria-hidden="true">↗</span></x-history-back-link>
     </header>
 
     <main class="nap-staff-login__main">
@@ -27,11 +27,15 @@
                 <div class="nap-staff-login__panel-kicker">Secure Workspace - Staff</div>
                 <h2>{{ $this->getHeading() }}</h2>
                 <p>Enter your staff account details to continue.</p>
+                @if (session('status'))
+                    <p role="status" class="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">{{ session('status') }}</p>
+                @endif
             </div>
 
             <div class="nap-staff-login__form">
                 <x-turnstile action="staff_login" />
                 {{ $this->content }}
+                <a class="mt-4 inline-flex text-sm font-medium text-primary-600 hover:text-primary-700" href="{{ route('password.request', ['portal' => 'staff']) }}">Forgot password?</a>
             </div>
         </section>
     </main>

@@ -33,6 +33,9 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(StaffLogin::class)
+            ->revealablePasswords()
+            ->databaseNotifications()
+            ->databaseNotificationsPollingInterval('5s')
             ->brandName('NAP Monitoring System')
             ->brandLogo(fn (): HtmlString => new HtmlString(
                 view('filament.partials.brand-lockup', [
@@ -45,8 +48,6 @@ class AdminPanelProvider extends PanelProvider
                 ])->render(),
             ))
             ->brandLogoHeight('3.1rem')
-            ->sidebarCollapsibleOnDesktop()
-            ->collapsedSidebarWidth('4.5rem')
             ->colors([
                 'primary' => Color::Sky,
             ])
@@ -72,6 +73,10 @@ class AdminPanelProvider extends PanelProvider
                     ->label('My profile')
                     ->icon('heroicon-o-user-circle')
                     ->url(fn (): string => MyProfile::getUrl()),
+                Action::make('twoFactor')
+                    ->label('Two-factor authentication')
+                    ->icon('heroicon-o-shield-check')
+                    ->url(fn (): string => route('two-factor.show')),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([

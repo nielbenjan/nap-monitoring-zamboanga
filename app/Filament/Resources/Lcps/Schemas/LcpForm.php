@@ -6,6 +6,7 @@ use App\Models\Lcp;
 use App\Models\Olt;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\Rule;
@@ -28,25 +29,29 @@ class LcpForm
                     ->live(),
                 TextInput::make('frame')
                     ->label('Frame')
+                    ->helperText('Frame numbers start at 0 and follow the selected OLT capacity.')
+                    ->default(0)
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(0)
-                    ->maxValue(fn (Get $get): int => max(0, (Olt::query()->find($get('olt_id'))?->total_frames ?? 1) - 1)),
+                    ->maxValue(fn (Get $get): int => max(0, min(9, (Olt::query()->find($get('olt_id'))?->total_frames ?? 1) - 1))),
                 TextInput::make('slot')
                     ->label('Slot')
-                    ->required()
-                    ->numeric()
-                    ->integer()
-                    ->minValue(1)
-                    ->maxValue(fn (Get $get): int => Olt::query()->find($get('olt_id'))?->slots_per_frame ?? 7),
-                TextInput::make('port')
-                    ->label('Port')
+                    ->helperText('Slot numbers start at 0 and follow the selected OLT capacity.')
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(0)
-                    ->maxValue(15)
+                    ->maxValue(fn (Get $get): int => max(0, min(19, (Olt::query()->find($get('olt_id'))?->slots_per_frame ?? 1) - 1))),
+                TextInput::make('port')
+                    ->label('Port')
+                    ->helperText('Port numbers start at 0 and follow the selected OLT capacity.')
+                    ->required()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(fn (Get $get): int => max(0, min(31, (Olt::query()->find($get('olt_id'))?->ports_per_slot ?? 1) - 1)))
                     ->rules([
                         fn (Get $get, ?Lcp $record) => Rule::unique('lcps', 'port')
                             ->where('olt_id', $get('olt_id'))
@@ -61,6 +66,17 @@ class LcpForm
                 TextInput::make('address')
                     ->maxLength(255)
                     ->default(null),
+                ViewField::make('location_picker')
+                    ->label('Map location')
+                    ->view('filament.forms.components.location-picker')
+                    ->viewData(fn (Get $get): array => [
+                        'locationPickerAddress' => $get('address'),
+                        'locationPickerAddressField' => 'address',
+                        'locationPickerLatitude' => $get('latitude'),
+                        'locationPickerLongitude' => $get('longitude'),
+                    ])
+                    ->dehydrated(false)
+                    ->columnSpanFull(),
                 TextInput::make('latitude')
                     ->numeric()
                     ->minValue(-90)

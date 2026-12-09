@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\PasswordResetRequest as PasswordResetApproval;
+use App\Models\User;
+use App\Services\PasswordResetAccountResolver;
+use App\Services\TurnstileVerifier;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification as FilamentNotification;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Throwable;
+
+class PasswordResetController extends Controller
+{
+    public function request(Request $request): View
+    {
+        $portal = $request->query('portal') === 'staff' ? 'staff' : 'subscriber';
+
+        return view('auth.password.request', [
+            'portal' => $portal,
+            'signInUrl' => $portal === 'subscriber'
+                ? route('subscriber.login')
+                : route('filament.admin.auth.login'),
+            'signUpUrl' => $portal === 'subscriber' ? route('subscriber.register') : null,
+        ]);
+    }
+
+    public function email(Request $request, TurnstileVerifier $turnstile, PasswordResetAccountResolver $accountResolver): RedirectResponse
+    {
+        if (! $turnstile->verify($request->input('cf-turnstile-response'), 'password_reset_request', $request->ip())) {
+            return back()->withErrors(['turnstile' => 'Please complete the security check.'])->onlyInput('email');
+        }
+
+        $credentials = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'portal' => ['nullable', 'in:subscriber,staff'],
+        ]);
+
+        $user = $accountResolver->findUser($credentials['email']);
+        $email = $user?->email ?? mb_strtolower($credentials['email']);
+        $portal = $credentials['portal'] ?? 'subscriber';
+
+        if ($portal === 'subscriber') {
+            if ($user?->role === 'SUBSCRIBER') {
+                try {
+                    Password::sendResetLink(['email' => $user->email]);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+
+            return redirect()
+                ->route('password.request', ['portal' => 'subscriber'])
+                ->with('status', 'If the email belongs to a subscriber account, a password reset link will be sent to that address.');
+        }
+
+        $pendingRequest = PasswordResetApproval::query()
+            ->where('status', 'pending')
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->first();
+
+        if (! $pendingRequest) {
+            PasswordResetApproval::query()->create([
+                'user_id' => $user?->getKey(),
+                'email' => $email,
+            ]);
+
+            $this->notifyAdministrators($email, $user);
+        }
+
+        return redirect()
+            ->route('password.request', ['portal' => $portal])
+            ->with('status', 'Your request has been sent to an administrator for review. If approved, you will receive a password reset link by email.');
+    }
+
+    public function reset(Request $request, string $token): View
+    {
+        return view('auth.password.reset', [
+            'email' => $request->query('email'),
+            'token' => $token,
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+        $role = null;
+
+        $status = Password::reset($credentials, function (User $user, string $password) use (&$role): void {
+            $user->forceFill([
+                'password' => $password,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            $role = $user->role;
+            event(new PasswordReset($user));
+        });
+
+        if ($status === Password::PASSWORD_RESET) {
+            $route = $role === 'SUBSCRIBER'
+                ? 'subscriber.login'
+                : 'filament.admin.auth.login';
+
+            return redirect()->route($route)->with('status', 'Your password has been reset. You can now sign in.');
+        }
+
+        return back()
+            ->withErrors(['email' => __($status)])
+            ->withInput($request->only('email'));
+    }
+
+    private function notifyAdministrators(string $email, ?User $user): void
+    {
+        $approvalUrl = route('filament.admin.pages.password-reset-approvals');
+        $administrators = User::query()
+            ->where('role', 'ADMIN')
+            ->where('is_active', true)
+            ->get();
+
+        if ($administrators->isEmpty()) {
+            return;
+        }
+
+        FilamentNotification::make()
+            ->title('Password reset request')
+            ->body(($user?->name ? "{$user->name} requested a password reset." : 'A password reset was requested.')." Email: {$email}")
+            ->icon('heroicon-o-key')
+            ->warning()
+            ->actions([
+                Action::make('review')
+                    ->label('Review request')
+                    ->url($approvalUrl),
+            ])
+            ->sendToDatabase($administrators);
+
+        foreach ($administrators as $administrator) {
+            try {
+                Mail::raw(
+                    "A password reset was requested for {$email}. Review the request at: {$approvalUrl}",
+                    function (Message $message) use ($administrator): void {
+                        $message
+                            ->to($administrator->email)
+                            ->subject('Password reset approval requested');
+                    },
+                );
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+    }
+}

@@ -3,8 +3,12 @@
 namespace App\Filament\Resources\Olts\Schemas;
 
 use App\Models\Device;
+use App\Models\Olt;
+use Closure;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -33,9 +37,9 @@ class OltForm
                     ->live()
                     ->afterStateUpdated(function (?string $state, Set $set): void {
                         $device = Device::query()->find($state);
-                        $frames = $device?->default_total_frames ?? 1;
-                        $slots = $device?->default_slots_per_frame ?? 2;
-                        $ports = $device?->default_ports_per_slot ?? 16;
+                        $frames = min(10, max(1, $device?->default_total_frames ?? 1));
+                        $slots = min(20, max(1, $device?->default_slots_per_frame ?? 2));
+                        $ports = min(32, max(1, $device?->default_ports_per_slot ?? 16));
 
                         $set('total_frames', $frames);
                         $set('slots_per_frame', $slots);
@@ -49,46 +53,78 @@ class OltForm
                     ->maxLength(50)
                     ->unique(ignoreRecord: true),
                 TextInput::make('location')
+                    ->label('Physical location')
                     ->required()
                     ->maxLength(255),
-                TextInput::make('latitude')
-                    ->numeric()
-                    ->minValue(-90)
-                    ->maxValue(90)
+                ViewField::make('location_picker')
+                    ->label('Map location')
+                    ->view('filament.forms.components.location-picker')
+                    ->viewData(fn (Get $get): array => [
+                        'locationPickerAddress' => $get('location'),
+                        'locationPickerAddressField' => 'location',
+                        'locationPickerLatitude' => $get('latitude'),
+                        'locationPickerLongitude' => $get('longitude'),
+                    ])
+                    ->dehydrated(false)
+                    ->columnSpanFull(),
+                Hidden::make('latitude')
+                    ->rules(['nullable', 'numeric', 'between:-90,90'])
                     ->default(null),
-                TextInput::make('longitude')
-                    ->numeric()
-                    ->minValue(-180)
-                    ->maxValue(180)
+                Hidden::make('longitude')
+                    ->rules(['nullable', 'numeric', 'between:-180,180'])
                     ->default(null),
                 TextInput::make('total_frames')
-                    ->label('Total Frames')
+                    ->label('Frame capacity')
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1)
+                    ->maxValue(10)
                     ->default(1)
-                    ->readOnly()
+                    ->helperText('Maximum 10 frames. LCP frame numbering starts at 0.')
+                    ->rules(fn (?Olt $record): array => [
+                        function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            if ($record?->lcps()->where('frame', '>=', (int) $value)->exists()) {
+                                $fail('The frame capacity cannot be reduced below an existing LCP assignment.');
+                            }
+                        },
+                    ])
                     ->live()
                     ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('total_frames') * (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
                 TextInput::make('slots_per_frame')
-                    ->label('Slots / Frame')
+                    ->label('Slots per frame')
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1)
+                    ->maxValue(20)
                     ->default(2)
-                    ->readOnly()
+                    ->helperText('Maximum 20 slots. LCP slot numbering starts at 0.')
+                    ->rules(fn (?Olt $record): array => [
+                        function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            if ($record?->lcps()->where('slot', '>=', (int) $value)->exists()) {
+                                $fail('The slot capacity cannot be reduced below an existing LCP assignment.');
+                            }
+                        },
+                    ])
                     ->live()
                     ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('total_frames') * (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
                 TextInput::make('ports_per_slot')
-                    ->label('Ports / Slot')
+                    ->label('Ports per slot')
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1)
+                    ->maxValue(32)
                     ->default(16)
-                    ->readOnly()
+                    ->helperText('Maximum 32 ports per slot. OLT port numbers start at 0.')
+                    ->rules(fn (?Olt $record): array => [
+                        function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            if ($record?->lcps()->where('port', '>=', (int) $value)->exists()) {
+                                $fail('The port capacity cannot be reduced below an existing LCP assignment.');
+                            }
+                        },
+                    ])
                     ->live()
                     ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('total_frames') * (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
                 TextInput::make('total_ports')

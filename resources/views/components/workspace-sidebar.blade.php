@@ -1,11 +1,12 @@
 <style>
     body:has(.app-sidebar){background:#f5f7fa;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
     body.dark-mode:has(.app-sidebar){background:#101824!important;color:#e7edf6!important;color-scheme:dark}
-    .app-sidebar{position:fixed!important;inset:0 auto 0 0!important;z-index:1200!important;display:flex!important;width:min(250px,86vw)!important;height:100dvh!important;flex-direction:column!important;gap:8px!important;padding:22px 14px!important;overflow-x:hidden!important;overflow-y:auto!important;background:#101d2b!important;color:#fff!important;transform:translateX(-105%)!important;transition:transform .2s ease!important;overscroll-behavior:contain}
+    .app-sidebar{position:fixed!important;inset:0 auto 0 0!important;z-index:1200!important;display:flex!important;width:min(var(--nap-workspace-sidebar-width,264px),86vw)!important;height:100dvh!important;flex-direction:column!important;gap:8px!important;padding:22px 14px!important;overflow-x:hidden!important;overflow-y:auto!important;background:#101d2b!important;color:#fff!important;transform:translateX(-105%)!important;transition:transform .2s ease!important;overscroll-behavior:contain}
     body.sidebar-open .app-sidebar{transform:translateX(0)!important}
     .workspace-sidebar-backdrop{position:fixed!important;inset:0!important;z-index:1190!important;display:none!important;border:0!important;background:rgb(11 23 38 / 48%)!important;cursor:pointer}
     body.sidebar-open .workspace-sidebar-backdrop{display:block!important}
     .main{margin-left:0!important}
+    @media(min-width:681px){body:has(.app-sidebar) .app-sidebar{position:fixed!important;transform:translateX(0)!important}body:has(.app-sidebar) .main{margin-left:var(--nap-workspace-sidebar-width,264px)!important;transition:margin-left .2s ease!important}body.sidebar-closed .app-sidebar{transform:translateX(-105%)!important}body.sidebar-closed .main{margin-left:0!important}}
     .app-sidebar .brand{display:flex;align-items:center;gap:11px;margin:0 9px 14px;padding:2px 0 12px;color:#fff;text-decoration:none}
     .app-sidebar .brand-mark{display:grid;width:36px;height:36px;flex:0 0 36px;place-items:center;border:1px solid #7ad9ba58;border-radius:12px;background:#1ca98021;color:#7bdabb;font-size:11px;font-weight:800}
     .app-sidebar .brand-copy{font-size:14px;font-weight:750;letter-spacing:-.03em}
@@ -49,7 +50,7 @@
     body:has(.app-sidebar) :is(th,td){min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
     body:has(.app-sidebar) td :is(form,.actions){min-width:0;flex-wrap:wrap}
     body:has(.app-sidebar) td :is(input,select){max-width:100%;min-width:0}
-    @media(max-width:680px){body:has(.app-sidebar) .topbar{height:60px;padding:0 12px}}
+    @media(max-width:680px){body:has(.app-sidebar) .main{margin-left:0!important}body:has(.app-sidebar) .topbar{height:60px;padding:0 12px}}
 </style>
 @if (request()->routeIs('lcps.*', 'naps.*', 'modems.*', 'roles.*', 'users.*', 'archive.*', 'reports.*', 'profile.edit'))
     <style>
@@ -80,7 +81,7 @@
 @endif
 @if (request()->routeIs('network-map'))
     <style>
-        body:has(.app-sidebar) .main{position:relative;width:100%;min-width:0;margin:0!important}
+        body:has(.app-sidebar) .main{position:relative;width:calc(100% - var(--nap-workspace-sidebar-width,264px));min-width:0;margin-left:var(--nap-workspace-sidebar-width,264px)!important}
         body:has(.app-sidebar) .page{width:min(1600px,100%);margin:0 auto;padding:20px clamp(14px,2.2vw,32px) 32px}
         body:has(.app-sidebar) .map-card{position:relative;width:100%;min-width:0}
         body:has(.app-sidebar) .map-tools{z-index:2!important}
@@ -111,25 +112,29 @@
     <nav class="nav" aria-label="Workspace navigation">
         @if (auth()->user()->role === 'ADMIN')
             <a class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Dashboard</span></a>
-            <a class="{{ request()->routeIs('network-map') ? 'active' : '' }}" href="{{ route('network-map') }}"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Network map</span></a>
-        @endif
-        @if (auth()->user()->hasPermission('olts'))
-            <a class="{{ request()->routeIs('olts.*') ? 'active' : '' }}" href="{{ route('olts.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 17.5h.01m4-10h6m-6 10h6"/></svg><span>OLT management</span></a>
-        @endif
-        @if (auth()->user()->hasPermission('lcps'))
-            <a class="{{ request()->routeIs('lcps.*') ? 'active' : '' }}" href="{{ route('lcps.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4a2 2 0 0 1 2 2v7m-6 3H8a2 2 0 0 1-2-2V9"/></svg><span>LCP management</span></a>
-        @endif
-        @if (auth()->user()->hasPermission('naps'))
-            <a class="{{ request()->routeIs('naps.*') ? 'active' : '' }}" href="{{ route('naps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>NAP management</span></a>
-        @endif
-        @if (auth()->user()->hasPermission('subscribers'))
-            <a class="{{ request()->routeIs('subscribers.*') ? 'active' : '' }}" href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Subscribers</span></a>
+        @elseif (auth()->user()->isStaff())
+            <a class="{{ request()->routeIs('staff.dashboard') ? 'active' : '' }}" href="{{ route('staff.dashboard') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg><span>Dashboard</span></a>
         @endif
         @if (auth()->user()->hasPermission('lcps') || auth()->user()->hasPermission('naps') || auth()->user()->hasPermission('subscribers'))
-            <a class="{{ request()->routeIs('modems.*') ? 'active' : '' }}" href="{{ route('modems.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5m3 3h.01"/></svg><span>Modem inventory</span></a>
+            <a class="{{ request()->routeIs('modems.*') ? 'active' : '' }}" href="{{ route('modems.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5m3 3h.01"/></svg><span>Modem Inventory</span></a>
+        @endif
+        @if (auth()->user()->role === 'ADMIN')
+            <a class="{{ request()->routeIs('network-map') ? 'active' : '' }}" href="{{ route('network-map') }}"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg><span>Network Map</span></a>
+        @endif
+        @if (auth()->user()->hasPermission('olts'))
+            <a class="{{ request()->routeIs('olts.*') ? 'active' : '' }}" href="{{ route('olts.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 17.5h.01m4-10h6m-6 10h6"/></svg><span>OLT Management</span></a>
+        @endif
+        @if (auth()->user()->hasPermission('lcps'))
+            <a class="{{ request()->routeIs('lcps.*') ? 'active' : '' }}" href="{{ route('lcps.index') }}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4a2 2 0 0 1 2 2v7m-6 3H8a2 2 0 0 1-2-2V9"/></svg><span>LCP Management</span></a>
+        @endif
+        @if (auth()->user()->hasPermission('naps'))
+            <a class="{{ request()->routeIs('naps.*') ? 'active' : '' }}" href="{{ route('naps.index') }}"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>NAP Management</span></a>
         @endif
         @if (auth()->user()->role === 'ADMIN')
             <a class="{{ request()->routeIs('packages.*') ? 'active' : '' }}" href="{{ route('packages.index') }}"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2m-4 5v3"/></svg><span>Packages</span></a>
+        @endif
+        @if (auth()->user()->hasPermission('subscribers'))
+            <a class="{{ request()->routeIs('subscribers.*') ? 'active' : '' }}" href="{{ route('subscribers.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Subscribers</span></a>
         @endif
     </nav>
 
@@ -138,6 +143,7 @@
         <span class="nav-label">Administration</span>
         <nav class="nav" aria-label="Administration navigation">
             <a class="{{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/></svg><span>Reports &amp; activity</span></a>
+            <a class="{{ request()->routeIs('filament.admin.pages.password-reset-approvals') ? 'active' : '' }}" href="{{ route('filament.admin.pages.password-reset-approvals') }}"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 3 3-8 8m-3-3 3 3m5-8 3 3"/></svg><span>Password reset approvals</span></a>
             <a class="{{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Roles</span></a>
             <a class="{{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Users</span></a>
             <a class="{{ request()->routeIs('archive.*') ? 'active' : '' }}" href="{{ route('archive.index') }}"><svg viewBox="0 0 24 24"><path d="M3 5h18v4H3zM5 9v11h14V9m-9 4h4"/></svg><span>Archived</span></a>
@@ -148,3 +154,4 @@
     <div class="sidebar-status"><span class="online-dot"></span><span>All systems operational</span></div>
 </aside>
 <button class="sidebar-backdrop workspace-sidebar-backdrop" type="button" aria-label="Close navigation"></button>
+@include('components.sidebar-resizer')

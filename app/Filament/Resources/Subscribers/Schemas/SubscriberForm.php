@@ -23,8 +23,15 @@ class SubscriberForm
             ->components([
                 TextInput::make('account_no')
                     ->label('Account number')
+                    ->helperText('Enter six digits only.')
                     ->minLength(6)
                     ->maxLength(6)
+                    ->rule('regex:/^[0-9]+$/')
+                    ->extraInputAttributes([
+                        'inputmode' => 'numeric',
+                        'pattern' => '[0-9]*',
+                        'x-on:input' => '$event.target.value = $event.target.value.replace(/[^0-9]/g, "")',
+                    ])
                     ->default(null),
                 TextInput::make('serial_no')
                     ->label('Serial number')

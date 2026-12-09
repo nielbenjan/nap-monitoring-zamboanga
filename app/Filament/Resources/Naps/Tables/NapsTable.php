@@ -32,7 +32,7 @@ class NapsTable
                     ->placeholder('Not assigned')
                     ->searchable(),
                 TextColumn::make('lcp_port')
-                    ->label('LCP port')
+                    ->label('LCP port (0-based)')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('address')

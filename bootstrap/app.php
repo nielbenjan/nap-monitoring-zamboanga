@@ -17,16 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectUsersTo(function (Request $request): string {
             $user = $request->user();
-            if ($user?->role === 'ADMIN') {
-                return route('dashboard');
-            }
-            if ($user?->role === 'SUBSCRIBER' && $user->subscriber_id && $user->is_active) {
-                return route('subscriber.dashboard');
-            }
+            if ($user?->is_active && $user->roleDefinition?->is_active) {
+                if ($user->role === 'SUBSCRIBER' && ! $user->subscriber_id) {
+                    return route('subscriber.login');
+                }
 
-            foreach (['olts' => 'olts.index', 'lcps' => 'lcps.index', 'naps' => 'naps.index', 'subscribers' => 'subscribers.index'] as $permission => $route) {
-                if ($user?->hasPermission($permission)) {
-                    return route($route);
+                if ($user->role === 'ADMIN' || $user->role === 'SUBSCRIBER' || $user->isStaff()) {
+                    return $user->dashboardRoute();
                 }
             }
 

@@ -13,6 +13,14 @@ class EditSubscriber extends EditRecord
 {
     protected static string $resource = SubscriberResource::class;
 
+    public function getBreadcrumbs(): array
+    {
+        $breadcrumbs = parent::getBreadcrumbs();
+        array_pop($breadcrumbs);
+
+        return $breadcrumbs;
+    }
+
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         return DB::transaction(function () use ($record, $data): Model {

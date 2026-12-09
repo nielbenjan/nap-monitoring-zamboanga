@@ -27,11 +27,11 @@ class LcpsTable
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('slot')
-                    ->label('Slot')
+                    ->label('Slot (0-based)')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('port')
-                    ->label('Port')
+                    ->label('OLT port (0-based)')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('address')

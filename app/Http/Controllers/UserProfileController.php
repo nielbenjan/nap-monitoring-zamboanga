@@ -42,7 +42,14 @@ class UserProfileController extends Controller
 
         $previousPicturePath = $user->profile_picture_path;
         $emailChanged = $user->email !== $data['email'];
-        $newPicturePath = $request->file('profile_picture')?->store('profile-photos', 'public');
+        $uploadedPicture = $request->file('profile_picture');
+        $newPicturePath = $uploadedPicture?->store('profile-photos', 'public');
+
+        if ($uploadedPicture && ! $newPicturePath) {
+            return back()
+                ->withErrors(['profile_picture' => 'The profile picture could not be saved. Please try again.'], 'profile')
+                ->withInput($request->except('profile_picture'));
+        }
 
         try {
             DB::transaction(function () use ($data, $emailChanged, $newPicturePath, $request, $subscriber, $user): void {

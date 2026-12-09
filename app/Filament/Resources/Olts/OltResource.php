@@ -24,7 +24,9 @@ class OltResource extends Resource
 
     protected static ?string $model = Olt::class;
 
-    protected static ?string $navigationLabel = 'OLTs';
+    protected static ?string $navigationLabel = 'OLT Management';
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'olt_name';
 

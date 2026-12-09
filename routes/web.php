@@ -3,25 +3,35 @@
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\FirstAdminController;
 use App\Http\Controllers\LcpController;
+use App\Http\Controllers\LocationLookupController;
 use App\Http\Controllers\ModemController;
 use App\Http\Controllers\NapController;
 use App\Http\Controllers\OltController;
 use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PasswordResetApprovalController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\SubscriberPortalController;
+use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Middleware\EnsureAdministrator;
 use App\Http\Middleware\EnsureRolePermission;
+use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\EnsureSubscriber;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/password/forgot', [PasswordResetController::class, 'request'])->name('password.request');
+Route::post('/password/forgot', [PasswordResetController::class, 'email'])->middleware('throttle:3,1')->name('password.email');
+Route::get('/password/reset/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
+Route::post('/password/reset', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/subscriber/login', [SubscriberPortalController::class, 'login'])->name('subscriber.login');
-    Route::post('/subscriber/login', [SubscriberPortalController::class, 'authenticate'])->middleware('throttle:5,1')->name('subscriber.login.store');
+    Route::post('/subscriber/login', [SubscriberPortalController::class, 'authenticate'])->name('subscriber.login.store');
     Route::get('/subscriber/register', [SubscriberPortalController::class, 'register'])->name('subscriber.register');
     Route::post('/subscriber/register', [SubscriberPortalController::class, 'store'])->middleware('throttle:3,1')->name('subscriber.register.store');
     Route::get('/login', fn () => redirect()->route('filament.admin.auth.login'))->name('login');
@@ -32,8 +42,24 @@ Route::middleware('guest')->group(function (): void {
 
 Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::redirect('/landing', '/')->name('landing');
+Route::get('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'challenge'])->name('two-factor.challenge');
+Route::post('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'verifyChallenge'])->middleware('throttle:3,1')->name('two-factor.challenge.verify');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/two-factor', [TwoFactorAuthenticationController::class, 'show'])->name('two-factor.show');
+    Route::post('/two-factor/setup', [TwoFactorAuthenticationController::class, 'startSetup'])->middleware('throttle:3,1')->name('two-factor.setup');
+    Route::post('/two-factor/cancel-setup', [TwoFactorAuthenticationController::class, 'cancelSetup'])->name('two-factor.cancel-setup');
+    Route::post('/two-factor/confirm', [TwoFactorAuthenticationController::class, 'confirmSetup'])->middleware('throttle:3,1')->name('two-factor.confirm');
+    Route::delete('/two-factor', [TwoFactorAuthenticationController::class, 'disable'])->middleware('throttle:3,1')->name('two-factor.disable');
+    Route::get('/staff/dashboard', fn () => view('staff.dashboard'))
+        ->middleware(EnsureStaff::class)
+        ->name('staff.dashboard');
+
+    Route::middleware(EnsureRolePermission::class.':olts|lcps|naps')->prefix('location-lookup')->name('location-lookup.')->group(function (): void {
+        Route::get('/search', [LocationLookupController::class, 'search'])->name('search');
+        Route::get('/reverse', [LocationLookupController::class, 'reverse'])->name('reverse');
+    });
+
     Route::get('/profile', [UserProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
@@ -43,12 +69,16 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/packages', [SubscriberPortalController::class, 'packages'])->name('packages');
         Route::patch('/package', [SubscriberPortalController::class, 'updatePackage'])->name('package.update');
         Route::get('/profile', [SubscriberPortalController::class, 'profile'])->name('profile');
+        Route::get('/settings', [SubscriberPortalController::class, 'settings'])->name('settings');
         Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
         Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
     });
 
     Route::middleware(EnsureAdministrator::class)->group(function (): void {
         Route::get('/dashboard', fn () => redirect()->route('filament.admin.pages.dashboard'))->name('dashboard');
+        Route::get('/password-reset-approvals', [PasswordResetApprovalController::class, 'index'])->name('password-reset-approvals.index');
+        Route::post('/password-reset-approvals/{passwordResetRequest}/approve', [PasswordResetApprovalController::class, 'approve'])->name('password-reset-approvals.approve');
+        Route::post('/password-reset-approvals/{passwordResetRequest}/reject', [PasswordResetApprovalController::class, 'reject'])->name('password-reset-approvals.reject');
         Route::get('/network-map', fn () => redirect()->route('filament.admin.pages.network-map'))->name('network-map');
         Route::get('/reports/download', [ReportController::class, 'download'])->name('reports.download');
         Route::get('/reports', fn () => redirect()->route('filament.admin.pages.reports', request()->query()))->name('reports.index');

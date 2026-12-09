@@ -33,7 +33,7 @@ class NapController extends Controller
                 ['label' => 'NAP number', 'value' => (string) $nap->nap_number],
                 ['label' => 'Parent LCP', 'value' => $nap->lcp?->lcp_name ?? 'Unassigned'],
                 ['label' => 'Parent OLT', 'value' => $nap->lcp?->olt?->olt_name ?? 'Unassigned'],
-                ['label' => 'LCP port', 'value' => (string) $nap->lcp_port],
+                ['label' => 'LCP port (0-based)', 'value' => (string) $nap->lcp_port],
                 ['label' => 'Subscriber ports', 'value' => '0–'.($nap->max_subscribers - 1).' ('.$nap->max_subscribers.' total)'],
                 ['label' => 'Assigned subscribers', 'value' => (string) $nap->subscribers->count()],
                 ['label' => 'Address', 'value' => $nap->address ?: 'Not provided'],
@@ -82,23 +82,30 @@ class NapController extends Controller
     {
         $input = $request->validate([
             'lcp_id' => ['required', 'string', 'exists:lcps,lcp_id'],
-            'nap_number' => ['required', 'integer', 'min:1'],
+            'nap_number' => ['required', 'integer', 'between:1,8'],
             'nap_name' => ['required', 'string', 'max:100'],
-            'lcp_port' => ['required', 'integer', 'between:0,7'],
+            'lcp_port' => ['required', 'integer', 'between:0,31'],
+            'max_subscribers' => ['required', 'integer', 'between:1,32'],
             'address' => ['nullable', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'status' => ['required', 'in:ACTIVE,INACTIVE'],
         ]);
         $lcp = Lcp::query()->where('status', 'ACTIVE')->findOrFail($input['lcp_id']);
-        $maxSubscribers = $lcp->max_naps === 4 ? 16 : 8;
-        $invalidExistingSubscriberPorts = $nap && $maxSubscribers < $nap->max_subscribers
-            ? Subscriber::query()->where('nap_id', $nap->getKey())->whereNotNull('nap_port')->where('nap_port', '>=', $maxSubscribers)->exists()
+        $maxSubscribers = (int) $input['max_subscribers'];
+        $invalidExistingSubscriberPorts = $nap
+            ? Subscriber::query()
+                ->where('nap_id', $nap->getKey())
+                ->whereNotNull('nap_port')
+                ->whereNull('port_freed_at')
+                ->where('status', '!=', 'DISCONNECTED')
+                ->where('nap_port', '>=', $maxSubscribers)
+                ->exists()
             : false;
 
         if ($invalidExistingSubscriberPorts) {
             throw ValidationException::withMessages([
-                'lcp_id' => 'This LCP has fewer subscriber ports per NAP than the current assignments. Reassign the affected subscribers first.',
+                'max_subscribers' => 'The capacity cannot be reduced below currently assigned subscriber ports.',
             ]);
         }
 

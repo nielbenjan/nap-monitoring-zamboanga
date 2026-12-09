@@ -1,3 +1,5 @@
+@include('components.sidebar-resizer')
+
 <script>
     (() => {
         const root = document.documentElement;
@@ -63,40 +65,9 @@
             }));
         };
 
-        const setupSidebarHover = () => {
-            const sidebar = document.getElementById('fi-main-sidebar');
-            const sidebarStore = window.Alpine?.store('sidebar');
-
-            if (!sidebar || !sidebarStore) return;
-
-            const desktop = window.matchMedia('(min-width: 64rem)');
-
-            if (desktop.matches) sidebarStore.close();
-
-            if (sidebar.dataset.hoverExpandReady === 'true') return;
-
-            sidebar.dataset.hoverExpandReady = 'true';
-            sidebar.addEventListener('mouseenter', () => {
-                if (desktop.matches) sidebarStore.open(sidebar);
-            });
-            sidebar.addEventListener('mouseleave', () => {
-                if (desktop.matches) sidebarStore.close();
-            });
-            sidebar.addEventListener('focusin', () => {
-                if (desktop.matches) sidebarStore.open(sidebar);
-            });
-            sidebar.addEventListener('focusout', (event) => {
-                if (desktop.matches && !sidebar.contains(event.relatedTarget)) sidebarStore.close();
-            });
-            desktop.addEventListener('change', ({ matches }) => {
-                if (matches) sidebarStore.close();
-            });
-        };
-
         const initialize = () => {
             updateTopbar();
             animateCurrentPage();
-            setupSidebarHover();
         };
 
         window.addEventListener('scroll', updateTopbar, { passive: true });

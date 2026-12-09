@@ -26,6 +26,8 @@ class SubscriberResource extends Resource
 
     protected static ?string $navigationLabel = 'Subscribers';
 
+    protected static ?int $navigationSort = 5;
+
     protected static ?string $modelLabel = 'Subscriber';
 
     protected static ?string $pluralModelLabel = 'Subscribers';

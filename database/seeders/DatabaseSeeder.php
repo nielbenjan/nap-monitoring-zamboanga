@@ -72,8 +72,8 @@ class DatabaseSeeder extends Seeder
                 'location' => 'Central Zamboanga City',
                 'coordinates' => [6.904565, 122.076419],
                 'lcps' => [
-                    ['name' => 'Demo LCP X7-01', 'slot' => 1, 'port' => 0, 'naps' => 4, 'offset' => [0.0020, 0.0020]],
-                    ['name' => 'Demo LCP X7-02', 'slot' => 1, 'port' => 1, 'naps' => 8, 'offset' => [-0.0020, 0.0020]],
+                    ['name' => 'Demo LCP X7-01', 'slot' => 0, 'port' => 0, 'naps' => 4, 'offset' => [0.0020, 0.0020]],
+                    ['name' => 'Demo LCP X7-02', 'slot' => 0, 'port' => 1, 'naps' => 8, 'offset' => [-0.0020, 0.0020]],
                 ],
             ],
             [
@@ -83,8 +83,8 @@ class DatabaseSeeder extends Seeder
                 'location' => 'East Zamboanga City',
                 'coordinates' => [6.910000, 122.085000],
                 'lcps' => [
-                    ['name' => 'Demo LCP X2-01', 'slot' => 1, 'port' => 0, 'naps' => 4, 'offset' => [0.0015, 0.0015]],
-                    ['name' => 'Demo LCP X2-02', 'slot' => 1, 'port' => 1, 'naps' => 8, 'offset' => [-0.0015, 0.0015]],
+                    ['name' => 'Demo LCP X2-01', 'slot' => 0, 'port' => 0, 'naps' => 4, 'offset' => [0.0015, 0.0015]],
+                    ['name' => 'Demo LCP X2-02', 'slot' => 0, 'port' => 1, 'naps' => 8, 'offset' => [-0.0015, 0.0015]],
                 ],
             ],
         ];
@@ -125,7 +125,7 @@ class DatabaseSeeder extends Seeder
                     ],
                 );
 
-                $napCapacity = $lcpData['naps'] === 4 ? 16 : 8;
+                $napCapacity = 32;
                 $napCount = min(2, $lcpData['naps']);
 
                 for ($napIndex = 0; $napIndex < $napCount; $napIndex++) {

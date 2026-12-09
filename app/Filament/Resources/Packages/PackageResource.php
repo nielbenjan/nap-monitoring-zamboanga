@@ -26,6 +26,8 @@ class PackageResource extends Resource
 
     protected static ?string $navigationLabel = 'Packages';
 
+    protected static ?int $navigationSort = 4;
+
     protected static ?string $modelLabel = 'Package';
 
     protected static ?string $pluralModelLabel = 'Packages';

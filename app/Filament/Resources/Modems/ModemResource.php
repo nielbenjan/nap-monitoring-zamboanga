@@ -24,7 +24,9 @@ class ModemResource extends Resource
 
     protected static ?string $model = Modem::class;
 
-    protected static ?string $navigationLabel = 'Modems';
+    protected static ?string $navigationLabel = 'Modem Inventory';
+
+    protected static ?int $navigationSort = -1;
 
     protected static ?string $modelLabel = 'Modem';
 

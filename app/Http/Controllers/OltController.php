@@ -65,8 +65,8 @@ class OltController extends Controller
                 ['label' => 'Coordinates', 'value' => $olt->latitude !== null && $olt->longitude !== null ? $olt->latitude.', '.$olt->longitude : 'Not provided'],
                 ['label' => 'Frames', 'value' => (string) $olt->total_frames],
                 ['label' => 'Slots', 'value' => (string) $olt->slots_per_frame],
-                ['label' => 'Slot numbering', 'value' => '1–'.$olt->slots_per_frame],
-                ['label' => 'Ports per slot', 'value' => '0–15 (16 ports)'],
+                ['label' => 'Slot numbering', 'value' => '0–'.max(0, $olt->slots_per_frame - 1)],
+                ['label' => 'Ports per slot', 'value' => '0–'.max(0, $olt->ports_per_slot - 1).' ('.$olt->ports_per_slot.' ports)'],
                 ['label' => 'Total capacity', 'value' => (string) $olt->total_ports],
                 ['label' => 'Assigned OLT ports', 'value' => (string) $olt->lcps->count()],
                 ['label' => 'Available OLT ports', 'value' => (string) max(0, $olt->total_ports - $olt->lcps->count())],
@@ -131,8 +131,7 @@ class OltController extends Controller
 
         if ($olt && Lcp::query()->where('olt_id', $olt->getKey())
             ->where(fn ($query) => $query->where('frame', '>=', $frames)
-                ->orWhere('slot', '<', 1)
-                ->orWhere('slot', '>', $slotsPerFrame)
+                ->orWhere('slot', '>=', $slotsPerFrame)
                 ->orWhere('port', '>=', $portsPerSlot))->exists()) {
             throw ValidationException::withMessages([
                 'version' => 'This OLT version cannot be selected because existing LCP assignments exceed its slot or port capacity.',
@@ -148,7 +147,7 @@ class OltController extends Controller
                 'default_total_frames' => 1,
                 'default_slots_per_frame' => $slotsPerFrame,
                 'default_ports_per_slot' => 16,
-                'slot_numbering' => 'one-based',
+                'slot_numbering' => 'zero-based',
                 'status' => 'ACTIVE',
             ],
         );
