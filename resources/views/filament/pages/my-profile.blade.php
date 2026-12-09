@@ -70,6 +70,7 @@
                 <nav aria-label="Profile sections" class="flex flex-wrap gap-2 rounded-xl bg-gray-100 p-1 dark:bg-gray-900">
                     <a href="#personal-information" class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 shadow-sm dark:bg-gray-800 dark:text-blue-300"><x-filament::icon icon="heroicon-o-user" class="size-4" />Personal information</a>
                     <a href="#editable-information" class="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-blue-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-blue-300"><x-filament::icon icon="heroicon-o-phone" class="size-4" />Contact information</a>
+                    <a href="#account-security" class="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-blue-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-blue-300"><x-filament::icon icon="heroicon-o-lock-closed" class="size-4" />Account security</a>
                 </nav>
 
                 <x-filament::section id="personal-information" heading="Personal information" description="Your name and employment details are protected account information.">
@@ -120,6 +121,37 @@
                             <x-filament::button type="button" color="gray" outlined data-profile-edit-cancel>Cancel</x-filament::button>
                             <x-filament::button type="submit" icon="heroicon-o-check">Save changes</x-filament::button>
                         </div>
+                    </form>
+                </x-filament::section>
+
+                <x-filament::section id="account-security" heading="Change password" description="Choose a new password to secure your account.">
+                    @if (session('profile_password_status'))
+                        <div role="status" class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-200">{{ session('profile_password_status') }}</div>
+                    @endif
+                    @if ($errors->passwordChange->any())
+                        <div role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errors->passwordChange->first() }}</div>
+                    @endif
+                    <form method="POST" action="{{ route('profile.password.update') }}" class="grid gap-4">
+                        @csrf
+                        @method('PUT')
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div class="grid content-start gap-2 sm:col-span-2">
+                                <label for="current-password" class="text-sm font-medium text-gray-700 dark:text-gray-200">Current password</label>
+                                <input id="current-password" name="current_password" type="password" autocomplete="current-password" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                @error('current_password', 'passwordChange')<p class="m-0 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                            </div>
+                            <div class="grid content-start gap-2">
+                                <label for="new-password" class="text-sm font-medium text-gray-700 dark:text-gray-200">New password</label>
+                                <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="12" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Use at least 12 characters.</span>
+                                @error('password', 'passwordChange')<p class="m-0 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                            </div>
+                            <div class="grid content-start gap-2">
+                                <label for="new-password-confirmation" class="text-sm font-medium text-gray-700 dark:text-gray-200">Confirm new password</label>
+                                <input id="new-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                            </div>
+                        </div>
+                        <div class="flex justify-end border-t border-gray-200 pt-4 dark:border-gray-700"><x-filament::button type="submit" icon="heroicon-o-lock-closed">Update password</x-filament::button></div>
                     </form>
                 </x-filament::section>
             </div>

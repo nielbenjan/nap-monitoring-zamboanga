@@ -45,6 +45,8 @@ class AdminPanelProvider extends PanelProvider
                 ])->render(),
             ))
             ->brandLogoHeight('3.1rem')
+            ->sidebarCollapsibleOnDesktop()
+            ->collapsedSidebarWidth('4.5rem')
             ->colors([
                 'primary' => Color::Sky,
             ])

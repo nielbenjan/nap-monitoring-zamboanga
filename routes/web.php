@@ -36,6 +36,7 @@ Route::redirect('/landing', '/')->name('landing');
 Route::middleware('auth')->group(function (): void {
     Route::get('/profile', [UserProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
 
     Route::prefix('subscriber')->name('subscriber.')->middleware(EnsureSubscriber::class)->group(function (): void {
         Route::get('/dashboard', [SubscriberPortalController::class, 'dashboard'])->name('dashboard');
@@ -43,6 +44,7 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/package', [SubscriberPortalController::class, 'updatePackage'])->name('package.update');
         Route::get('/profile', [SubscriberPortalController::class, 'profile'])->name('profile');
         Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
     });
 
     Route::middleware(EnsureAdministrator::class)->group(function (): void {

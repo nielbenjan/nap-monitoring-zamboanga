@@ -89,4 +89,25 @@ class UserProfileController extends Controller
             ? back()->with('success', $message)
             : back()->with('profile_status', $message);
     }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $data = $request->validateWithBag('passwordChange', [
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:12', 'confirmed', 'different:current_password'],
+        ]);
+
+        $user = $request->user();
+        $user->password = $data['password'];
+        $user->save();
+
+        $request->session()->forget('password_hash_'.config('auth.defaults.guard', 'web'));
+
+        $message = 'Your password was changed.';
+        $statusKey = $request->routeIs('subscriber.profile.password.update')
+            ? 'password_status'
+            : 'profile_password_status';
+
+        return back()->with($statusKey, $message);
+    }
 }

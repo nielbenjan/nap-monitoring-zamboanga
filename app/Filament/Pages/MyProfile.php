@@ -9,7 +9,7 @@ use Filament\Support\Icons\Heroicon;
 
 class MyProfile extends Page
 {
-    protected static ?string $navigationLabel = 'My Profile';
+    protected static ?string $navigationLabel = 'Profile';
 
     protected static ?int $navigationSort = 0;
 

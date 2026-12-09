@@ -1,4 +1,119 @@
 <style>
+    @media (min-width: 64rem) {
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar {
+            position: fixed !important;
+            inset-block: var(--topbar-height) 0 !important;
+            width: var(--collapsed-sidebar-width) !important;
+            transform: translateX(0) !important;
+            transition: width 180ms ease, box-shadow 180ms ease !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar .fi-sidebar-nav {
+            gap: clamp(.25rem, 1dvh, .6rem) !important;
+            overflow-y: hidden !important;
+            padding: clamp(.25rem, 1dvh, .6rem) .375rem !important;
+            scrollbar-width: none !important;
+            scrollbar-gutter: auto !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar .fi-sidebar-nav::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar .fi-sidebar-nav-groups {
+            gap: clamp(.25rem, 1dvh, .6rem) !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar .fi-sidebar-group {
+            gap: .125rem !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar .fi-sidebar-group-items {
+            gap: .125rem !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-btn {
+            min-height: clamp(2rem, 4.2dvh, 2.5rem);
+            padding-block: .25rem !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-ctn {
+            margin-inline-start: var(--collapsed-sidebar-width) !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open {
+            z-index: 45 !important;
+            width: var(--sidebar-width) !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            backdrop-filter: blur(8px);
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-nav {
+            gap: .5rem !important;
+            overflow-y: hidden !important;
+            padding: .5rem !important;
+            scrollbar-width: none;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-nav-groups {
+            gap: .5rem !important;
+            margin-inline: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-group {
+            gap: .125rem !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-group-btn {
+            min-height: 1.75rem;
+            padding: .25rem .625rem !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-group-label {
+            font-size: .6875rem;
+            line-height: 1rem;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-group-items {
+            gap: .125rem !important;
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-item-btn {
+            min-height: 2rem;
+            padding: .25rem .625rem !important;
+            background: rgb(255 255 255 / 68%);
+            backdrop-filter: blur(10px);
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-item-btn:hover,
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+            background: rgb(255 255 255 / 88%);
+        }
+
+        .dark .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-item-btn {
+            background: rgb(24 24 27 / 68%);
+        }
+
+        .dark .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-item-btn:hover,
+        .dark .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+            background: rgb(39 39 42 / 88%);
+        }
+
+        .fi-body-has-sidebar-collapsible-on-desktop .fi-main-sidebar.fi-sidebar-open .fi-sidebar-footer {
+            margin-inline: .5rem !important;
+            margin-bottom: .5rem !important;
+        }
+    }
+
     .fi-ta-content-ctn { max-width: 100%; }
     .fi-ta-table { width: 100% !important; max-width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
     .fi-ta-table > tbody { white-space: normal !important; }

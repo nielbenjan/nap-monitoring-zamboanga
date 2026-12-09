@@ -10,18 +10,18 @@
 
             <nav class="nap-home__nav" aria-label="Main navigation">
                 <a href="#overview">Overview</a>
-                <a href="#workspace">Workspace</a>
             </nav>
-
-            <div class="nap-home__theme" role="group" aria-label="Color theme">
-                <button type="button" data-theme-mode="light" aria-pressed="false">Light</button>
-                <button type="button" data-theme-mode="dark" aria-pressed="false">Dark</button>
-                <button type="button" data-theme-mode="system" aria-pressed="false">System</button>
-            </div>
 
             <div class="nap-home__actions">
                 <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('subscriber.login') }}">Subscriber Sign In</a>
                 <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.admin.auth.login') }}">Staff Sign In</a>
+            </div>
+
+            <div class="nap-home__theme" role="group" aria-label="Color theme">
+                <button type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                    <svg class="nap-home__theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+                    <svg class="nap-home__theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
+                </button>
             </div>
         </div>
     </header>
@@ -46,7 +46,6 @@
                         <p>Keep equipment records, connection points, subscriber details, and service activity organized around the network they belong to.</p>
                         <div class="nap-home__welcome-actions">
                             <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.admin.auth.login') }}">Go to the Dashboard <span aria-hidden="true">→</span></a>
-                            <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="#workspace">Explore The Workspace</a>
                         </div>
                     </div>
 
@@ -75,26 +74,6 @@
             </div>
         </section>
 
-        <section id="workspace" class="nap-home__workspace" aria-label="Workspace access">
-            <x-filament::section heading="Choose your workspace" description="Sign in to continue to the tools available for your account.">
-                <div class="nap-home__access-grid">
-                    <div class="nap-home__access-card">
-                        <div><span class="nap-home__access-mark">N</span></div>
-                        <div class="nap-home__access-copy"><h2>Network Staff</h2><p>Manage network inventory, map locations, subscriber services, and reports.</p></div>
-                        <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.admin.auth.login') }}">Staff Sign In <span aria-hidden="true">→</span></a>
-                    </div>
-                    <div class="nap-home__access-card">
-                        <div><span class="nap-home__access-mark nap-home__access-mark--secondary">S</span></div>
-                        <div class="nap-home__access-copy"><h2>Subscribers</h2><p>View service information or create an account to request a connection.</p></div>
-                        <div class="nap-home__access-actions">
-                            <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('subscriber.login') }}">Sign In</a>
-                            <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('subscriber.register') }}">Create Account</a>
-                        </div>
-                    </div>
-                </div>
-            </x-filament::section>
-        </section>
-
         <footer class="nap-home__footer">
             <span>Parasat Cable TV, Inc.</span>
             <span>NAP Monitoring System · Zamboanga City, Philippines · © {{ now()->year }}</span>
@@ -108,7 +87,7 @@
         const home = document.querySelector('.nap-home');
         if (home) window.requestAnimationFrame(() => window.requestAnimationFrame(() => home.classList.remove('nap-home--entering')));
 
-        const themeButtons = [...document.querySelectorAll('[data-theme-mode]')];
+        const themeToggle = document.querySelector('[data-theme-toggle]');
         const themeKey = 'filament:theme:mode';
         const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -116,19 +95,19 @@
             const resolvedMode = mode === 'system' ? (systemTheme.matches ? 'dark' : 'light') : mode;
             document.documentElement.classList.toggle('dark', resolvedMode === 'dark');
             document.documentElement.style.colorScheme = resolvedMode;
-            themeButtons.forEach((button) => {
-                button.setAttribute('aria-pressed', String(button.dataset.themeMode === mode));
-            });
+            themeToggle?.setAttribute('aria-pressed', String(resolvedMode === 'dark'));
+            themeToggle?.setAttribute('aria-label', resolvedMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+            themeToggle?.setAttribute('title', resolvedMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
 
             if (persist) {
-                localStorage.setItem(themeKey, mode);
-                window.dispatchEvent(new CustomEvent('theme-changed', { detail: mode }));
+                localStorage.setItem(themeKey, resolvedMode);
+                window.dispatchEvent(new CustomEvent('theme-changed', { detail: resolvedMode }));
             }
         };
 
         applyTheme(localStorage.getItem(themeKey) || 'system');
-        themeButtons.forEach((button) => {
-            button.addEventListener('click', () => applyTheme(button.dataset.themeMode, true));
+        themeToggle?.addEventListener('click', () => {
+            applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark', true);
         });
         systemTheme.addEventListener('change', () => {
             if ((localStorage.getItem(themeKey) || 'system') === 'system') applyTheme('system');
