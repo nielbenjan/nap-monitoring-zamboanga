@@ -6,6 +6,9 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -35,6 +38,50 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (HttpException $exception, Request $request) {
+            if (
+                $exception->getStatusCode() !== 419
+                || ! ($exception->getPrevious() instanceof TokenMismatchException)
+                || ! $request->routeIs('logout')
+            ) {
+                return null;
+            }
+
+            $user = $request->user();
+            $lastActivity = $request->session()->get('security.last_activity');
+            $timeoutMinutes = (int) config('session.lifetime', 120);
+            $sessionTimedOut = is_numeric($lastActivity)
+                && now()->timestamp - (int) $lastActivity >= $timeoutMinutes * 60;
+
+            if (! $sessionTimedOut && $user) {
+                return null;
+            }
+
+            $role = $user?->role ?? match ($request->input('portal')) {
+                'admin' => 'ADMIN',
+                'subscriber' => 'SUBSCRIBER',
+                'staff' => 'STAFF',
+                default => null,
+            };
+
+            if (! $role) {
+                $refererPath = parse_url((string) $request->headers->get('referer'), PHP_URL_PATH) ?: '';
+                $role = str_contains($refererPath, '/subscriber/')
+                    ? 'SUBSCRIBER'
+                    : (str_contains($refererPath, '/admin/') ? 'ADMIN' : 'STAFF');
+            }
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route(match ($role) {
+                'ADMIN' => 'filament.admin.auth.login',
+                'SUBSCRIBER' => 'subscriber.login',
+                default => 'filament.staff.auth.login',
+            }, ['session' => 'expired'])->with('status', 'Your session timed out. Please sign in again to continue.');
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

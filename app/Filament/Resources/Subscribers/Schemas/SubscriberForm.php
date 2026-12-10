@@ -6,7 +6,6 @@ use App\Models\Modem;
 use App\Models\Nap;
 use App\Models\Package;
 use App\Models\Subscriber;
-use App\Models\SubscriberModemAssignment;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
@@ -151,25 +150,12 @@ class SubscriberForm
                     ->schema([
                         Select::make('modem_id')
                             ->label('Modem')
-                            ->options(function (?Subscriber $record): array {
+                            ->options(function (): array {
                                 $modems = Modem::query()
-                                    ->where(function ($query) use ($record): void {
-                                        $query->where('status', 'Available');
-
-                                        if ($record?->exists) {
-                                            $query->orWhereIn(
-                                                'id',
-                                                SubscriberModemAssignment::query()
-                                                    ->select('modem_id')
-                                                    ->where('subscriber_id', $record->getKey())
-                                                    ->whereNull('released_at'),
-                                            );
-
-                                            if ($record->modem_id) {
-                                                $query->orWhere('id', $record->modem_id);
-                                            }
-                                        }
-                                    })
+                                    ->where('status', 'Available')
+                                    ->whereDoesntHave('assignments', fn ($query) => $query
+                                        ->whereNull('released_at')
+                                        ->whereHas('subscriber'))
                                     ->orderBy('serial_number')
                                     ->get();
 
@@ -177,19 +163,38 @@ class SubscriberForm
                                     $modem->getKey() => "{$modem->serial_number} · {$modem->model} · {$modem->status}",
                                 ])->all();
                             })
+                            ->getOptionLabelUsing(function (mixed $value): ?string {
+                                if (blank($value)) {
+                                    return null;
+                                }
+
+                                $modem = Modem::query()->find($value);
+
+                                return $modem
+                                    ? "{$modem->serial_number} · {$modem->model} · Currently assigned"
+                                    : null;
+                            })
                             ->searchable()
                             ->live()
+                            ->hint(fn (Get $get): ?string => self::hasDuplicateModem($get)
+                                ? 'This modem is already selected for another package. Choose a different modem.'
+                                : null)
+                            ->hintColor(fn (Get $get): string => self::hasDuplicateModem($get) ? 'danger' : 'gray')
+                            ->rules([
+                                fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                    if (filled($value) && self::hasDuplicateModem($get)) {
+                                        $fail('This modem is already selected for another package. Choose a different modem.');
+                                    }
+                                },
+                            ])
+                            ->afterStateUpdated(fn (Set $set): mixed => $set('package_id', null))
                             ->default(null),
                         Select::make('package_id')
                             ->label('Compatible package')
                             ->options(function (Get $get): array {
                                 $modemId = $get('modem_id');
                                 if (blank($modemId)) {
-                                    return Package::query()
-                                        ->where('status', true)
-                                        ->orderBy('name')
-                                        ->pluck('name', 'package_id')
-                                        ->all();
+                                    return [];
                                 }
 
                                 $modem = Modem::query()->with('packages')->find($modemId);
@@ -205,7 +210,23 @@ class SubscriberForm
                                     ])
                                     ->all();
                             })
+                            ->getOptionLabelUsing(function (mixed $value): ?string {
+                                if (blank($value)) {
+                                    return null;
+                                }
+
+                                $package = Package::query()->find($value);
+
+                                return $package ? "{$package->name} · {$package->speed}" : null;
+                            })
                             ->searchable()
+                            ->disabled(fn (Get $get): bool => blank($get('modem_id')) || ! Modem::query()
+                                ->where('status', 'Available')
+                                ->whereDoesntHave('assignments', fn ($query) => $query
+                                    ->whereNull('released_at')
+                                    ->whereHas('subscriber'))
+                                ->exists())
+                            ->dehydrated()
                             ->required(fn (Get $get): bool => filled($get('modem_id')))
                             ->helperText('Selecting a modem limits this list to packages configured for that modem.'),
                     ])
@@ -279,5 +300,19 @@ class SubscriberForm
                     ->default('ACTIVE')
                     ->required(),
             ]);
+    }
+
+    private static function hasDuplicateModem(Get $get): bool
+    {
+        $modemId = $get('modem_id');
+        if (blank($modemId)) {
+            return false;
+        }
+
+        $services = collect($get('../') ?? []);
+
+        return $services
+            ->filter(fn (array $service): bool => (string) ($service['modem_id'] ?? '') === (string) $modemId)
+            ->count() > 1;
     }
 }

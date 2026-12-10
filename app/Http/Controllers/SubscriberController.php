@@ -329,8 +329,37 @@ class SubscriberController extends Controller
         $rawServices = $data['services'] ?? [];
         $selectedModemIds = [];
         $selectedPackageIds = [];
+        $availableModemsExist = Modem::query()
+            ->where('status', 'Available')
+            ->whereDoesntHave('assignments', fn ($query) => $query
+                ->whereNull('released_at')
+                ->whereHas('subscriber'))
+            ->exists();
+        $existingPackageIds = $subscriber->packageAssignments()
+            ->pluck('package_id')
+            ->map(fn (string $packageId): string => $packageId)
+            ->all();
+
+        if ($subscriber->package_id !== null) {
+            $existingPackageIds[] = (string) $subscriber->package_id;
+        }
 
         foreach ($rawServices as $index => $service) {
+            $packageId = $service['package_id'] ?? null;
+            $modemId = $service['modem_id'] ?? null;
+
+            if ($packageId && ! in_array((string) $packageId, $existingPackageIds, true) && ! $availableModemsExist) {
+                throw ValidationException::withMessages([
+                    "services.$index.package_id" => 'A package cannot be selected until a modem is available.',
+                ]);
+            }
+
+            if ($packageId && empty($modemId) && ! in_array((string) $packageId, $existingPackageIds, true)) {
+                throw ValidationException::withMessages([
+                    "services.$index.package_id" => 'Select an available modem before choosing a package.',
+                ]);
+            }
+
             if (! empty($service['modem_id']) && empty($service['package_id'])) {
                 throw ValidationException::withMessages([
                     "services.$index.package_id" => 'Choose a package for each selected modem.',

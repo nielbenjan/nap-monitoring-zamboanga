@@ -9,9 +9,36 @@ use App\Services\TurnstileVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 
 class SessionController extends Controller
 {
+    public function expired(Request $request): RedirectResponse
+    {
+        $role = $request->user()?->role ?? match ($request->string('portal')->toString()) {
+            'admin' => 'ADMIN',
+            'subscriber' => 'SUBSCRIBER',
+            default => 'STAFF',
+        };
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route(match ($role) {
+            'ADMIN' => 'filament.admin.auth.login',
+            'SUBSCRIBER' => 'subscriber.login',
+            default => 'filament.staff.auth.login',
+        }, ['session' => 'expired'])->with('status', 'Your session timed out. Please sign in again to continue.');
+    }
+
+    public function activity(Request $request): Response
+    {
+        $request->session()->put('security.last_activity', now()->timestamp);
+
+        return response()->noContent();
+    }
+
     public function home(Request $request): RedirectResponse
     {
         return $this->homeFor($request->user());

@@ -106,3 +106,4 @@
         }
     })();
 </script>
+@include('components.session-timeout-warning')

@@ -100,7 +100,7 @@
                     </button>
                 </div>
             </div>
-            <form class="portal-signout" method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form>
+            <form class="portal-signout" method="POST" action="{{ route('logout') }}">@csrf<input type="hidden" name="portal" value="subscriber"><button type="submit">Sign out</button></form>
         </div>
     </header>
 
@@ -195,6 +195,7 @@
             }
         }));
     </script>
+    @include('components.session-timeout-warning')
     @filamentScripts
 </body>
 </html>

@@ -40,8 +40,8 @@
                     <div class="nap-staff-login__panel-kicker">Secure Workspace - Subscriber</div>
                     <h2>Welcome back</h2>
                     <p>Sign in to view your service details and available internet packages.</p>
-                    @if (session('status'))
-                        <p role="status" class="nap-staff-login__notice">{{ session('status') }}</p>
+                    @if (session('status') || request()->query('session') === 'expired')
+                        <p role="status" class="nap-staff-login__notice">{{ session('status', 'Your session timed out. Please sign in again to continue.') }}</p>
                     @endif
                     @if ($errors->any())
                         <p role="alert" class="nap-staff-login__error" @if (str_starts_with($errors->first(), 'Too many login attempts. Try again in ')) data-login-lock-message @endif>{{ $errors->first() }}</p>

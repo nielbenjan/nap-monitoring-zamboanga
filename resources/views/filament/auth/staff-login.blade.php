@@ -28,8 +28,8 @@
                 <div class="nap-staff-login__panel-kicker">Secure Workspace - {{ $isAdminPanel ? 'Admin' : 'Staff' }}</div>
                 <h2>{{ $this->getHeading() }}</h2>
                 <p>Enter your staff account details to continue.</p>
-                @if (session('status'))
-                    <p role="status" class="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">{{ session('status') }}</p>
+                @if (session('status') || request()->query('session') === 'expired')
+                    <p role="status" class="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">{{ session('status', 'Your session timed out. Please sign in again to continue.') }}</p>
                 @endif
             </div>
 

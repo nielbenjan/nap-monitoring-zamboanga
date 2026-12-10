@@ -45,8 +45,10 @@ Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth'
 Route::redirect('/landing', '/')->name('landing');
 Route::get('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'challenge'])->name('two-factor.challenge');
 Route::post('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'verifyChallenge'])->middleware('throttle:3,1')->name('two-factor.challenge.verify');
+Route::get('/session/expired', [SessionController::class, 'expired'])->middleware('signed')->name('session.expired');
 
 Route::middleware('auth')->group(function (): void {
+    Route::post('/session/activity', [SessionController::class, 'activity'])->name('session.activity');
     Route::get('/two-factor', [TwoFactorAuthenticationController::class, 'show'])->name('two-factor.show');
     Route::post('/two-factor/setup', [TwoFactorAuthenticationController::class, 'startSetup'])->middleware('throttle:3,1')->name('two-factor.setup');
     Route::post('/two-factor/cancel-setup', [TwoFactorAuthenticationController::class, 'cancelSetup'])->name('two-factor.cancel-setup');

@@ -32,7 +32,18 @@ class UserProfileController extends Controller
         $subscriber = $user->role === 'SUBSCRIBER'
             ? $user->subscriber()->firstOrFail()
             : null;
-        $region = $request->input('region');
+        if (! $request->exists('region')) {
+            $request->merge(['region' => $subscriber !== null ? $subscriber->region : $user->region]);
+        }
+        if (! $request->exists('province')) {
+            $request->merge(['province' => $subscriber !== null ? $subscriber->province : $user->province]);
+        }
+        $region = $request->exists('region')
+            ? $request->input('region')
+            : ($subscriber?->region ?? $user->region);
+        $province = $request->exists('province')
+            ? $request->input('province')
+            : ($subscriber?->province ?? $user->province);
         $provinces = filled($region) ? config('ph_locations.'.$region, []) : [];
 
         $data = $request->validateWithBag('profile', [
@@ -44,6 +55,15 @@ class UserProfileController extends Controller
             'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'remove_profile_picture' => ['nullable', 'boolean'],
         ]);
+
+        $data['phone'] = array_key_exists('phone', $data)
+            ? $data['phone']
+            : ($subscriber !== null ? $subscriber->subscriber_phone : $user->phone);
+        $data['address'] = array_key_exists('address', $data)
+            ? $data['address']
+            : ($subscriber !== null ? $subscriber->subscriber_address : $user->address);
+        $data['region'] = array_key_exists('region', $data) ? $data['region'] : $region;
+        $data['province'] = array_key_exists('province', $data) ? $data['province'] : $province;
 
         $previousPicturePath = $user->profile_picture_path;
         $emailChanged = $user->email !== $data['email'];
