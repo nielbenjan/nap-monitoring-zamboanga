@@ -17,7 +17,7 @@ class EnsureSubscriber
     {
         $user = $request->user();
 
-        abort_unless($user?->is_active && $user->role === 'SUBSCRIBER' && $user->subscriber_id, 403);
+        abort_unless($user?->is_active && ! $user->is_locked && $user->role === 'SUBSCRIBER' && $user->subscriber_id, 403);
 
         return $next($request);
     }

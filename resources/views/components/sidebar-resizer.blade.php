@@ -54,7 +54,7 @@
         };
         const sidebarDefinitions = [
             { selector: '.fi-main-sidebar', kind: 'filament', minimum: 224, maximum: 420, initial: 256 },
-            { selector: '#subscriber-sidebar', kind: 'subscriber', minimum: 72, maximum: 360, initial: 72 },
+            { selector: '#subscriber-sidebar', kind: 'subscriber', minimum: 72, maximum: 360, initial: 256 },
             { selector: '#workspace-sidebar', kind: 'workspace', minimum: 224, maximum: 420, initial: 264 },
         ];
         const widths = new WeakMap();

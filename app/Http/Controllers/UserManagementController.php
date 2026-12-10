@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -48,6 +49,7 @@ class UserManagementController extends Controller
 
         return view('users', [
             'users' => $users->orderBy('name')->paginate(15)->withQueryString(),
+            'passwordPolicyDescription' => app(PasswordPolicy::class)->description(),
             'roles' => $roles,
             'assignableRoles' => $roles->where('is_active', true)->where('is_system', true)->where('role_key', '<>', 'ADMIN'),
             'filters' => [
@@ -58,13 +60,16 @@ class UserManagementController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PasswordPolicy $passwordPolicy): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:80'],
+            'middle_name' => ['nullable', 'string', 'max:80'],
+            'last_name' => ['required', 'string', 'max:80'],
+            'name_suffix' => ['nullable', 'string', 'max:10', Rule::in(array_keys(config('name_suffixes')))],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNotIn('role_key', ['ADMIN', 'SUBSCRIBER'])],
-            'password' => ['required', 'string', 'min:12', 'confirmed'],
+            'password' => ['required', 'string', $passwordPolicy->rules(), 'confirmed'],
         ]);
         abort_if($data['role'] === 'ADMIN', 403);
 
@@ -72,7 +77,11 @@ class UserManagementController extends Controller
         $department = Department::query()->where('code', $role->role_key)->where('status', 'ACTIVE')->firstOrFail();
 
         User::query()->create([
-            'name' => $data['name'],
+            'name' => User::formatStructuredName($data),
+            'first_name' => $data['first_name'],
+            'middle_name' => $data['middle_name'] ?? null,
+            'last_name' => $data['last_name'],
+            'name_suffix' => $data['name_suffix'] ?? null,
             'email' => $data['email'],
             'password' => $data['password'],
             'role' => $role->role_key,
@@ -83,17 +92,20 @@ class UserManagementController extends Controller
         return back()->with('success', 'User account created. Share the temporary password securely.');
     }
 
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(Request $request, User $user, PasswordPolicy $passwordPolicy): RedirectResponse
     {
         if ($user->role === 'SUBSCRIBER') {
             throw ValidationException::withMessages(['user' => 'Subscriber portal accounts are managed through their subscriber records.']);
         }
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:80'],
+            'middle_name' => ['nullable', 'string', 'max:80'],
+            'last_name' => ['required', 'string', 'max:80'],
+            'name_suffix' => ['nullable', 'string', 'max:10', Rule::in(array_keys(config('name_suffixes')))],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
             'role' => ['required', 'string', Rule::exists('roles', 'role_key')->where('is_active', true)->where('is_system', true)->whereNotIn('role_key', ['ADMIN', 'SUBSCRIBER'])],
-            'password' => ['nullable', 'string', 'min:12', 'confirmed'],
+            'password' => ['nullable', 'string', $passwordPolicy->rules(), 'confirmed'],
         ]);
 
         if ($user->role === 'ADMIN') {
@@ -104,7 +116,11 @@ class UserManagementController extends Controller
         $role = Role::query()->findOrFail($data['role']);
         $department = Department::query()->where('code', $role->role_key)->where('status', 'ACTIVE')->firstOrFail();
         $updates = [
-            'name' => $data['name'],
+            'name' => User::formatStructuredName($data),
+            'first_name' => $data['first_name'],
+            'middle_name' => $data['middle_name'] ?? null,
+            'last_name' => $data['last_name'],
+            'name_suffix' => $data['name_suffix'] ?? null,
             'email' => $data['email'],
             'role' => $role->role_key,
             'department_id' => $department?->department_id,

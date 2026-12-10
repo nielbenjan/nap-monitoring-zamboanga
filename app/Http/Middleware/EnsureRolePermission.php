@@ -12,7 +12,7 @@ class EnsureRolePermission
     {
         $user = $request->user();
         $permissions = explode('|', $permission);
-        $hasPermission = $user?->is_active && collect($permissions)->contains(
+        $hasPermission = $user?->is_active && ! $user->is_locked && collect($permissions)->contains(
             fn (string $requiredPermission): bool => $user->hasPermission($requiredPermission),
         );
 

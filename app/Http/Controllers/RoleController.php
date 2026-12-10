@@ -28,7 +28,7 @@ class RoleController extends Controller
             'name' => ['required', 'string', 'max:100', Rule::unique('roles', 'name')],
             'description' => ['nullable', 'string', 'max:255'],
             'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['string', Rule::in(['olts', 'lcps', 'naps', 'subscribers'])],
+            'permissions.*' => ['string', Rule::in(['olts', 'lcps', 'naps', 'subscribers', 'subscriber_dashboard', 'subscriber_packages', 'subscriber_profile'])],
         ]);
         Role::query()->create([
             'role_key' => $data['role_key'],
@@ -48,7 +48,7 @@ class RoleController extends Controller
             'description' => ['nullable', 'string', 'max:255'],
             'is_active' => ['required', 'boolean'],
             'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['string', Rule::in(['olts', 'lcps', 'naps', 'subscribers'])],
+            'permissions.*' => ['string', Rule::in(['olts', 'lcps', 'naps', 'subscribers', 'subscriber_dashboard', 'subscriber_packages', 'subscriber_profile'])],
         ]);
 
         if ($role->is_system && ! $data['is_active']) {
@@ -59,7 +59,7 @@ class RoleController extends Controller
             throw ValidationException::withMessages(['is_active' => 'Reassign this role’s users before deactivating it.']);
         }
 
-        if (in_array($role->role_key, ['ADMIN', 'SUBSCRIBER'], true)) {
+        if ($role->role_key === 'ADMIN') {
             unset($data['permissions']);
         } else {
             $data['permissions'] = $data['permissions'] ?? [];

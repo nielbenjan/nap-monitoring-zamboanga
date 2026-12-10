@@ -88,9 +88,9 @@ class LcpController extends Controller
                 ['label' => 'Address', 'value' => $lcp->address ?: 'Not provided'],
                 ['label' => 'Coordinates', 'value' => $lcp->latitude !== null && $lcp->longitude !== null ? $lcp->latitude.', '.$lcp->longitude : 'Not provided'],
                 ['label' => 'Status', 'value' => ucfirst(strtolower($lcp->status))],
-                ['label' => 'Created by', 'value' => $lcp->creator?->name ?? 'Unknown'],
+                ['label' => 'Created by', 'value' => $lcp->creator?->display_name ?? 'Unknown'],
                 ['label' => 'Created', 'value' => $lcp->created_at?->format('M j, Y g:i A') ?? 'Unknown'],
-                ['label' => 'Updated by', 'value' => $lcp->updater?->name ?? 'Not updated'],
+                ['label' => 'Updated by', 'value' => $lcp->updater?->display_name ?? 'Not updated'],
             ],
             'childrenLabel' => $canViewNaps ? 'Connected NAPs' : null,
             'children' => $canViewNaps ? $lcp->naps->map(fn (Nap $nap): array => [

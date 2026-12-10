@@ -20,14 +20,14 @@
             <div class="topbar-right">
                 <a href="{{ route('profile.edit') }}">Profile</a>
                 <a href="{{ route('two-factor.show') }}">Security</a>
-                <span><span class="user-name">{{ auth()->user()->name }}</span><small class="user-role">{{ auth()->user()->role_label }}</small></span>
+                <span><span class="user-name">{{ auth()->user()->display_name }}</span><small class="user-role">{{ auth()->user()->role_label }}</small></span>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button class="signout" type="submit">Sign out</button></form>
             </div>
         </header>
 
         <section class="content">
             <div class="eyebrow">Staff portal</div>
-            <h1 class="heading">Welcome, {{ auth()->user()->name }}</h1>
+            <h1 class="heading">Welcome, {{ auth()->user()->display_name }}</h1>
             <p class="intro">Your workspace is organized around the network tools available to your role.</p>
 
             <h2 class="section-title">Your workspaces</h2>

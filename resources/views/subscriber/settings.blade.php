@@ -48,13 +48,14 @@
                 </div>
                 <div class="grid content-start gap-2">
                     <label for="subscriber-new-password" class="text-sm font-medium text-gray-700 dark:text-gray-200">New password</label>
-                    <input id="subscriber-new-password" name="password" type="password" autocomplete="new-password" minlength="12" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <input id="subscriber-new-password" name="password" type="password" autocomplete="new-password" minlength="8" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ $passwordPolicyDescription }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400">Use at least 12 characters.</span>
                     @error('password', 'passwordChange')<p class="m-0 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
                 </div>
                 <div class="grid content-start gap-2">
                     <label for="subscriber-new-password-confirmation" class="text-sm font-medium text-gray-700 dark:text-gray-200">Confirm new password</label>
-                    <input id="subscriber-new-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                    <input id="subscriber-new-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                 </div>
             </div>
             <div class="flex justify-end border-t border-gray-200 pt-4 dark:border-gray-700"><button class="button primary" type="submit">Update password</button></div>
@@ -64,7 +65,11 @@
     <x-filament::section class="profile-settings-card" heading="Two-factor authentication" description="Protect sign-in with a one-time code from an authenticator app.">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <p class="m-0 text-sm text-gray-600 dark:text-gray-300">{{ $user->hasTwoFactorEnabled() ? 'Two-factor authentication is enabled.' : 'Two-factor authentication is currently disabled.' }}</p>
-            <a class="button primary" href="{{ route('two-factor.show') }}">Manage two-factor authentication</a>
+            @if ($twoFactorAvailable || $user->hasTwoFactorEnabled())
+                <a class="button primary" href="{{ route('two-factor.show') }}">Manage two-factor authentication</a>
+            @else
+                <p class="m-0 text-sm text-gray-500 dark:text-gray-400">Enrollment is currently disabled by your administrator.</p>
+            @endif
         </div>
     </x-filament::section>
 </main>

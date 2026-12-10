@@ -17,6 +17,40 @@
         .heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1.25rem;margin-bottom:1.4rem}.eyebrow{color:var(--blue);font-size:.65rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase}.heading h1{margin:.5rem 0 .35rem;color:var(--ink);font-size:1.85rem;letter-spacing:-.045em}.heading p,.muted{margin:0;color:var(--muted);font-size:.75rem;line-height:1.7}.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}.card{border:1px solid var(--line);border-radius:.9rem;background:var(--white);color:var(--ink);box-shadow:0 5px 18px rgb(23 52 84 / 5%)}.card-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:1rem 1.2rem;border-bottom:1px solid var(--line)}.card-head h2{margin:0;color:var(--ink);font-size:.82rem}.card-body{padding:1.2rem}.stat{padding:1.2rem}.stat span{color:var(--muted);font-size:.7rem}.stat strong{display:block;margin:.65rem 0 .3rem;color:var(--ink);font-size:1.45rem;letter-spacing:-.04em}.stat small{color:var(--muted);font-size:.65rem}.status{display:inline-flex;align-items:center;padding:.3rem .55rem;border-radius:999px;background:#e9f8f2;color:var(--green);font-size:.65rem;font-weight:700}.status.pending{background:#fff4df;color:#a36912}.button{display:inline-flex;min-height:2.5rem;align-items:center;justify-content:center;gap:.5rem;padding:0 .9rem;border:1px solid var(--line);border-radius:.55rem;background:var(--white);color:var(--muted);font-size:.7rem;font-weight:700;cursor:pointer}.button.primary{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 5px 13px #3978f626}.button:hover{filter:brightness(.98)}.field{display:grid;gap:.45rem;margin-top:1rem}.field label{color:#435872;font-size:.7rem;font-weight:650}.field input,.field textarea,.field select{width:100%;min-height:2.6rem;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.5rem;background:var(--white);color:var(--ink);font-size:.75rem}.field textarea{min-height:5.3rem;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:#75a0f6;outline:3px solid #3978f61a}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem}.notice{margin:0 0 1.1rem;padding:.75rem .9rem;border:1px solid #b7ead5;border-radius:.6rem;background:#effbf5;color:#137b5c;font-size:.7rem;line-height:1.6}.notice.error{border-color:#ffd0d6;background:#fff4f5;color:#ae3348}.actions{display:flex;justify-content:flex-end;gap:.55rem;margin-top:1.25rem}.package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}.package{display:flex;flex-direction:column;min-height:12rem;padding:1.2rem}.package h3{margin:0;color:var(--ink);font-size:.9rem}.package .speed{margin:.5rem 0;color:var(--blue);font-size:.75rem;font-weight:700}.package .price{margin:.45rem 0 .75rem;color:var(--ink);font-size:1.25rem;font-weight:760}.package p{flex:1;margin:0 0 .9rem;color:var(--muted);font-size:.7rem;line-height:1.6}.detail-list{display:grid;gap:.65rem}.detail{display:flex;justify-content:space-between;gap:1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line);font-size:.7rem}.detail span{color:var(--muted)}.detail strong{color:var(--ink);text-align:right}
         .dark .fi-section{border-color:#334154;background:#182332;color:#e7edf6}.dark .fi-section-header-heading,.dark .text-gray-950,.dark .text-gray-900,.dark .text-gray-800,.dark .text-gray-700{color:#e7edf6}.dark .text-gray-600,.dark .text-gray-500{color:#a8b5c5}.dark .border-gray-200,.dark .border-gray-300{border-color:#334154}.dark .bg-white{background:#182332}.dark .bg-gray-50{background:#131d2a}
         .portal-backdrop{display:none}
+        :root{--canvas:#f9fafb;--nap-subscriber-sidebar-width:16rem;--header-height:4rem}
+        body{font-size:.875rem}
+        .portal-topbar{min-height:var(--header-height);padding-inline:1.5rem}
+        .portal-brand-logo--dark{display:none}
+        .dark .portal-brand-logo--light{display:none}
+        .dark .portal-brand-logo--dark{display:block}
+        .portal-sidebar{padding:1rem .75rem;background:var(--white);box-shadow:1px 0 8px rgb(15 23 42 / 5%)}
+        .portal-sidebar nav{gap:.35rem}
+        .portal-nav-link{min-height:2.75rem;border-radius:.5rem;font-size:.875rem}
+        .portal-sidebar[data-sidebar-expanded="true"] .portal-nav-label{width:auto;flex:1 1 auto;opacity:1}
+        .portal-main{padding:.1rem clamp(1rem,2vw,2rem)}
+        .portal-main>main,.portal-main>main.profile-settings-page{width:min(1600px,100%);margin:1.5rem auto 3rem}
+        .heading{margin-bottom:1.35rem}
+        .heading h1{font-size:2rem;letter-spacing:-.04em}
+        .heading p,.muted{font-size:.875rem}
+        .card{border-radius:.75rem;box-shadow:0 1px 2px rgb(15 23 42 / 6%)}
+        .card-head{padding:1rem 1.25rem}
+        .card-head h2{font-size:1rem}
+        .card-body{padding:1.25rem}
+        .stat{padding:1.25rem}
+        .stat span{font-size:.8rem}
+        .stat strong{font-size:1.75rem}
+        .stat small,.detail{font-size:.8rem}
+        .stats-grid .stat:nth-child(1){border-color:transparent;background:#1769e0;color:#fff}
+        .stats-grid .stat:nth-child(2){border-color:transparent;background:#168653;color:#fff}
+        .stats-grid .stat:nth-child(3){border-color:transparent;background:#08aeca;color:#fff}
+        .stats-grid .stat :is(span,strong,small){color:#fff}
+        .package{border-radius:.75rem}
+        .package h3{font-size:1rem}
+        .package .price{font-size:1.4rem}
+        .button{min-height:2.5rem;font-size:.8rem}
+        .dark .portal-sidebar{border-color:#334154;background:#111827}
+        .dark .portal-nav-link{color:#a8b5c5}
+        .dark .portal-nav-link:hover,.dark .portal-nav-link[aria-current="page"]{background:#22334d;color:#9cc3ff}
         @media(max-width:900px){.stats-grid,.package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-location{display:none}}
         @media(max-width:767px){:root{--header-height:3.8rem;--sidebar-collapsed:0rem}.portal-topbar{padding-inline:.7rem}.portal-topbar__start,.portal-topbar__end{gap:.35rem}.portal-brand{gap:.45rem}.portal-brand img{height:1.65rem;max-width:7rem}.portal-brand__name{font-size:.7rem}.portal-user__name{display:none}.portal-sidebar{width:min(15rem,82vw);transform:translateX(-105%);border-right-color:var(--line);background:var(--white);box-shadow:0 12px 32px rgb(15 23 42 / 18%);transition:transform 180ms ease}.portal-sidebar nav{gap:.35rem}.portal-sidebar .portal-nav-label{width:auto;flex:1 1 auto;opacity:1}.portal-sidebar.is-mobile-open{transform:translateX(0)}.portal-main{margin-left:0;padding:.1rem .4rem}.portal-main>main{width:calc(100% - 1rem);margin:1.2rem auto 2rem}.portal-main>main.profile-settings-page{width:calc(100% - 1rem)}.profile-settings-grid{grid-template-columns:minmax(0,1fr)}.portal-menu-toggle{width:2rem;flex-basis:2rem}.portal-backdrop{position:fixed;inset:var(--header-height) 0 0;z-index:40;border:0;background:rgb(11 23 38 / 40%)}.portal-backdrop.is-visible{display:block}.stats-grid,.package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:1.6rem}}
         @media(max-width:520px){.stats-grid,.package-grid,.form-grid{grid-template-columns:1fr}.portal-brand__divider,.portal-location,.portal-user__name{display:none}.portal-user__avatar{width:1.8rem;height:1.8rem}.portal-topbar__end{gap:.2rem}.auth-card{padding:1.45rem}}
@@ -42,7 +76,8 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
             <a class="portal-brand" href="{{ route('subscriber.dashboard') }}" aria-label="NAP Monitoring System subscriber portal">
-                <img src="{{ asset('images/parasat-logo-black.png') }}" alt="Parasat HD">
+                <img class="portal-brand-logo portal-brand-logo--light" src="{{ asset('images/parasat-logo-black.png') }}" alt="Parasat HD">
+                <img class="portal-brand-logo portal-brand-logo--dark" src="{{ asset('images/parasat-logo-white.png') }}" alt="">
                 <span class="portal-brand__divider" aria-hidden="true"></span>
                 <span class="portal-brand__name">NAP Monitoring System</span>
             </a>
@@ -51,11 +86,11 @@
             <span class="portal-location"><x-filament::icon icon="heroicon-o-map-pin" /> Zamboanga</span>
             <div class="portal-account">
                 <button class="portal-account-trigger" id="subscriber-account-toggle" type="button" aria-label="Open profile and settings menu" aria-expanded="false" aria-controls="subscriber-account-menu">
-                    <span class="portal-user"><span class="portal-user__avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</span><span class="portal-user__name">{{ $user->name }}</span></span>
+                    <span class="portal-user"><span class="portal-user__avatar">{{ strtoupper(substr($user->display_name, 0, 1)) }}</span><span class="portal-user__name">{{ $user->display_name }}</span></span>
                     <svg class="portal-account-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
                 <div class="portal-account-menu" id="subscriber-account-menu" hidden>
-                    <div class="portal-account-menu__identity"><strong>{{ $user->name }}</strong><span>{{ $user->email }}</span></div>
+                    <div class="portal-account-menu__identity"><strong>{{ $user->display_name }}</strong><span>{{ $user->email }}</span></div>
                     <a href="{{ route('subscriber.profile') }}" @if (request()->routeIs('subscriber.profile')) aria-current="page" @endif><x-filament::icon icon="heroicon-o-user-circle" />Profile</a>
                     <a href="{{ route('subscriber.settings') }}" @if (request()->routeIs('subscriber.settings')) aria-current="page" @endif><x-filament::icon icon="heroicon-o-cog-6-tooth" />Settings</a>
                     <button class="portal-theme-toggle" id="subscriber-theme-toggle" data-subscriber-theme-toggle type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch theme">

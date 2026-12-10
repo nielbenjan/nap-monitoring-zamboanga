@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminSecuritySettingsController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\FirstAdminController;
 use App\Http\Controllers\LcpController;
@@ -34,7 +35,7 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/subscriber/login', [SubscriberPortalController::class, 'authenticate'])->name('subscriber.login.store');
     Route::get('/subscriber/register', [SubscriberPortalController::class, 'register'])->name('subscriber.register');
     Route::post('/subscriber/register', [SubscriberPortalController::class, 'store'])->middleware('throttle:3,1')->name('subscriber.register.store');
-    Route::get('/login', fn () => redirect()->route('filament.admin.auth.login'))->name('login');
+    Route::get('/login', fn () => redirect()->route('filament.staff.auth.login'))->name('login');
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
     Route::get('/setup', [FirstAdminController::class, 'create'])->name('setup');
     Route::post('/setup', [FirstAdminController::class, 'store'])->middleware('throttle:3,1')->name('setup.store');
@@ -51,9 +52,11 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/two-factor/cancel-setup', [TwoFactorAuthenticationController::class, 'cancelSetup'])->name('two-factor.cancel-setup');
     Route::post('/two-factor/confirm', [TwoFactorAuthenticationController::class, 'confirmSetup'])->middleware('throttle:3,1')->name('two-factor.confirm');
     Route::delete('/two-factor', [TwoFactorAuthenticationController::class, 'disable'])->middleware('throttle:3,1')->name('two-factor.disable');
-    Route::get('/staff/dashboard', fn () => view('staff.dashboard'))
+    Route::get('/staff/dashboard', fn () => redirect()->route('filament.staff.pages.dashboard'))
         ->middleware(EnsureStaff::class)
         ->name('staff.dashboard');
+
+    $staffPanelResourceRoute = static fn (): string => auth()->user()?->role === 'ADMIN' ? 'admin' : 'staff';
 
     Route::middleware(EnsureRolePermission::class.':olts|lcps|naps')->prefix('location-lookup')->name('location-lookup.')->group(function (): void {
         Route::get('/search', [LocationLookupController::class, 'search'])->name('search');
@@ -65,16 +68,19 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
 
     Route::prefix('subscriber')->name('subscriber.')->middleware(EnsureSubscriber::class)->group(function (): void {
-        Route::get('/dashboard', [SubscriberPortalController::class, 'dashboard'])->name('dashboard');
-        Route::get('/packages', [SubscriberPortalController::class, 'packages'])->name('packages');
-        Route::patch('/package', [SubscriberPortalController::class, 'updatePackage'])->name('package.update');
-        Route::get('/profile', [SubscriberPortalController::class, 'profile'])->name('profile');
-        Route::get('/settings', [SubscriberPortalController::class, 'settings'])->name('settings');
-        Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
-        Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
+        Route::get('/dashboard', [SubscriberPortalController::class, 'dashboard'])->middleware(EnsureRolePermission::class.':subscriber_dashboard')->name('dashboard');
+        Route::get('/packages', [SubscriberPortalController::class, 'packages'])->middleware(EnsureRolePermission::class.':subscriber_packages')->name('packages');
+        Route::patch('/package', [SubscriberPortalController::class, 'updatePackage'])->middleware(EnsureRolePermission::class.':subscriber_packages')->name('package.update');
+        Route::get('/profile', [SubscriberPortalController::class, 'profile'])->middleware(EnsureRolePermission::class.':subscriber_profile')->name('profile');
+        Route::get('/settings', [SubscriberPortalController::class, 'settings'])->middleware(EnsureRolePermission::class.':subscriber_profile')->name('settings');
+        Route::patch('/profile', [UserProfileController::class, 'update'])->middleware(EnsureRolePermission::class.':subscriber_profile')->name('profile.update');
+        Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware([EnsureRolePermission::class.':subscriber_profile', 'throttle:5,1'])->name('profile.password.update');
     });
 
     Route::middleware(EnsureAdministrator::class)->group(function (): void {
+        Route::put('/admin/security-settings', [AdminSecuritySettingsController::class, 'update'])->name('admin.security.update');
+        Route::patch('/admin/security-accounts/{user}', [AdminSecuritySettingsController::class, 'updateAccount'])->name('admin.security.accounts.update');
+        Route::put('/admin/security-roles/{role}', [AdminSecuritySettingsController::class, 'updateRole'])->name('admin.security.roles.update');
         Route::get('/dashboard', fn () => redirect()->route('filament.admin.pages.dashboard'))->name('dashboard');
         Route::get('/password-reset-approvals', [PasswordResetApprovalController::class, 'index'])->name('password-reset-approvals.index');
         Route::post('/password-reset-approvals/{passwordResetRequest}/approve', [PasswordResetApprovalController::class, 'approve'])->name('password-reset-approvals.approve');
@@ -102,23 +108,23 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/roles/users/{user}', [RoleController::class, 'assign'])->name('roles.assign');
     });
 
-    Route::get('/modems', fn () => redirect()->route('filament.admin.resources.modems.index'))->middleware(EnsureRolePermission::class.':lcps|naps|subscribers')->name('modems.index');
-    Route::get('/modems/create', fn () => redirect()->route('filament.admin.resources.modems.index', ['action' => 'create']))->middleware(EnsureRolePermission::class.':lcps|naps|subscribers')->name('modems.create');
+    Route::get('/modems', fn () => redirect()->route('filament.'.$staffPanelResourceRoute().'.resources.modems.index'))->middleware(EnsureRolePermission::class.':lcps|naps|subscribers')->name('modems.index');
+    Route::get('/modems/create', fn () => redirect()->route('filament.'.$staffPanelResourceRoute().'.resources.modems.index', ['action' => 'create']))->middleware(EnsureRolePermission::class.':lcps|naps|subscribers')->name('modems.create');
     Route::resource('/modems', ModemController::class)->only(['store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':lcps|naps|subscribers');
 
-    Route::get('/olts', fn () => redirect()->route('filament.admin.resources.olts.index'))->middleware(EnsureRolePermission::class.':olts')->name('olts.index');
+    Route::get('/olts', fn () => redirect()->route('filament.'.$staffPanelResourceRoute().'.resources.olts.index'))->middleware(EnsureRolePermission::class.':olts')->name('olts.index');
     Route::patch('/olts/{olt}/status', [OltController::class, 'toggleStatus'])->middleware(EnsureRolePermission::class.':olts')->name('olts.status');
     Route::resource('/olts', OltController::class)->only(['store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':olts');
     Route::get('/olts/{olt}/details', [OltController::class, 'details'])->middleware(EnsureRolePermission::class.':olts')->name('olts.details');
-    Route::get('/lcps', fn () => redirect()->route('filament.admin.resources.lcps.index'))->middleware(EnsureRolePermission::class.':lcps')->name('lcps.index');
+    Route::get('/lcps', fn () => redirect()->route('filament.'.$staffPanelResourceRoute().'.resources.lcps.index'))->middleware(EnsureRolePermission::class.':lcps')->name('lcps.index');
     Route::patch('/lcps/{lcp}/status', [LcpController::class, 'toggleStatus'])->middleware(EnsureRolePermission::class.':lcps')->name('lcps.status');
     Route::resource('/lcps', LcpController::class)->only(['store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':lcps');
     Route::get('/lcps/{lcp}/details', [LcpController::class, 'details'])->middleware(EnsureRolePermission::class.':lcps')->name('lcps.details');
-    Route::get('/naps', fn () => redirect()->route('filament.admin.resources.naps.index'))->middleware(EnsureRolePermission::class.':naps')->name('naps.index');
+    Route::get('/naps', fn () => redirect()->route('filament.'.$staffPanelResourceRoute().'.resources.naps.index'))->middleware(EnsureRolePermission::class.':naps')->name('naps.index');
     Route::resource('/naps', NapController::class)->only(['store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':naps');
     Route::get('/naps/{nap}/details', [NapController::class, 'details'])->middleware(EnsureRolePermission::class.':naps')->name('naps.details');
     Route::get('/subscribers/{subscriber}/details', [SubscriberController::class, 'details'])->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.details');
     Route::post('/subscribers/{subscriber}/restore', [SubscriberController::class, 'restore'])->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.restore');
-    Route::get('/subscribers', fn () => redirect()->route('filament.admin.resources.subscribers.index'))->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.index');
+    Route::get('/subscribers', fn () => redirect()->route('filament.'.$staffPanelResourceRoute().'.resources.subscribers.index'))->middleware(EnsureRolePermission::class.':subscribers')->name('subscribers.index');
     Route::resource('/subscribers', SubscriberController::class)->only(['store', 'update', 'destroy'])->middleware(EnsureRolePermission::class.':subscribers');
 });

@@ -26,17 +26,17 @@
             <div class="grid justify-items-center gap-4 text-center">
                 <div class="relative">
                     @if ($user->getFilamentAvatarUrl())
-                        <img id="subscriber-profile-picture-preview" data-profile-picture-preview src="{{ $user->getFilamentAvatarUrl() }}" alt="{{ $user->name }} profile picture" class="size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
-                        <span id="subscriber-profile-picture-fallback" data-profile-picture-fallback class="hidden size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
+                        <img id="subscriber-profile-picture-preview" data-profile-picture-preview src="{{ $user->getFilamentAvatarUrl() }}" alt="{{ $user->display_name }} profile picture" class="size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
+                        <span id="subscriber-profile-picture-fallback" data-profile-picture-fallback class="hidden size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->display_name, 0, 2)) }}</span>
                     @else
-                        <span id="subscriber-profile-picture-fallback" data-profile-picture-fallback class="grid size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
-                        <img id="subscriber-profile-picture-preview" data-profile-picture-preview alt="{{ $user->name }} profile picture" class="hidden size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
+                        <span id="subscriber-profile-picture-fallback" data-profile-picture-fallback class="grid size-36 place-items-center rounded-full border-4 border-blue-100 bg-blue-50 text-4xl font-semibold text-blue-700 dark:border-blue-950 dark:bg-blue-950 dark:text-blue-200">{{ strtoupper(substr($user->display_name, 0, 2)) }}</span>
+                        <img id="subscriber-profile-picture-preview" data-profile-picture-preview alt="{{ $user->display_name }} profile picture" class="hidden size-36 rounded-full border-4 border-blue-100 object-cover shadow-sm dark:border-blue-950">
                     @endif
                     <button type="button" data-subscriber-profile-camera aria-label="Change profile picture" title="Change profile picture" class="absolute bottom-1 right-1 grid size-10 place-items-center rounded-full bg-blue-600 text-white shadow-md transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"><x-filament::icon icon="heroicon-o-camera" class="size-5" /></button>
                 </div>
                 <div class="grid justify-items-center gap-2">
                     <div class="flex items-center justify-center gap-2">
-                        <h2 class="m-0 text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ $user->name }}</h2>
+                        <h2 class="m-0 text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ $user->display_name }}</h2>
                         <button type="button" data-subscriber-edit-toggle aria-label="Edit profile information" title="Edit profile information" class="grid size-8 place-items-center rounded-lg text-blue-600 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-blue-400 dark:hover:bg-gray-800"><x-filament::icon icon="heroicon-o-pencil-square" class="size-5" /></button>
                     </div>
                     <span class="rounded-full bg-blue-100 px-4 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">Subscriber</span>
@@ -59,7 +59,7 @@
 
             <x-filament::section class="profile-settings-card" id="subscriber-personal-information" heading="Personal information" description="Your full name and account status cannot be changed here.">
                 <dl class="grid gap-3">
-                    @foreach ([['Full name', $subscriber->subscriber_name], ['Assigned role', 'Subscriber'], ['Account status', $user->is_active ? 'Active' : 'Inactive']] as [$label, $value])
+                    @foreach ([['Full name', $subscriber->display_name], ['Assigned role', 'Subscriber'], ['Account status', $user->is_active ? 'Active' : 'Inactive']] as [$label, $value])
                         <div class="grid grid-cols-[minmax(8rem,.8fr)_minmax(0,1.2fr)_auto] items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900 max-sm:grid-cols-[minmax(0,1fr)_auto]">
                             <dt class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $label }}</dt>
                             <dd class="m-0 text-sm text-gray-950 dark:text-white max-sm:col-start-1 max-sm:row-start-2">{{ $value }}</dd>
@@ -69,8 +69,8 @@
                 </dl>
             </x-filament::section>
 
-            <x-filament::section class="profile-settings-card" id="subscriber-contact-information" heading="Contact information" description="Use the pencil icon beside your name to edit your contact details and profile picture.">
-                <form id="subscriber-profile-form" method="POST" action="{{ route('subscriber.profile.update') }}" enctype="multipart/form-data" class="grid gap-5">
+            <x-filament::section class="profile-settings-card scroll-mt-24" id="subscriber-contact-information" heading="Contact information" description="Use the pencil icon beside your name to edit your contact details and profile picture.">
+                <form id="subscriber-profile-form" method="POST" action="{{ route('subscriber.profile.update') }}" enctype="multipart/form-data" class="grid gap-5" data-ph-location-fields>
                     @csrf
                     @method('PATCH')
                     <div class="grid gap-4">
@@ -89,12 +89,14 @@
                         </div>
                         <div class="grid items-start gap-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center">
                             <label for="phone" class="text-sm font-medium text-gray-800 dark:text-gray-200">Contact number</label>
-                            <div class="grid gap-1.5"><input id="phone" name="phone" type="tel" value="{{ old('phone', $subscriber->subscriber_phone) }}" autocomplete="tel" maxlength="30" data-subscriber-editable @disabled(! $isEditing) class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:disabled:bg-gray-900 dark:disabled:text-gray-400">@error('phone', 'profile')<span class="text-xs text-red-600 dark:text-red-400">{{ $message }}</span>@enderror</div>
+                            <div class="grid gap-1.5"><input id="phone" name="phone" type="tel" value="{{ old('phone', $subscriber->subscriber_phone) }}" autocomplete="tel" inputmode="numeric" pattern="[0-9]*" maxlength="11" onbeforeinput="if (event.data && /[^0-9]/.test(event.data)) event.preventDefault()" onkeydown="if (event.key.length === 1 && !/[0-9]/.test(event.key) && !event.ctrlKey && !event.metaKey) event.preventDefault()" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)" data-subscriber-editable @disabled(! $isEditing) class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:disabled:bg-gray-900 dark:disabled:text-gray-400">@error('phone', 'profile')<span class="text-xs text-red-600 dark:text-red-400">{{ $message }}</span>@enderror</div>
                         </div>
                         <div class="grid items-start gap-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center">
                             <label for="address" class="text-sm font-medium text-gray-800 dark:text-gray-200">Home / service address</label>
                             <div class="grid gap-1.5"><textarea id="address" name="address" autocomplete="street-address" maxlength="255" rows="2" data-subscriber-editable @disabled(! $isEditing) class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:disabled:bg-gray-900 dark:disabled:text-gray-400">{{ old('address', $subscriber->subscriber_address) }}</textarea>@error('address', 'profile')<span class="text-xs text-red-600 dark:text-red-400">{{ $message }}</span>@enderror</div>
                         </div>
+                        <div class="grid items-start gap-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center"><label for="region" class="text-sm font-medium text-gray-800 dark:text-gray-200">Region</label><select id="region" name="region" data-ph-region data-subscriber-editable @disabled(! $isEditing) class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:disabled:bg-gray-900 dark:disabled:text-gray-400"><option value="">Select a region</option>@foreach (array_keys(config('ph_locations')) as $region)<option value="{{ $region }}" @selected(old('region', $subscriber->region) === $region)>{{ $region }}</option>@endforeach</select></div>
+                        <div class="grid items-start gap-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center"><label for="province" class="text-sm font-medium text-gray-800 dark:text-gray-200">Province</label><select id="province" name="province" data-ph-province data-selected-province="{{ old('province', $subscriber->province) }}" data-subscriber-editable @disabled(! $isEditing || blank(old('region', $subscriber->region)) || config('ph_locations.'.old('region', $subscriber->region), []) === []) class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-950 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:disabled:bg-gray-900 dark:disabled:text-gray-400"><option value="">Select a region first</option></select></div>
                     </div>
                     <div class="flex justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700" @unless ($isEditing) hidden @endunless data-subscriber-edit-actions>
                         <button class="button" type="button" data-subscriber-edit-cancel>Cancel</button>
@@ -108,6 +110,7 @@
 </main>
 
 @include('components.profile-picture-editor')
+@include('components.philippine-location-script')
 
 <script>
     const subscriberProfileForm = document.getElementById('subscriber-profile-form');
@@ -148,6 +151,10 @@
         const isEditing = subscriberProfileForm.querySelector('[data-subscriber-editable]').disabled;
         if (!isEditing) resetSubscriberProfileForm();
         setSubscriberProfileEditing(isEditing);
+
+        if (isEditing) {
+            document.getElementById('subscriber-contact-information')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     }));
 
     document.querySelector('[data-subscriber-profile-camera]')?.addEventListener('click', () => {

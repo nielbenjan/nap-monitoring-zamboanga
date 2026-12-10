@@ -71,13 +71,13 @@ class SubscriberController extends Controller
             ['label' => 'Billing frequency', 'value' => ucfirst(str_replace('_', ' ', $subscriber->billing_frequency))],
             ['label' => 'Payment terms', 'value' => ucfirst($subscriber->payment_terms)],
             ['label' => 'Green tag', 'value' => $subscriber->green_tag !== null ? (string) $subscriber->green_tag : 'None'],
-            ['label' => 'Created by', 'value' => $subscriber->creator?->name ?? 'Unknown'],
+            ['label' => 'Created by', 'value' => $subscriber->creator?->display_name ?? 'Unknown'],
             ['label' => 'Created', 'value' => $subscriber->created_at?->format('M j, Y g:i A') ?? 'Unknown'],
             ['label' => 'Portal account', 'value' => $subscriber->portalAccount?->email ?? 'No linked portal account'],
         ]);
 
         return response()->json([
-            'title' => $subscriber->subscriber_name,
+            'title' => $subscriber->display_name,
             'kind' => 'Subscriber',
             'fields' => $fields,
             'childrenLabel' => null,
@@ -155,6 +155,15 @@ class SubscriberController extends Controller
             $lockedSubscriber = Subscriber::query()->lockForUpdate()->findOrFail($subscriber->getKey());
             $this->synchronizeAssignments($data, $lockedSubscriber);
             $lockedSubscriber->update($data);
+            $lockedSubscriber->portalAccount()->update([
+                'name' => $data['subscriber_name'],
+                'first_name' => $data['first_name'],
+                'middle_name' => $data['middle_name'] ?? null,
+                'last_name' => $data['last_name'],
+                'name_suffix' => $data['name_suffix'] ?? null,
+                'region' => $data['region'],
+                'province' => $data['province'] ?? null,
+            ]);
         });
 
         return back()->with('success', 'Subscriber updated.');
@@ -254,11 +263,18 @@ class SubscriberController extends Controller
     /** @return array<string, mixed> */
     private function validatedData(Request $request): array
     {
+        $region = $request->input('region');
+        $provinces = filled($region) ? config('ph_locations.'.$region, []) : [];
         $data = $request->validate([
             'account_no' => ['nullable', 'string', 'size:6', 'regex:/^[0-9]+$/'],
             'serial_no' => ['nullable', 'string', 'max:50'],
-            'subscriber_name' => ['required', 'string', 'max:100'],
-            'subscriber_phone' => ['nullable', 'string', 'max:20'],
+            'first_name' => ['required', 'string', 'max:32'],
+            'middle_name' => ['nullable', 'string', 'max:32'],
+            'last_name' => ['required', 'string', 'max:32'],
+            'name_suffix' => ['nullable', 'string', 'max:10', Rule::in(array_keys(config('name_suffixes')))],
+            'region' => ['required', 'string', Rule::in(array_keys(config('ph_locations')))],
+            'province' => [Rule::requiredIf($region !== 'National Capital Region (NCR)'), 'nullable', 'string', Rule::in($provinces)],
+            'subscriber_phone' => ['nullable', 'string', 'max:11', 'regex:/^[0-9]{1,11}$/'],
             'subscriber_email' => ['nullable', 'email', 'max:100'],
             'subscriber_address' => ['nullable', 'string', 'max:255'],
             'nap_id' => ['nullable', 'string', 'exists:naps,nap_id'],
@@ -275,6 +291,7 @@ class SubscriberController extends Controller
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
+        $data['subscriber_name'] = Subscriber::formatStructuredName($data);
 
         $selectedModemIds = [];
         $selectedPackageIds = [];

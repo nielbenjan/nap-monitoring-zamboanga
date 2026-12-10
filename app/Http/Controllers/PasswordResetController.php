@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PasswordResetRequest as PasswordResetApproval;
 use App\Models\User;
+use App\Services\PasswordPolicy;
 use App\Services\PasswordResetAccountResolver;
 use App\Services\TurnstileVerifier;
 use Filament\Actions\Action;
@@ -20,7 +21,7 @@ use Throwable;
 
 class PasswordResetController extends Controller
 {
-    public function request(Request $request): View
+    public function request(Request $request, PasswordPolicy $passwordPolicy): View
     {
         $portal = $request->query('portal') === 'staff' ? 'staff' : 'subscriber';
 
@@ -28,8 +29,9 @@ class PasswordResetController extends Controller
             'portal' => $portal,
             'signInUrl' => $portal === 'subscriber'
                 ? route('subscriber.login')
-                : route('filament.admin.auth.login'),
+                : route('filament.staff.auth.login'),
             'signUpUrl' => $portal === 'subscriber' ? route('subscriber.register') : null,
+            'passwordPolicyDescription' => $passwordPolicy->description(),
         ]);
     }
 
@@ -81,20 +83,21 @@ class PasswordResetController extends Controller
             ->with('status', 'Your request has been sent to an administrator for review. If approved, you will receive a password reset link by email.');
     }
 
-    public function reset(Request $request, string $token): View
+    public function reset(Request $request, string $token, PasswordPolicy $passwordPolicy): View
     {
         return view('auth.password.reset', [
             'email' => $request->query('email'),
             'token' => $token,
+            'passwordPolicyDescription' => $passwordPolicy->description(),
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, PasswordPolicy $passwordPolicy): RedirectResponse
     {
         $credentials = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email', 'max:255'],
-            'password' => ['required', 'string', 'min:12', 'confirmed'],
+            'password' => ['required', 'string', $passwordPolicy->rules(), 'confirmed'],
         ]);
         $role = null;
 
@@ -111,7 +114,7 @@ class PasswordResetController extends Controller
         if ($status === Password::PASSWORD_RESET) {
             $route = $role === 'SUBSCRIBER'
                 ? 'subscriber.login'
-                : 'filament.admin.auth.login';
+                : ($role === 'ADMIN' ? 'filament.admin.auth.login' : 'filament.staff.auth.login');
 
             return redirect()->route($route)->with('status', 'Your password has been reset. You can now sign in.');
         }
@@ -135,7 +138,7 @@ class PasswordResetController extends Controller
 
         FilamentNotification::make()
             ->title('Password reset request')
-            ->body(($user?->name ? "{$user->name} requested a password reset." : 'A password reset was requested.')." Email: {$email}")
+            ->body(($user?->display_name ? "{$user->display_name} requested a password reset." : 'A password reset was requested.')." Email: {$email}")
             ->icon('heroicon-o-key')
             ->warning()
             ->actions([

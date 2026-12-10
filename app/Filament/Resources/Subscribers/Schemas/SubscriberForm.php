@@ -13,6 +13,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class SubscriberForm
@@ -30,7 +31,9 @@ class SubscriberForm
                     ->extraInputAttributes([
                         'inputmode' => 'numeric',
                         'pattern' => '[0-9]*',
-                        'x-on:input' => '$event.target.value = $event.target.value.replace(/[^0-9]/g, "")',
+                        'onbeforeinput' => 'if (event.data && /[^0-9]/.test(event.data)) event.preventDefault()',
+                        'onkeydown' => 'if (event.key.length === 1 && !/[0-9]/.test(event.key) && !event.ctrlKey && !event.metaKey) event.preventDefault()',
+                        'oninput' => 'this.value = this.value.replace(/[^0-9]/g, "").slice(0, 6)',
                     ])
                     ->default(null),
                 TextInput::make('serial_no')
@@ -82,14 +85,34 @@ class SubscriberForm
                         },
                     ])
                     ->default(null),
-                TextInput::make('subscriber_name')
-                    ->label('Subscriber name')
+                TextInput::make('first_name')
+                    ->label('First name')
                     ->required()
-                    ->maxLength(100),
+                    ->maxLength(32),
+                TextInput::make('middle_name')
+                    ->label('Middle name')
+                    ->maxLength(32),
+                TextInput::make('last_name')
+                    ->label('Last name')
+                    ->required()
+                    ->maxLength(32),
+                Select::make('name_suffix')
+                    ->label('Name suffix')
+                    ->options(config('name_suffixes'))
+                    ->placeholder('None')
+                    ->native(false),
                 TextInput::make('subscriber_phone')
                     ->label('Phone number')
                     ->tel()
-                    ->maxLength(20)
+                    ->maxLength(11)
+                    ->rule('regex:/^[0-9]{1,11}$/')
+                    ->extraInputAttributes([
+                        'inputmode' => 'numeric',
+                        'pattern' => '[0-9]*',
+                        'onbeforeinput' => 'if (event.data && /[^0-9]/.test(event.data)) event.preventDefault()',
+                        'onkeydown' => 'if (event.key.length === 1 && !/[0-9]/.test(event.key) && !event.ctrlKey && !event.metaKey) event.preventDefault()',
+                        'oninput' => 'this.value = this.value.replace(/[^0-9]/g, "").slice(0, 11)',
+                    ])
                     ->default(null),
                 TextInput::make('subscriber_email')
                     ->label('Email address')
@@ -97,9 +120,22 @@ class SubscriberForm
                     ->maxLength(100)
                     ->default(null),
                 TextInput::make('subscriber_address')
-                    ->label('Address')
+                    ->label('Street / local address')
                     ->maxLength(255)
                     ->default(null),
+                Select::make('region')
+                    ->placeholder('Select a region')
+                    ->options(array_combine(array_keys(config('ph_locations')), array_keys(config('ph_locations'))))
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set): mixed => $set('province', null)),
+                Select::make('province')
+                    ->options(fn (Get $get): array => collect(config('ph_locations.'.$get('region'), []))
+                        ->mapWithKeys(fn (string $province): array => [$province => $province])
+                        ->all())
+                    ->required(fn (Get $get): bool => filled($get('region')) && $get('region') !== 'National Capital Region (NCR)')
+                    ->disabled(fn (Get $get): bool => blank($get('region')) || config('ph_locations.'.$get('region'), []) === [])
+                    ->placeholder(fn (Get $get): string => $get('region') === 'National Capital Region (NCR)' ? 'No province for this region' : 'Select a province'),
                 TextInput::make('latitude')
                     ->numeric()
                     ->minValue(-90)

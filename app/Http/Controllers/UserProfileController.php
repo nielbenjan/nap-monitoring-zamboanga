@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,15 @@ class UserProfileController extends Controller
         $subscriber = $user->role === 'SUBSCRIBER'
             ? $user->subscriber()->firstOrFail()
             : null;
+        $region = $request->input('region');
+        $provinces = filled($region) ? config('ph_locations.'.$region, []) : [];
 
         $data = $request->validateWithBag('profile', [
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:11', 'regex:/^[0-9]{1,11}$/'],
             'address' => ['nullable', 'string', 'max:255'],
+            'region' => ['nullable', 'string', Rule::in(array_keys(config('ph_locations')))],
+            'province' => [Rule::requiredIf(filled($region) && $region !== 'National Capital Region (NCR)'), 'nullable', 'string', Rule::in($provinces)],
             'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'remove_profile_picture' => ['nullable', 'boolean'],
         ]);
@@ -61,6 +66,8 @@ class UserProfileController extends Controller
                     $user->phone = $data['phone'] ?? null;
                     $user->address = $data['address'] ?? null;
                 }
+                $user->region = $data['region'] ?? null;
+                $user->province = $data['province'] ?? null;
 
                 if ($newPicturePath !== null) {
                     $user->profile_picture_path = $newPicturePath;
@@ -75,6 +82,8 @@ class UserProfileController extends Controller
                         'subscriber_email' => $data['email'],
                         'subscriber_phone' => $data['phone'] ?? null,
                         'subscriber_address' => $data['address'] ?? null,
+                        'region' => $data['region'] ?? null,
+                        'province' => $data['province'] ?? null,
                     ]);
                 }
             });
@@ -97,11 +106,11 @@ class UserProfileController extends Controller
             : back()->with('profile_status', $message);
     }
 
-    public function updatePassword(Request $request): RedirectResponse
+    public function updatePassword(Request $request, PasswordPolicy $passwordPolicy): RedirectResponse
     {
         $data = $request->validateWithBag('passwordChange', [
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:12', 'confirmed', 'different:current_password'],
+            'password' => ['required', 'string', $passwordPolicy->rules(), 'confirmed', 'different:current_password'],
         ]);
 
         $user = $request->user();

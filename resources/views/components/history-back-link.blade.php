@@ -1,6 +1,6 @@
-@props([])
+@props(['fallback' => route('landing')])
 
-<a href="#" data-history-back {{ $attributes }}>{{ $slot }}</a>
+<a href="{{ $fallback }}" data-history-back data-history-fallback="{{ $fallback }}" {{ $attributes }}>{{ $slot }}</a>
 
 @once
     <script>
@@ -11,10 +11,21 @@
                 return;
             }
 
-            event.preventDefault();
+            const fallback = backLink.dataset.historyFallback || backLink.href;
 
-            if (window.history.length > 1) {
-                window.history.back();
+            try {
+                const previousPage = document.referrer ? new URL(document.referrer) : null;
+
+                if (previousPage && previousPage.origin === window.location.origin && previousPage.href !== window.location.href) {
+                    event.preventDefault();
+                    window.location.assign(previousPage.href);
+                } else {
+                    event.preventDefault();
+                    window.location.assign(fallback);
+                }
+            } catch {
+                event.preventDefault();
+                window.location.assign(fallback);
             }
         });
     </script>

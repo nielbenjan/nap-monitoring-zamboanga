@@ -21,26 +21,33 @@ class OltsTable
                 TextColumn::make('device.device_model')
                     ->label('Device Model')
                     ->placeholder('Not assigned')
-                    ->searchable(),
+                    ->searchable()
+                    ->hiddenFrom('2xl'),
                 TextColumn::make('olt_ip')
                     ->label('IP Address')
-                    ->searchable(),
+                    ->searchable()
+                    ->hiddenFrom('2xl'),
                 TextColumn::make('location')
-                    ->searchable(),
+                    ->label('Location')
+                    ->searchable()
+                    ->hiddenFrom('2xl'),
                 TextColumn::make('total_frames')
-                    ->label('Total Frames')
+                    ->label('Frames')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('lg'),
                 TextColumn::make('slots_per_frame')
-                    ->label('Slots / Frame')
+                    ->label('Slots / frame')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('lg'),
                 TextColumn::make('ports_per_slot')
-                    ->label('Ports / Slot')
+                    ->label('Ports / slot')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('lg'),
                 TextColumn::make('total_ports')
-                    ->label('Total Ports')
+                    ->label('Ports')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('status')

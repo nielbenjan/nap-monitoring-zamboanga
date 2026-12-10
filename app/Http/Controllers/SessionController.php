@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\LoginAttemptPolicy;
+use App\Services\NumericCaptcha;
 use App\Services\TurnstileVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,8 +17,12 @@ class SessionController extends Controller
         return $this->homeFor($request->user());
     }
 
-    public function store(Request $request, TurnstileVerifier $turnstile): RedirectResponse
+    public function store(Request $request, TurnstileVerifier $turnstile, LoginAttemptPolicy $attemptPolicy, NumericCaptcha $captcha): RedirectResponse
     {
+        if (! $captcha->verify($request, $request->input('captcha_answer'))) {
+            return back()->withErrors(['captcha_answer' => 'Solve the numeric check before signing in.'])->onlyInput('email');
+        }
+
         if (! $turnstile->verify($request->input('cf-turnstile-response'), 'staff_login', $request->ip())) {
             return back()->withErrors(['turnstile' => 'Please complete the security check.'])->onlyInput('email');
         }
@@ -26,19 +32,42 @@ class SessionController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $user = User::query()->where('email', $credentials['email'])->first();
+
+        if ($user && ! $attemptPolicy->canAttempt($user)) {
+            return back()->withErrors(['email' => $attemptPolicy->lockStatus($user)])->onlyInput('email');
+        }
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            if ($user) {
+                $user->refresh();
+
+                if (! $attemptPolicy->canAttempt($user)) {
+                    return back()->withErrors(['email' => $attemptPolicy->lockStatus($user)])->onlyInput('email');
+                }
+            }
+
             return back()->withErrors(['email' => 'The email or password is incorrect.'])->onlyInput('email');
         }
 
         $request->session()->regenerate();
         $user = $request->user();
 
-        if (! $user->is_active || $user->role === 'SUBSCRIBER' || ! $user->roleDefinition?->is_active) {
+        if (! $user->is_active || in_array($user->role, ['ADMIN', 'SUBSCRIBER'], true) || ! $user->roleDefinition?->is_active) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return back()->withErrors(['email' => 'This account cannot access staff sign-in.'])->onlyInput('email');
+            return back()->withErrors(['email' => 'This account cannot access staff sign-in. Use the correct portal for your account.'])->onlyInput('email');
+        }
+
+        if ($user->hasTwoFactorEnabled()) {
+            $request->session()->put('two_factor.pending_user_id', $user->getKey());
+            $request->session()->put('two_factor.remember', $request->boolean('remember'));
+            Auth::logout();
+            $request->session()->regenerate();
+
+            return redirect()->route('two-factor.challenge');
         }
 
         return $this->homeFor($user);
@@ -54,20 +83,24 @@ class SessionController extends Controller
         return redirect()->route(match ($role) {
             'ADMIN' => 'filament.admin.auth.login',
             'SUBSCRIBER' => 'subscriber.login',
-            default => 'login',
+            default => 'filament.staff.auth.login',
         });
     }
 
     private function homeFor(?User $user): RedirectResponse
     {
         if (! $user) {
-            return redirect()->route('filament.admin.auth.login');
+            return redirect()->route('filament.staff.auth.login');
         }
 
         if (! $user->is_active || ! $user->roleDefinition?->is_active) {
             Auth::logout();
 
-            return redirect()->route($user->role === 'SUBSCRIBER' ? 'subscriber.login' : 'filament.admin.auth.login');
+            return redirect()->route(match ($user->role) {
+                'ADMIN' => 'filament.admin.auth.login',
+                'SUBSCRIBER' => 'subscriber.login',
+                default => 'filament.staff.auth.login',
+            });
         }
 
         if ($user->role === 'SUBSCRIBER') {
@@ -90,6 +123,6 @@ class SessionController extends Controller
 
         Auth::logout();
 
-        return redirect()->route('filament.admin.auth.login')->withErrors(['email' => 'This account has no active page permissions. Contact an administrator.']);
+        return redirect()->route('filament.staff.auth.login')->withErrors(['email' => 'This account has no active page permissions. Contact an administrator.']);
     }
 }

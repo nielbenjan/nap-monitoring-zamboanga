@@ -1,2 +1,102 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Subscriber sign in · {{ config('app.name', 'NAP Monitoring') }}</title><style>*{box-sizing:border-box}body{display:grid;min-height:100vh;place-items:center;margin:0;padding:20px;background:#f4f7fb;color:#14243a;font-family:Inter,system-ui,sans-serif}.card{width:min(430px,100%);padding:30px;border:1px solid #e2e9f2;border-radius:16px;background:white;box-shadow:0 14px 40px #16243612}.back-row{margin-bottom:20px}.back-button{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #dce5ef;border-radius:8px;background:#fff;color:#40536b;font-size:12px;font-weight:650;text-decoration:none;transition:background-color .15s ease,border-color .15s ease}.back-button:hover{border-color:#b8c9e1;background:#f5f8fd}.back-button:focus-visible{outline:3px solid rgb(57 120 246 / 28%);outline-offset:2px}.brand{font-size:18px;font-weight:750}.brand span{display:block;margin-top:4px;color:#718198;font-size:11px;font-weight:500}.mark{display:grid;width:38px;height:38px;place-items:center;margin-bottom:17px;border:1px solid #a8dfce;border-radius:11px;background:#e8faf3;color:#138d68}.card h1{margin:24px 0 7px;font-size:25px;letter-spacing:-.04em}.intro{margin:0 0 23px;color:#718198;font-size:12px;line-height:1.7}.field{display:grid;gap:7px;margin-top:15px}.field label{color:#435872;font-size:11px;font-weight:650}.field input{height:42px;padding:0 11px;border:1px solid #dce5ef;border-radius:8px;font-size:12px}.password-wrap{position:relative}.password-wrap input{width:100%;padding-right:48px}.password-toggle{position:absolute;top:50%;right:7px;display:grid;width:34px;height:34px;place-items:center;transform:translateY(-50%);border:0;border-radius:6px;background:transparent;color:#64748b;cursor:pointer}.password-toggle:hover{background:#f0f4fa;color:#2f5fbd}.password-toggle:focus-visible{outline:2px solid #3978f6;outline-offset:1px}.password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.button{width:100%;height:42px;margin-top:20px;border:0;border-radius:8px;background:#3978f6;color:white;font-size:12px;font-weight:700;cursor:pointer}.notice{margin:14px 0 0;color:#718198;font-size:11px}.notice a{color:#3978f6;font-weight:700}.error{padding:10px;border:1px solid #ffd0d6;border-radius:8px;background:#fff4f5;color:#ae3348;font-size:11px}</style></head><body><main class="card"><div class="back-row"><a class="back-button" href="{{ route('landing') }}"><span aria-hidden="true">&#8592;</span> Back</a></div><div class="mark">NM</div><div class="brand">{{ config('app.name', 'NAP Monitoring') }}<span>Subscriber portal</span></div><h1>Welcome back</h1><p class="intro">Sign in to view your service details and available internet packages.</p>@if(session("status"))<p class="notice" role="status">{{ session("status") }}</p>@endif@if($errors->any())<p class="error" role="alert">{{ $errors->first() }}</p>@endif<form method="POST" action="{{ route('subscriber.login.store') }}">@csrf<div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus></div><div class="field"><label for="password">Password</label><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><p class="notice"><a href="{{ route('password.request', ['portal' => 'subscriber']) }}">Forgot password?</a></p><x-turnstile action="subscriber_login" /><button class="button" type="submit">Sign in</button></form><p class="notice">New here? <a href="{{ route('subscriber.register') }}">Create a subscriber account</a></p></main><script>document.querySelectorAll(".password-toggle").forEach((button)=>button.addEventListener("click",()=>{const input=document.getElementById(button.getAttribute("aria-controls"));const isVisible=input.type==="text";input.type=isVisible?"password":"text";button.setAttribute("aria-pressed",String(!isVisible));button.setAttribute("aria-label",isVisible?"Show password":"Hide password");}));</script></body></html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Subscriber sign in · {{ config('app.name', 'NAP Monitoring') }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f7f8fa; color: #111827; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+        @include('components.login-page-styles')
+    </style>
+</head>
+<body>
+    <div class="nap-staff-login">
+        <header class="nap-staff-login__header">
+            <a class="nap-staff-login__brand" href="{{ route('landing') }}" aria-label="NAP Monitoring System homepage">
+                <img class="nap-staff-login__logo nap-staff-login__logo--light" src="{{ asset('images/parasat-logo-black.png') }}" alt="Parasat HD">
+                <img class="nap-staff-login__logo nap-staff-login__logo--dark" src="{{ asset('images/parasat-logo-white.png') }}" alt="">
+                <span class="nap-staff-login__divider" aria-hidden="true"></span>
+                <span class="nap-staff-login__brand-name">NAP Monitoring System</span>
+            </a>
+            <div class="nap-staff-login__header-meta"><span></span> Subscriber Access</div>
+            <x-history-back-link :fallback="route('landing')" class="nap-staff-login__home-link">Back to previous page <span aria-hidden="true">←</span></x-history-back-link>
+        </header>
+
+        <main class="nap-staff-login__main">
+            <section class="nap-staff-login__intro">
+                <div class="nap-staff-login__eyebrow"><span></span> Subscriber Services - Zamboanga</div>
+                <h1>Your connection,<br><span>all in one place.</span></h1>
+                <p>Sign in to review your internet service, account details, and available packages.</p>
+                <div class="nap-staff-login__capabilities" aria-label="Subscriber portal capabilities">
+                    <span><i>01</i> Service Overview</span>
+                    <span><i>02</i> Internet Packages</span>
+                    <span><i>03</i> Account Settings</span>
+                </div>
+            </section>
+
+            <section class="nap-staff-login__panel" aria-label="Subscriber sign in">
+                <div class="nap-staff-login__panel-heading">
+                    <div class="nap-staff-login__panel-kicker">Secure Workspace - Subscriber</div>
+                    <h2>Welcome back</h2>
+                    <p>Sign in to view your service details and available internet packages.</p>
+                    @if (session('status'))
+                        <p role="status" class="nap-staff-login__notice">{{ session('status') }}</p>
+                    @endif
+                    @if ($errors->any())
+                        <p role="alert" class="nap-staff-login__error" @if (str_starts_with($errors->first(), 'Too many login attempts. Try again in ')) data-login-lock-message @endif>{{ $errors->first() }}</p>
+                    @endif
+                </div>
+
+                <form class="nap-staff-login__form" method="POST" action="{{ route('subscriber.login.store') }}">
+                    @csrf
+                    <div class="nap-staff-login__field">
+                        <label for="email">Email address</label>
+                        <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
+                    </div>
+                    <div class="nap-staff-login__field">
+                        <label for="password">Password</label>
+                        <div class="nap-staff-login__password">
+                            <input id="password" name="password" type="password" autocomplete="current-password" required>
+                            <button class="nap-staff-login__password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <label class="nap-staff-login__remember"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Remember me</label>
+                    @if ($captchaPrompt)
+                        <div class="nap-staff-login__field">
+                            <label for="captcha_answer">Numeric check: {{ $captchaPrompt }}</label>
+                            <input id="captcha_answer" name="captcha_answer" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" onbeforeinput="if (event.data && /[^0-9]/.test(event.data)) event.preventDefault()" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 2)" autocomplete="off" required>
+                            @error('captcha_answer')<span class="nap-staff-login__field-error">{{ $message }}</span>@enderror
+                        </div>
+                    @endif
+                    <x-turnstile action="subscriber_login" />
+                    <a class="nap-staff-login__text-link" href="{{ route('password.request', ['portal' => 'subscriber']) }}">Forgot password?</a>
+                    <button class="nap-staff-login__submit" type="submit">Sign in</button>
+                    <p class="nap-staff-login__notice">New here? <a href="{{ route('subscriber.register') }}">Create a subscriber account</a></p>
+                </form>
+            </section>
+        </main>
+
+        <x-login-countdown />
+
+        <footer class="nap-staff-login__footer">
+            <span>Parasat Cable TV, Inc.</span>
+            <span>NAP Monitoring System <i>·</i> Zamboanga City, Philippines</span>
+        </footer>
+    </div>
+
+    <script>
+        document.querySelectorAll('.nap-staff-login__password-toggle').forEach((button) => {
+            button.addEventListener('click', () => {
+                const password = document.getElementById(button.getAttribute('aria-controls'));
+                const isVisible = password.type === 'text';
+                password.type = isVisible ? 'password' : 'text';
+                button.setAttribute('aria-pressed', String(!isVisible));
+                button.setAttribute('aria-label', isVisible ? 'Show password' : 'Hide password');
+            });
+        });
+    </script>
+</body>
+</html>

@@ -14,7 +14,8 @@
 
             <div class="nap-home__actions">
                 <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('subscriber.login') }}">Subscriber Sign In</a>
-                <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.admin.auth.login') }}">Staff Sign In</a>
+                <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('filament.admin.auth.login') }}">Admin Sign In</a>
+                <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.staff.auth.login') }}">Staff Sign In</a>
             </div>
 
             <div class="nap-home__theme" role="group" aria-label="Color theme">
@@ -33,7 +34,7 @@
                 <h1>Keep every network<br><span>connection in view.</span></h1>
                 <p>Manage network equipment, access points, and subscriber services across Zamboanga from one connected workspace.</p>
                 <div class="nap-home__hero-actions">
-                    <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.admin.auth.login') }}">Open Staff Workspace <span aria-hidden="true">→</span></a>
+                    <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.staff.auth.login') }}">Open Staff Workspace <span aria-hidden="true">→</span></a>
                 </div>
             </div>
         </div>
@@ -45,7 +46,7 @@
                         <h2>See how the network connects.</h2>
                         <p>Keep equipment records, connection points, subscriber details, and service activity organized around the network they belong to.</p>
                         <div class="nap-home__welcome-actions">
-                            <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.admin.auth.login') }}">Go to the Dashboard <span aria-hidden="true">→</span></a>
+                            <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.staff.auth.login') }}">Go to the Dashboard <span aria-hidden="true">→</span></a>
                         </div>
                     </div>
 
@@ -89,10 +90,9 @@
 
         const themeToggle = document.querySelector('[data-theme-toggle]');
         const themeKey = 'filament:theme:mode';
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 
         const applyTheme = (mode, persist = false) => {
-            const resolvedMode = mode === 'system' ? (systemTheme.matches ? 'dark' : 'light') : mode;
+            const resolvedMode = mode === 'dark' ? 'dark' : 'light';
             document.documentElement.classList.toggle('dark', resolvedMode === 'dark');
             document.documentElement.style.colorScheme = resolvedMode;
             themeToggle?.setAttribute('aria-pressed', String(resolvedMode === 'dark'));
@@ -105,14 +105,15 @@
             }
         };
 
-        applyTheme(localStorage.getItem(themeKey) || 'system');
+        const savedTheme = localStorage.getItem(themeKey);
+        const initialTheme = savedTheme === 'dark' ? 'dark' : 'light';
+
+        if (savedTheme === 'system') localStorage.setItem(themeKey, initialTheme);
+
+        applyTheme(initialTheme);
         themeToggle?.addEventListener('click', () => {
             applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark', true);
         });
-        systemTheme.addEventListener('change', () => {
-            if ((localStorage.getItem(themeKey) || 'system') === 'system') applyTheme('system');
-        });
-
         const header = document.querySelector('.nap-home__header');
         if (!header || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

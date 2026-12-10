@@ -12,6 +12,10 @@ use App\Models\Role;
 use App\Models\Subscriber;
 use App\Models\User;
 use App\Observers\AuditableObserver;
+use App\Services\LoginAttemptPolicy;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,6 +33,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(Failed::class, function (Failed $event): void {
+            app(LoginAttemptPolicy::class)->recordFailure($event->user instanceof User ? $event->user : null);
+        });
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->user instanceof User) {
+                app(LoginAttemptPolicy::class)->recordSuccess($event->user);
+            }
+        });
+
         foreach ([Device::class, Lcp::class, Modem::class, Nap::class, Olt::class, Package::class, Role::class, Subscriber::class, User::class] as $model) {
             $model::observe(AuditableObserver::class);
         }

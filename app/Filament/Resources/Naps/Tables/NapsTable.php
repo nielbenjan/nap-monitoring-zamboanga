@@ -26,17 +26,21 @@ class NapsTable
                 TextColumn::make('lcp.lcp_name')
                     ->label('LCP')
                     ->placeholder('Not assigned')
-                    ->searchable(),
+                    ->searchable()
+                    ->hiddenFrom('xl'),
                 TextColumn::make('lcp.olt.olt_name')
                     ->label('OLT')
                     ->placeholder('Not assigned')
-                    ->searchable(),
+                    ->searchable()
+                    ->hiddenFrom('2xl'),
                 TextColumn::make('lcp_port')
-                    ->label('LCP port (0-based)')
+                    ->label('Port (0-based)')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('lg'),
                 TextColumn::make('address')
-                    ->searchable(),
+                    ->searchable()
+                    ->hiddenFrom('2xl'),
                 TextColumn::make('max_subscribers')
                     ->label('Capacity')
                     ->numeric()

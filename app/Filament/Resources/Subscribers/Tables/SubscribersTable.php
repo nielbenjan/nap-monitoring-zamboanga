@@ -22,6 +22,7 @@ class SubscribersTable
                     ->searchable(),
                 TextColumn::make('subscriber_name')
                     ->label('Subscriber')
+                    ->formatStateUsing(fn (Subscriber $record): string => $record->display_name)
                     ->searchable(),
                 TextColumn::make('subscriber_phone')
                     ->label('Phone')
@@ -106,7 +107,7 @@ class SubscribersTable
                     ->iconButton()
                     ->color('gray')
                     ->tooltip('Archive subscriber')
-                    ->modalHeading(fn (Subscriber $record): string => "Archive {$record->subscriber_name}?")
+                    ->modalHeading(fn (Subscriber $record): string => "Archive {$record->display_name}?")
                     ->modalDescription('This will release the assigned modem and free the subscriber port. The subscriber can be restored from the archive later.')
                     ->requiresConfirmation()
                     ->action(fn (Subscriber $record) => app(SubscriberController::class)->archiveRecord($record))

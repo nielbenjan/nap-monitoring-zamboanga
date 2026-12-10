@@ -21,7 +21,61 @@ class Subscriber extends Model
 
     protected $primaryKey = 'subscriber_id';
 
-    protected $fillable = ['account_no', 'serial_no', 'nap_id', 'nap_port', 'original_port', 'subscriber_name', 'subscriber_phone', 'subscriber_email', 'subscriber_address', 'package_id', 'activation_date', 'status', 'coordinates', 'latitude', 'longitude', 'user_id', 'green_tag', 'modem_id', 'subscription_start_date', 'billing_frequency', 'next_billing_date', 'last_invoice_date', 'auto_invoice', 'outstanding_balance', 'credit_limit', 'payment_terms'];
+    protected $fillable = ['account_no', 'serial_no', 'nap_id', 'nap_port', 'original_port', 'subscriber_name', 'first_name', 'middle_name', 'last_name', 'name_suffix', 'subscriber_phone', 'subscriber_email', 'subscriber_address', 'region', 'province', 'package_id', 'activation_date', 'status', 'coordinates', 'latitude', 'longitude', 'user_id', 'green_tag', 'modem_id', 'subscription_start_date', 'billing_frequency', 'next_billing_date', 'last_invoice_date', 'auto_invoice', 'outstanding_balance', 'credit_limit', 'payment_terms'];
+
+    public function getDisplayNameAttribute(): string
+    {
+        $name = static::formatStructuredName($this->name_parts);
+        $name = $name !== '' ? $name : (string) $this->subscriber_name;
+
+        return trim($name.' '.($this->name_suffix ?? ''));
+    }
+
+    /** @return array{first_name: string, middle_name: string, last_name: string} */
+    public function getNamePartsAttribute(): array
+    {
+        $storedParts = [
+            'first_name' => $this->attributes['first_name'] ?? null,
+            'middle_name' => $this->attributes['middle_name'] ?? null,
+            'last_name' => $this->attributes['last_name'] ?? null,
+        ];
+
+        if (collect($storedParts)->contains(fn (?string $part): bool => $part !== null)) {
+            return array_map(static fn (?string $part): string => $part ?? '', $storedParts);
+        }
+
+        $parts = preg_split('/\s+/', trim((string) ($this->attributes['subscriber_name'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return [
+            'first_name' => $parts[0] ?? '',
+            'middle_name' => count($parts) > 2 ? implode(' ', array_slice($parts, 1, -1)) : '',
+            'last_name' => count($parts) > 1 ? $parts[array_key_last($parts)] : '',
+        ];
+    }
+
+    public function getFirstNameAttribute(?string $value): string
+    {
+        return $value ?? $this->name_parts['first_name'];
+    }
+
+    public function getMiddleNameAttribute(?string $value): string
+    {
+        return $value ?? $this->name_parts['middle_name'];
+    }
+
+    public function getLastNameAttribute(?string $value): string
+    {
+        return $value ?? $this->name_parts['last_name'];
+    }
+
+    /** @param array<string, mixed> $parts */
+    public static function formatStructuredName(array $parts): string
+    {
+        return collect([$parts['first_name'] ?? null, $parts['middle_name'] ?? null, $parts['last_name'] ?? null])
+            ->map(static fn (?string $part): string => trim((string) $part))
+            ->filter()
+            ->implode(' ');
+    }
 
     protected function casts(): array
     {

@@ -11,7 +11,7 @@
 <div class="layout">
     @include('components.workspace-sidebar')
     <main class="main">
-        <header class="topbar"><div class="crumb"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">&#9776;</button>@if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Workspace</a>@endif<span>/</span><strong>User management</strong></div><div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->role_label }}</small></span><form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="button signout-submit" type="submit">Sign out</button></form></div></header>
+        <header class="topbar"><div class="crumb"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">&#9776;</button>@if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Workspace</a>@endif<span>/</span><strong>User management</strong></div><div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><strong>{{ auth()->user()->display_name }}</strong><small>{{ auth()->user()->role_label }}</small></span><form class="header-signout" method="POST" action="{{ route('logout') }}">@csrf<button class="button signout-submit" type="submit">Sign out</button></form></div></header>
         <div class="content">
             @if (session('success'))<div class="flash">{{ session('success') }}</div>@endif
             @if ($errors->any())<div class="errors">{{ $errors->first() }}</div>@endif
@@ -26,8 +26,8 @@
                 @if ($users->count() === 0)<div class="empty">No user accounts match these filters.</div>@else
                     <div class="table-wrap"><table><thead><tr><th>User</th><th>Department</th><th>Role</th><th>Access</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                     @foreach ($users as $user)
-                        <tr data-id="{{ $user->getKey() }}" data-name="{{ $user->name }}" data-email="{{ $user->email }}" data-role="{{ $user->role }}" data-admin="{{ $user->role === 'ADMIN' ? '1' : '0' }}">
-                            <td><strong>{{ $user->name }}</strong><small>{{ $user->email }}</small></td><td>{{ $user->department?->name ?? 'Administration' }}</td><td><span class="badge">{{ $user->roleDefinition?->name ?? $user->role }}</span></td>
+                        <tr data-id="{{ $user->getKey() }}" data-first-name="{{ $user->first_name }}" data-middle-name="{{ $user->middle_name }}" data-last-name="{{ $user->last_name }}" data-name-suffix="{{ $user->name_suffix }}" data-email="{{ $user->email }}" data-role="{{ $user->role }}" data-admin="{{ $user->role === 'ADMIN' ? '1' : '0' }}">
+                            <td><strong>{{ $user->display_name }}</strong><small>{{ $user->email }}</small></td><td>{{ $user->department?->name ?? 'Administration' }}</td><td><span class="badge">{{ $user->roleDefinition?->name ?? $user->role }}</span></td>
                             <td>{{ $user->role === 'ADMIN' ? 'All pages' : implode(', ', array_map(fn ($permission) => strtoupper($permission), $user->roleDefinition?->permissions ?? [])) }}</td>
                             <td><span class="badge {{ $user->is_active ? 'active' : 'inactive' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span></td>
                             <td><div class="actions">@if ($user->role !== 'ADMIN')<button class="button small edit-user" type="button">Edit</button><form method="POST" action="{{ route('users.active', $user) }}">@csrf @method('PATCH')<button class="button small" type="submit">{{ $user->is_active ? 'Deactivate' : 'Activate' }}</button></form>@else<span class="badge">Protected</span>@endif</div></td>
@@ -41,7 +41,7 @@
     </main>
 </div>
 <dialog class="dialog" id="user-dialog"><form id="user-form" method="POST" action="{{ route('users.store') }}" data-update-url="{{ route('users.update', ['user' => '__ID__']) }}">@csrf<input type="hidden" name="_method" value="POST"><h2 id="dialog-title">Create user account</h2><p class="dialog-intro">Choose the department role to apply its page permissions automatically.</p>
-    <div class="field"><label for="user-name">Full name</label><input id="user-name" name="name" required maxlength="255"></div><div class="field"><label for="user-email">Email address</label><input id="user-email" name="email" type="email" required maxlength="255"></div><div class="field"><label for="user-role">Department role</label><select id="user-role" name="role" required>@foreach ($assignableRoles as $role)<option value="{{ $role->role_key }}">{{ $role->name }} - {{ implode(', ', array_map(fn ($permission) => strtoupper($permission), $role->permissions ?? [])) }}</option>@endforeach</select></div><div class="field"><label for="user-password">{{ 'Password (minimum 12 characters)' }}</label><input id="user-password" name="password" type="password" minlength="12" autocomplete="new-password"><small id="password-hint">Set a temporary password and share it securely.</small></div><div class="field"><label for="user-password-confirmation">Confirm password</label><input id="user-password-confirmation" name="password_confirmation" type="password" minlength="12" autocomplete="new-password"></div><div class="dialog-actions"><button class="button" id="cancel-dialog" type="button">Cancel</button><button class="button primary" type="submit">Save account</button></div>
+    <div class="field"><label for="user-first-name">First name</label><input id="user-first-name" name="first_name" required maxlength="80"></div><div class="field"><label for="user-middle-name">Middle name</label><input id="user-middle-name" name="middle_name" maxlength="80"></div><div class="field"><label for="user-last-name">Last name</label><input id="user-last-name" name="last_name" required maxlength="80"></div><div class="field"><label for="user-name-suffix">Name suffix</label><select id="user-name-suffix" name="name_suffix"><option value="">No suffix</option>@foreach (config('name_suffixes') as $suffix => $label)<option value="{{ $suffix }}">{{ $label }}</option>@endforeach</select></div><div class="field"><label for="user-email">Email address</label><input id="user-email" name="email" type="email" required maxlength="255"></div><div class="field"><label for="user-role">Department role</label><select id="user-role" name="role" required>@foreach ($assignableRoles as $role)<option value="{{ $role->role_key }}">{{ $role->name }} - {{ implode(', ', array_map(fn ($permission) => strtoupper($permission), $role->permissions ?? [])) }}</option>@endforeach</select></div><div class="field"><label for="user-password">{{ 'Password' }}</label><input id="user-password" name="password" type="password" minlength="8" autocomplete="new-password"><small id="password-hint">{{ $passwordPolicyDescription }} Set a temporary password and share it securely.</small></div><div class="field"><label for="user-password-confirmation">Confirm password</label><input id="user-password-confirmation" name="password_confirmation" type="password" minlength="8" autocomplete="new-password"></div><div class="dialog-actions"><button class="button" id="cancel-dialog" type="button">Cancel</button><button class="button primary" type="submit">Save account</button></div>
 </form></dialog>
 <script>
     const menu = document.getElementById('menu-toggle');
@@ -58,7 +58,7 @@
         form.reset(); form.action = @js(route('users.store')); method.value = 'POST';
         document.getElementById('dialog-title').textContent = 'Create user account';
         password.required = true; confirmation.required = true;
-        document.getElementById('password-hint').textContent = 'Set a temporary password and share it securely.';
+        document.getElementById('password-hint').textContent = '{{ $passwordPolicyDescription }} Set a temporary password and share it securely.';
     };
     document.getElementById('add-user').addEventListener('click', () => { resetForm(); dialog.showModal(); });
     document.getElementById('cancel-dialog').addEventListener('click', () => dialog.close());
@@ -66,7 +66,7 @@
         const row = button.closest('tr'); resetForm();
         form.action = form.dataset.updateUrl.replace('__ID__', encodeURIComponent(row.dataset.id)); method.value = 'PUT';
         document.getElementById('dialog-title').textContent = 'Update user account';
-        form.elements.name.value = row.dataset.name; form.elements.email.value = row.dataset.email; form.elements.role.value = row.dataset.role;
+        form.elements.first_name.value = row.dataset.firstName; form.elements.middle_name.value = row.dataset.middleName; form.elements.last_name.value = row.dataset.lastName; form.elements.name_suffix.value = row.dataset.nameSuffix; form.elements.email.value = row.dataset.email; form.elements.role.value = row.dataset.role;
         password.required = false; confirmation.required = false;
         document.getElementById('password-hint').textContent = 'Leave blank to keep the current password.';
         dialog.showModal();

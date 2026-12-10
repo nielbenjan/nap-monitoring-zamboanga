@@ -110,7 +110,7 @@ class ReportData
                 return [
                     'date' => $log->created_at?->format('M j, Y H:i') ?? '',
                     'description' => trim($type.' '.$verb.($log->subject_label ? ': '.$log->subject_label : '')),
-                    'user' => $log->user?->name ?? 'System',
+                    'user' => $log->user?->display_name ?? 'System',
                 ];
             })
             ->all();

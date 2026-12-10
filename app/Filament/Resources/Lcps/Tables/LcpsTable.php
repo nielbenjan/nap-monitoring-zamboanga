@@ -21,21 +21,26 @@ class LcpsTable
                 TextColumn::make('olt.olt_name')
                     ->label('OLT')
                     ->placeholder('Not assigned')
-                    ->searchable(),
+                    ->searchable()
+                    ->hiddenFrom('2xl'),
                 TextColumn::make('frame')
                     ->label('Frame')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('lg'),
                 TextColumn::make('slot')
                     ->label('Slot (0-based)')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('lg'),
                 TextColumn::make('port')
                     ->label('OLT port (0-based)')
                     ->numeric()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('lg'),
                 TextColumn::make('address')
-                    ->searchable(),
+                    ->searchable()
+                    ->hiddenFrom('2xl'),
                 TextColumn::make('max_naps')
                     ->label('Maximum NAPs')
                     ->numeric()

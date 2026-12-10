@@ -46,7 +46,7 @@
 <main class="main">
     <header class="topbar">
         <div class="crumb"><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>@if (auth()->user()->role === 'ADMIN')<a href="{{ route('dashboard') }}">Workspace</a>@endif<span>/</span><strong>Archived</strong></div>
-        <div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span><strong>{{ auth()->user()->name }}</strong></span></div>
+        <div class="top-actions"><span class="user" data-email="{{ auth()->user()->email }}" data-role="{{ auth()->user()->role_label }}"><span class="user-avatar">{{ strtoupper(substr(auth()->user()->display_name, 0, 2)) }}</span><strong>{{ auth()->user()->display_name }}</strong></span></div>
     </header>
     <div class="content">
         <section class="heading"><div><div class="eyebrow">Records management</div><h1>Archived records</h1><p>Review deleted records and restore them when needed.</p></div><span class="badge">{{ array_sum($counts) }} archived</span></section>

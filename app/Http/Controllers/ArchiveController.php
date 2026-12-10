@@ -38,11 +38,15 @@ class ArchiveController extends Controller
         $archives = collect();
         $counts = [];
         $formatRecord = static function (Model $record, string $key, array $configuration): array {
+            $name = $record instanceof Subscriber
+                ? $record->display_name
+                : $record->{$configuration['name']};
+
             return [
                 'id' => (string) $record->getKey(),
                 'type' => $key,
                 'label' => $configuration['label'],
-                'name' => (string) ($record->{$configuration['name']} ?? 'Unnamed record'),
+                'name' => (string) ($name ?? 'Unnamed record'),
                 'deleted_at' => $record->deleted_at,
             ];
         };

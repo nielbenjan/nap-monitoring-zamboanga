@@ -71,9 +71,9 @@ class OltController extends Controller
                 ['label' => 'Assigned OLT ports', 'value' => (string) $olt->lcps->count()],
                 ['label' => 'Available OLT ports', 'value' => (string) max(0, $olt->total_ports - $olt->lcps->count())],
                 ['label' => 'Status', 'value' => ucfirst(strtolower($olt->status))],
-                ['label' => 'Created by', 'value' => $olt->creator?->name ?? 'Unknown'],
+                ['label' => 'Created by', 'value' => $olt->creator?->display_name ?? 'Unknown'],
                 ['label' => 'Created', 'value' => $olt->created_at?->format('M j, Y g:i A') ?? 'Unknown'],
-                ['label' => 'Updated by', 'value' => $olt->updater?->name ?? 'Not updated'],
+                ['label' => 'Updated by', 'value' => $olt->updater?->display_name ?? 'Not updated'],
             ],
             'childrenLabel' => $canViewLcps ? 'Connected LCPs' : null,
             'children' => $canViewLcps ? $olt->lcps->map(fn (Lcp $lcp): array => [

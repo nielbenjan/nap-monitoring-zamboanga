@@ -1,11 +1,19 @@
 <style>
-    .fi-ta-content-ctn { max-width: 100%; }
+    .fi-user-menu .fi-dropdown-list:has(.fi-theme-switcher) { display: none; }
+    .fi-theme-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fi-theme-switcher > .fi-theme-switcher-btn:nth-child(3) { display: none; }
+
+    .fi-ta-content-ctn { width: 100%; max-width: 100%; min-width: 0; }
     .fi-ta-table { width: 100% !important; max-width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
+    .fi-ta-table > thead > tr > th:not([colspan]),
+    .fi-ta-table > tbody > tr > td:not([colspan]),
+    .fi-ta-table > tfoot > tr > td:not([colspan]) { width: auto !important; }
     .fi-ta-table > tbody { white-space: normal !important; }
-    .fi-ta-table :is(.fi-ta-header-cell, .fi-ta-cell, .fi-ta-cell-content, .fi-ta-header-cell-sort-btn) { min-width: 0; white-space: normal !important; overflow-wrap: anywhere; }
-    .fi-ta-table .fi-ta-cell:has(.fi-ta-actions), .fi-ta-table .fi-ta-actions-header-cell { width: 8rem; }
+    .fi-ta-table :is(.fi-ta-header-cell, .fi-ta-cell, .fi-ta-cell-content, .fi-ta-header-cell-sort-btn) { min-width: 0; white-space: normal !important; overflow-wrap: break-word; word-break: normal; hyphens: none; }
     .fi-ta-table .fi-ta-cell:has(.fi-ta-actions) .fi-ta-actions { flex-wrap: wrap; }
     .fi-ta-table .fi-ta-cell .fi-badge { max-width: 100%; white-space: normal; }
+    .fi-ta-table :is(.fi-ta-header-cell, .fi-ta-cell) { padding-inline: clamp(.25rem, .7vw, .75rem); }
+    .fi-ta-table :is(.fi-ta-actions, .fi-ta-cell:has(.fi-ta-actions) *) { min-width: 0; }
 
     html.fi-theme-transition *,
     html.fi-theme-transition *::before,

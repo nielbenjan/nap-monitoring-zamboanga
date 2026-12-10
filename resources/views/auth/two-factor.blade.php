@@ -37,12 +37,15 @@
                 <div class="field"><label for="code">Enter the 6-digit code from your app</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></div>
                 <div class="actions"><button class="button" type="submit" formaction="{{ route('two-factor.cancel-setup') }}" formmethod="POST" formnovalidate>Cancel</button><button class="button primary" type="submit">Verify and enable</button></div>
             </form>
-        @else
+        @elseif ($canEnable)
             <p class="intro">After setup, sign-ins from any device will require a current code from your authenticator app.</p>
             <form method="POST" action="{{ route('two-factor.setup') }}">
                 @csrf
                 <div class="actions"><x-history-back-link class="button">Back</x-history-back-link><button class="button primary" type="submit">Set up authenticator</button></div>
             </form>
+        @else
+            <p class="intro">Two-factor enrollment is currently disabled by your administrator.</p>
+            <div class="actions"><x-history-back-link class="button">Back</x-history-back-link></div>
         @endif
     </main>
 </body>

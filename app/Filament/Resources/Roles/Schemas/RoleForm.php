@@ -33,13 +33,19 @@ class RoleForm
                     ->maxLength(255)
                     ->columnSpanFull(),
                 CheckboxList::make('permissions')
-                    ->options([
-                        'olts' => 'OLT management',
-                        'lcps' => 'LCP management',
-                        'naps' => 'NAP management',
-                        'subscribers' => 'Subscribers',
-                    ])
-                    ->disabled(fn (?Role $record): bool => $record !== null && in_array($record->role_key, ['ADMIN', 'SUBSCRIBER'], true))
+                    ->options(fn (?Role $record): array => $record?->role_key === 'SUBSCRIBER'
+                        ? [
+                            'subscriber_dashboard' => 'Subscriber dashboard',
+                            'subscriber_packages' => 'Subscriber packages',
+                            'subscriber_profile' => 'Subscriber profile and settings',
+                        ]
+                        : [
+                            'olts' => 'OLT management',
+                            'lcps' => 'LCP management',
+                            'naps' => 'NAP management',
+                            'subscribers' => 'Subscribers',
+                        ])
+                    ->disabled(fn (?Role $record): bool => $record?->role_key === 'ADMIN')
                     ->helperText('Access changes apply to every user assigned to this role.')
                     ->columns(2)
                     ->columnSpanFull(),

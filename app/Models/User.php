@@ -6,6 +6,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
+use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,9 +17,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'department_id', 'subscriber_id', 'role', 'is_active', 'phone', 'address', 'designation', 'profile_picture_path'])]
+#[Fillable(['name', 'first_name', 'middle_name', 'last_name', 'name_suffix', 'email', 'password', 'department_id', 'subscriber_id', 'role', 'is_active', 'is_locked', 'login_failed_attempts', 'login_locked_until', 'phone', 'address', 'region', 'province', 'designation', 'profile_picture_path'])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret'])]
-class User extends Authenticatable implements FilamentUser, HasAvatar
+class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -37,6 +38,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_locked' => 'boolean',
+            'login_locked_until' => 'datetime',
             'app_authentication_secret' => 'encrypted',
         ];
     }
@@ -44,6 +47,65 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     public function getRoleLabelAttribute(): string
     {
         return $this->roleDefinition?->name ?? 'Network user';
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        $name = static::formatStructuredName($this->name_parts);
+        $name = $name !== '' ? $name : (string) $this->name;
+
+        return trim($name.' '.($this->name_suffix ?? ''));
+    }
+
+    /** @return array{first_name: string, middle_name: string, last_name: string} */
+    public function getNamePartsAttribute(): array
+    {
+        $storedParts = [
+            'first_name' => $this->attributes['first_name'] ?? null,
+            'middle_name' => $this->attributes['middle_name'] ?? null,
+            'last_name' => $this->attributes['last_name'] ?? null,
+        ];
+
+        if (collect($storedParts)->contains(fn (?string $part): bool => $part !== null)) {
+            return array_map(static fn (?string $part): string => $part ?? '', $storedParts);
+        }
+
+        $parts = preg_split('/\s+/', trim((string) ($this->attributes['name'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return [
+            'first_name' => $parts[0] ?? '',
+            'middle_name' => count($parts) > 2 ? implode(' ', array_slice($parts, 1, -1)) : '',
+            'last_name' => count($parts) > 1 ? $parts[array_key_last($parts)] : '',
+        ];
+    }
+
+    public function getFirstNameAttribute(?string $value): string
+    {
+        return $value ?? $this->name_parts['first_name'];
+    }
+
+    public function getMiddleNameAttribute(?string $value): string
+    {
+        return $value ?? $this->name_parts['middle_name'];
+    }
+
+    public function getLastNameAttribute(?string $value): string
+    {
+        return $value ?? $this->name_parts['last_name'];
+    }
+
+    /** @param array<string, mixed> $parts */
+    public static function formatStructuredName(array $parts): string
+    {
+        return collect([$parts['first_name'] ?? null, $parts['middle_name'] ?? null, $parts['last_name'] ?? null])
+            ->map(static fn (?string $part): string => trim((string) $part))
+            ->filter()
+            ->implode(' ');
+    }
+
+    public function getFilamentName(): string
+    {
+        return $this->display_name;
     }
 
     public function getFilamentAvatarUrl(): ?string
@@ -103,15 +165,18 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
 
     public function canAccessPanel(Panel $panel): bool
     {
-        if (! $this->is_active || ! $this->roleDefinition?->is_active || $this->role === 'SUBSCRIBER') {
+        if (! $this->is_active || $this->is_locked || ! $this->roleDefinition?->is_active) {
             return false;
         }
 
-        if ($this->role === 'ADMIN') {
-            return true;
+        if ($panel->getId() === 'admin') {
+            return $this->role === 'ADMIN';
         }
 
-        return collect(['olts', 'lcps', 'naps', 'subscribers'])
-            ->contains(fn (string $permission): bool => $this->hasPermission($permission));
+        if ($panel->getId() === 'staff') {
+            return $this->isStaff();
+        }
+
+        return false;
     }
 }

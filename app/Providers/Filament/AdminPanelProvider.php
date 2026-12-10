@@ -3,8 +3,11 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Auth\Pages\StaffLogin;
+use App\Filament\Pages\AccountSettings;
 use App\Filament\Pages\MyProfile;
 use App\Filament\Widgets\DashboardOverviewWidget;
+use App\Http\Middleware\ApplySessionLifetime;
+use App\Http\Middleware\EnforceSessionTimeout;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -72,11 +75,11 @@ class AdminPanelProvider extends PanelProvider
                 Action::make('editProfile')
                     ->label('My profile')
                     ->icon('heroicon-o-user-circle')
-                    ->url(fn (): string => MyProfile::getUrl()),
-                Action::make('twoFactor')
-                    ->label('Two-factor authentication')
-                    ->icon('heroicon-o-shield-check')
-                    ->url(fn (): string => route('two-factor.show')),
+                    ->url(fn (): string => MyProfile::getUrl(panel: 'admin')),
+                Action::make('profileSettings')
+                    ->label('Settings')
+                    ->icon('heroicon-o-cog-6-tooth')
+                    ->url(fn (): string => AccountSettings::getUrl(panel: 'admin').'#admin-security-settings'),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
@@ -85,7 +88,9 @@ class AdminPanelProvider extends PanelProvider
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
+                ApplySessionLifetime::class,
                 StartSession::class,
+                EnforceSessionTimeout::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,

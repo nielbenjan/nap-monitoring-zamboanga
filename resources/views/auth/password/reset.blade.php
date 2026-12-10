@@ -13,14 +13,14 @@
         <div class="mark">NM</div>
         <div class="brand">{{ config('app.name', 'NAP Monitoring') }}<small>Secure account recovery</small></div>
         <h1>Choose a new password</h1>
-        <p class="intro">Use at least 12 characters. This reset link expires after 60 minutes.</p>
+        <p class="intro">{{ $passwordPolicyDescription }} This reset link expires after 60 minutes.</p>
         @if ($errors->any())<p class="error" role="alert">{{ $errors->first() }}</p>@endif
         <form method="POST" action="{{ route('password.update') }}">
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
             <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" value="{{ old('email', $email) }}" autocomplete="email" required autofocus></div>
-            <div class="field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
-            <div class="field"><label for="password_confirmation">Confirm new password</label><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" required></div>
+            <div class="field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required><small>{{ $passwordPolicyDescription }}</small></div>
+            <div class="field"><label for="password_confirmation">Confirm new password</label><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required></div>
             <button class="button" type="submit">Reset password</button>
         </form>
         <p class="foot"><x-history-back-link>Back</x-history-back-link></p>

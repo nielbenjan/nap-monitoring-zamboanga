@@ -53,11 +53,11 @@
                         <tbody>
                             @foreach ($requests as $passwordResetRequest)
                                 <tr>
-                                    <td>{{ $passwordResetRequest->user?->name ?? 'Unmatched email address' }}<span class="password-reset-approvals__muted">{{ $passwordResetRequest->user?->role_label ?? 'Unknown role' }}</span></td>
+                                    <td>{{ $passwordResetRequest->user?->display_name ?? 'Unmatched email address' }}<span class="password-reset-approvals__muted">{{ $passwordResetRequest->user?->role_label ?? 'Unknown role' }}</span></td>
                                     <td>{{ $passwordResetRequest->email }}</td>
                                     <td>{{ $passwordResetRequest->created_at->format('M j, Y g:i A') }}</td>
                                     <td><span @class(['password-reset-approvals__badge', 'password-reset-approvals__badge--approved' => $passwordResetRequest->status === 'approved', 'password-reset-approvals__badge--rejected' => $passwordResetRequest->status === 'rejected'])>{{ $passwordResetRequest->status }}</span></td>
-                                    <td>{{ $passwordResetRequest->reviewer?->name ?? '—' }}@if ($passwordResetRequest->reviewed_at)<span class="password-reset-approvals__muted">{{ $passwordResetRequest->reviewed_at->format('M j, Y g:i A') }}</span>@endif</td>
+                                    <td>{{ $passwordResetRequest->reviewer?->display_name ?? '—' }}@if ($passwordResetRequest->reviewed_at)<span class="password-reset-approvals__muted">{{ $passwordResetRequest->reviewed_at->format('M j, Y g:i A') }}</span>@endif</td>
                                     <td>
                                         @if ($passwordResetRequest->status === 'pending')
                                             <div class="password-reset-approvals__actions">

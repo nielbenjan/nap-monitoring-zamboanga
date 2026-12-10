@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Pages\MyProfile;
+use App\Models\SecuritySetting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class TwoFactorAuthenticationController extends Controller
 
         return view('auth.two-factor', [
             'isEnabled' => $user->hasTwoFactorEnabled(),
+            'canEnable' => SecuritySetting::current()->two_factor_available,
             'qrCode' => $qrCode,
             'secret' => $secret,
             'profileSettingsUrl' => $this->profileSettingsUrl($user),
@@ -30,6 +32,7 @@ class TwoFactorAuthenticationController extends Controller
 
     public function startSetup(Request $request, Google2FA $google2fa): RedirectResponse
     {
+        abort_unless(SecuritySetting::current()->two_factor_available, 403, 'Two-factor enrollment is currently disabled by your administrator.');
         abort_if($request->user()->hasTwoFactorEnabled(), 409);
 
         $request->session()->put('two_factor.setup_secret', $google2fa->generateSecretKey(16));
@@ -46,6 +49,7 @@ class TwoFactorAuthenticationController extends Controller
 
     public function confirmSetup(Request $request, Google2FA $google2fa): RedirectResponse
     {
+        abort_unless(SecuritySetting::current()->two_factor_available, 403, 'Two-factor enrollment is currently disabled by your administrator.');
         abort_if($request->user()->hasTwoFactorEnabled(), 409);
 
         $data = $request->validate([
@@ -116,9 +120,9 @@ class TwoFactorAuthenticationController extends Controller
     private function profileSettingsUrl(User $user): string
     {
         return match ($user->role) {
-            'ADMIN' => MyProfile::getUrl(),
+            'ADMIN' => MyProfile::getUrl(panel: 'admin'),
             'SUBSCRIBER' => route('subscriber.profile'),
-            default => route('profile.edit'),
+            default => MyProfile::getUrl(panel: 'staff'),
         };
     }
 
@@ -138,7 +142,7 @@ class TwoFactorAuthenticationController extends Controller
             default => $user->isStaff(),
         };
 
-        if (! $user || ! $user->is_active || ! $user->roleDefinition?->is_active || ! $user->hasTwoFactorEnabled() || ! $hasPortalAccess) {
+        if (! $user || ! $user->is_active || $user->is_locked || ! $user->roleDefinition?->is_active || ! $user->hasTwoFactorEnabled() || ! $hasPortalAccess) {
             $request->session()->forget(['two_factor.pending_user_id', 'two_factor.remember']);
 
             return null;

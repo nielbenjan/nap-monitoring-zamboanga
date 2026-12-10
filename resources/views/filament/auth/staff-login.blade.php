@@ -1,4 +1,5 @@
 <div class="nap-staff-login">
+    @php($isAdminPanel = filament()->getCurrentPanel()?->getId() === 'admin')
     <header class="nap-staff-login__header">
         <a class="nap-staff-login__brand" href="{{ route('landing') }}" aria-label="NAP Monitoring System homepage">
             <img class="nap-staff-login__logo nap-staff-login__logo--light" src="{{ asset('images/parasat-logo-black.png') }}" alt="Parasat HD">
@@ -6,8 +7,8 @@
             <span class="nap-staff-login__divider" aria-hidden="true"></span>
             <span class="nap-staff-login__brand-name">NAP Monitoring System</span>
         </a>
-        <div class="nap-staff-login__header-meta"><span></span> Staff Access</div>
-        <x-history-back-link class="nap-staff-login__home-link">Back to previous page <span aria-hidden="true">↗</span></x-history-back-link>
+        <div class="nap-staff-login__header-meta"><span></span> {{ $isAdminPanel ? 'Admin' : 'Staff' }} Access</div>
+        <x-history-back-link :fallback="route('landing')" class="nap-staff-login__home-link">Back to previous page <span aria-hidden="true">←</span></x-history-back-link>
     </header>
 
     <main class="nap-staff-login__main">
@@ -24,7 +25,7 @@
 
         <section class="nap-staff-login__panel" aria-label="Staff Sign In">
             <div class="nap-staff-login__panel-heading">
-                <div class="nap-staff-login__panel-kicker">Secure Workspace - Staff</div>
+                <div class="nap-staff-login__panel-kicker">Secure Workspace - {{ $isAdminPanel ? 'Admin' : 'Staff' }}</div>
                 <h2>{{ $this->getHeading() }}</h2>
                 <p>Enter your staff account details to continue.</p>
                 @if (session('status'))
@@ -39,6 +40,8 @@
             </div>
         </section>
     </main>
+
+    <x-login-countdown />
 
     <footer class="nap-staff-login__footer">
         <span>Parasat Cable TV, Inc.</span>

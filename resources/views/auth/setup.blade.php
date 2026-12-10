@@ -14,7 +14,7 @@
         .intro { margin: 7px 0 22px; color: #8290a1; font-size: 12px; line-height: 1.6; }
         .field { display: grid; gap: 7px; margin-top: 15px; }
         label { color: #4d5f75; font-size: 11px; font-weight: 650; }
-        input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #dce4ed; border-radius: 8px; background: #fff; color: #26384e; font: inherit; font-size: 12px; }
+        input, select { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #dce4ed; border-radius: 8px; background: #fff; color: #26384e; font: inherit; font-size: 12px; }
         input:focus { border-color: #6797f2; outline: 3px solid #3978f61c; }
         .password-input { position: relative; }
         .password-input input { padding-right: 46px; }
@@ -37,10 +37,13 @@
     @endif
     <form method="POST" action="{{ route('setup.store') }}">
         @csrf
-        <div class="field"><label for="name">Full name</label><input id="name" name="name" value="{{ old('name') }}" autocomplete="name" required maxlength="255" autofocus></div>
+        <div class="field"><label for="first_name">First name</label><input id="first_name" name="first_name" value="{{ old('first_name') }}" autocomplete="given-name" required maxlength="80" autofocus></div>
+        <div class="field"><label for="middle_name">Middle name</label><input id="middle_name" name="middle_name" value="{{ old('middle_name') }}" autocomplete="additional-name" maxlength="80"></div>
+        <div class="field"><label for="last_name">Last name</label><input id="last_name" name="last_name" value="{{ old('last_name') }}" autocomplete="family-name" required maxlength="80"></div>
+        <div class="field"><label for="name_suffix">Name suffix</label><select id="name_suffix" name="name_suffix"><option value="">No suffix</option>@foreach (config('name_suffixes') as $suffix => $label)<option value="{{ $suffix }}" @selected(old('name_suffix') === $suffix)>{{ $label }}</option>@endforeach</select></div>
         <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required maxlength="255"></div>
-        <div class="field"><label for="password">Password</label><div class="password-input"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="12"><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-        <div class="field"><label for="password_confirmation">Confirm password</label><div class="password-input"><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="12"><button class="password-toggle" type="button" aria-label="Show confirmation password" aria-pressed="false" aria-controls="password_confirmation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div class="field"><label for="password">Password</label><div class="password-input"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="8"><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><small>{{ $passwordPolicyDescription }}</small></div>
+        <div class="field"><label for="password_confirmation">Confirm password</label><div class="password-input"><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="8"><button class="password-toggle" type="button" aria-label="Show confirmation password" aria-pressed="false" aria-controls="password_confirmation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
         <x-turnstile action="initial_setup" /><button class="submit" type="submit">Create administrator</button>
     </form>
     <p class="notice">The first account receives the ADMIN role. Setup closes after it is created.</p>

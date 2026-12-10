@@ -3,7 +3,7 @@
 @section('content')
 <main>
     @if(session('success'))<div class="notice">{{ session('success') }}</div>@endif
-    <div class="heading"><div><span class="eyebrow">Subscriber account</span><h1>Welcome, {{ $subscriber->subscriber_name }}</h1><p>View your service request, package, and connection details.</p></div><a class="button primary" href="{{ route('subscriber.packages') }}">Browse packages</a></div>
+    <div class="heading"><div><span class="eyebrow">Subscriber account</span><h1>Welcome, {{ $subscriber->display_name }}</h1><p>View your service request, package, and connection details.</p></div><a class="button primary" href="{{ route('subscriber.packages') }}">Browse packages</a></div>
     @if($subscriber->status === 'INACTIVE')<div class="notice" role="status">Your request is awaiting review. Service will be connected after the network team confirms your installation.</div>@endif
     <section class="stats-grid" aria-label="Account summary">
         <article class="card stat"><span>Service status</span><strong>{{ ucfirst(strtolower($subscriber->status)) }}</strong><small>{{ $subscriber->status === 'ACTIVE' ? 'Your connection is active.' : 'Status set by the network team.' }}</small></article>

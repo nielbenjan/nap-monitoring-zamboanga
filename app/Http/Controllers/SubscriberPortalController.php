@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Package;
 use App\Models\Role;
+use App\Models\SecuritySetting;
 use App\Models\Subscriber;
 use App\Models\User;
+use App\Services\LoginAttemptPolicy;
+use App\Services\NumericCaptcha;
+use App\Services\PasswordPolicy;
 use App\Services\TurnstileVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +21,7 @@ use Illuminate\View\View;
 
 class SubscriberPortalController extends Controller
 {
-    public function login(): View|RedirectResponse
+    public function login(Request $request, NumericCaptcha $captcha): View|RedirectResponse
     {
         if (Auth::check()) {
             return Auth::user()->role === 'SUBSCRIBER'
@@ -25,10 +29,10 @@ class SubscriberPortalController extends Controller
                 : redirect()->route('landing');
         }
 
-        return view('subscriber.auth.login');
+        return view('subscriber.auth.login', ['captchaPrompt' => $captcha->issue($request)]);
     }
 
-    public function register(): View|RedirectResponse
+    public function register(PasswordPolicy $passwordPolicy): View|RedirectResponse
     {
         if (Auth::check()) {
             return Auth::user()->role === 'SUBSCRIBER'
@@ -36,11 +40,22 @@ class SubscriberPortalController extends Controller
                 : redirect()->route('landing');
         }
 
-        return view('subscriber.auth.register');
+        return view('subscriber.auth.register', ['passwordPolicyDescription' => $passwordPolicy->description()]);
     }
 
-    public function authenticate(Request $request, TurnstileVerifier $turnstile): RedirectResponse
+    public function authenticate(Request $request, TurnstileVerifier $turnstile, NumericCaptcha $captcha, LoginAttemptPolicy $attemptPolicy): RedirectResponse
     {
+        $email = $request->string('email')->toString();
+        $user = User::query()->where('email', $email)->first();
+
+        if ($user && ! $attemptPolicy->canAttempt($user)) {
+            return back()->withErrors(['email' => $attemptPolicy->lockStatus($user)])->onlyInput('email');
+        }
+
+        if (! $captcha->verify($request, $request->input('captcha_answer'))) {
+            return back()->withErrors(['captcha_answer' => 'Solve the numeric check before signing in.'])->onlyInput('email');
+        }
+
         if (! $turnstile->verify($request->input('cf-turnstile-response'), 'subscriber_login', $request->ip())) {
             return back()->withErrors(['turnstile' => 'Please complete the security check.'])->onlyInput('email');
         }
@@ -53,7 +68,7 @@ class SubscriberPortalController extends Controller
 
         $rateLimitKey = $this->loginRateLimitKey($request, $credentials['email']);
 
-        if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
+        if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
             $secondsUntilRetry = RateLimiter::availableIn($rateLimitKey);
 
             return back()
@@ -64,7 +79,15 @@ class SubscriberPortalController extends Controller
         if (! Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']], $request->boolean('remember'))) {
             RateLimiter::hit($rateLimitKey, 60);
 
-            if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
+            if ($user) {
+                $user->refresh();
+
+                if (! $attemptPolicy->canAttempt($user)) {
+                    return back()->withErrors(['email' => $attemptPolicy->lockStatus($user)])->onlyInput('email');
+                }
+            }
+
+            if (RateLimiter::tooManyAttempts($rateLimitKey, 5)) {
                 return back()
                     ->withErrors(['email' => 'Too many login attempts. Try again in 60 seconds.'])
                     ->onlyInput('email');
@@ -107,28 +130,50 @@ class SubscriberPortalController extends Controller
             return back()->withErrors(['turnstile' => 'Please complete the security check.'])->withInput($request->except(['password', 'password_confirmation', 'cf-turnstile-response']));
         }
 
+        $region = $request->input('region');
+        $provinces = filled($region) ? config('ph_locations.'.$region, []) : [];
+
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
+            'first_name' => ['required', 'string', 'max:32'],
+            'middle_name' => ['nullable', 'string', 'max:32'],
+            'last_name' => ['required', 'string', 'max:32'],
+            'name_suffix' => ['nullable', 'string', 'max:10', Rule::in(array_keys(config('name_suffixes')))],
+            'region' => ['required', 'string', Rule::in(array_keys(config('ph_locations')))],
+            'province' => [Rule::requiredIf($region !== 'National Capital Region (NCR)'), 'nullable', 'string', Rule::in($provinces)],
             'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:11', 'regex:/^[0-9]{1,11}$/'],
             'address' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string', 'min:12', 'confirmed'],
+            'password' => ['required', 'string', app(PasswordPolicy::class)->rules(), 'confirmed'],
         ]);
+
+        $data['name'] = User::formatStructuredName($data);
 
         $user = DB::transaction(function () use ($data): User {
             $role = Role::query()->where('role_key', 'SUBSCRIBER')->where('is_active', true)->firstOrFail();
             $user = User::query()->create([
                 'name' => $data['name'],
+                'first_name' => $data['first_name'],
+                'middle_name' => $data['middle_name'] ?? null,
+                'last_name' => $data['last_name'],
+                'name_suffix' => $data['name_suffix'] ?? null,
                 'email' => $data['email'],
                 'password' => $data['password'],
                 'role' => $role->role_key,
                 'is_active' => true,
+                'region' => $data['region'],
+                'province' => $data['province'] ?? null,
             ]);
             $subscriber = Subscriber::query()->create([
                 'subscriber_name' => $data['name'],
+                'first_name' => $data['first_name'],
+                'middle_name' => $data['middle_name'] ?? null,
+                'last_name' => $data['last_name'],
+                'name_suffix' => $data['name_suffix'] ?? null,
                 'subscriber_phone' => $data['phone'],
                 'subscriber_email' => $data['email'],
                 'subscriber_address' => $data['address'],
+                'region' => $data['region'],
+                'province' => $data['province'] ?? null,
                 'status' => 'INACTIVE',
                 'billing_frequency' => 'monthly',
                 'payment_terms' => 'prepaid',
@@ -191,8 +236,11 @@ class SubscriberPortalController extends Controller
         ]);
     }
 
-    public function settings(): View
+    public function settings(PasswordPolicy $passwordPolicy): View
     {
-        return view('subscriber.settings');
+        return view('subscriber.settings', [
+            'passwordPolicyDescription' => $passwordPolicy->description(),
+            'twoFactorAvailable' => SecuritySetting::current()->two_factor_available,
+        ]);
     }
 }

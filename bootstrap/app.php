@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\ApplySessionLifetime;
+use App\Http\Middleware\EnforceSessionTimeout;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->preventRequestForgery();
         $middleware->authenticateSessions();
+        $middleware->prependToGroup('web', ApplySessionLifetime::class);
+        $middleware->appendToGroup('web', EnforceSessionTimeout::class);
 
         $middleware->redirectUsersTo(function (Request $request): string {
             $user = $request->user();

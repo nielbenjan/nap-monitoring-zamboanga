@@ -105,7 +105,7 @@ class NetworkMap extends Page
             ->map(fn (Subscriber $subscriber): array => [
                 'id' => (string) $subscriber->getKey(),
                 'type' => 'Subscriber',
-                'name' => $subscriber->subscriber_name,
+                'name' => $subscriber->display_name,
                 'latitude' => $subscriber->latitude !== null ? (float) $subscriber->latitude : null,
                 'longitude' => $subscriber->longitude !== null ? (float) $subscriber->longitude : null,
                 'parentId' => $subscriber->nap_id ? (string) $subscriber->nap_id : null,

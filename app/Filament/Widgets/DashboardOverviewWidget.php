@@ -32,6 +32,8 @@ class DashboardOverviewWidget extends Widget
     protected function getViewData(): array
     {
         $user = Filament::auth()->user();
+        $panelId = Filament::getCurrentPanel()?->getId() ?? 'admin';
+        $resourceRoute = static fn (string $resource): string => "filament.{$panelId}.resources.{$resource}.index";
         $isAdmin = $user?->role === 'ADMIN';
         $canViewSubscribers = $user?->hasPermission('subscribers') ?? false;
         $canViewNaps = $user?->hasPermission('naps') ?? false;
@@ -60,15 +62,15 @@ class DashboardOverviewWidget extends Widget
                 'label' => 'Modems',
                 'count' => Modem::query()->count(),
                 'detail' => Modem::query()->where('status', 'Available')->count().' available',
-                'href' => route('filament.admin.resources.modems.index'),
+                'href' => route($resourceRoute('modems')),
                 'tone' => 'blue',
             ];
         }
 
         foreach ([
-            'olts' => ['label' => 'OLTs', 'model' => Olt::class, 'route' => 'filament.admin.resources.olts.index', 'tone' => 'blue'],
-            'lcps' => ['label' => 'LCPs', 'model' => Lcp::class, 'route' => 'filament.admin.resources.lcps.index', 'tone' => 'green'],
-            'naps' => ['label' => 'NAPs', 'model' => Nap::class, 'route' => 'filament.admin.resources.naps.index', 'tone' => 'amber'],
+            'olts' => ['label' => 'OLTs', 'model' => Olt::class, 'resource' => 'olts', 'tone' => 'blue'],
+            'lcps' => ['label' => 'LCPs', 'model' => Lcp::class, 'resource' => 'lcps', 'tone' => 'green'],
+            'naps' => ['label' => 'NAPs', 'model' => Nap::class, 'resource' => 'naps', 'tone' => 'amber'],
         ] as $permission => $definition) {
             if (! $user?->hasPermission($permission)) {
                 continue;
@@ -79,7 +81,7 @@ class DashboardOverviewWidget extends Widget
                 'label' => $definition['label'],
                 'count' => (clone $query)->count(),
                 'detail' => (clone $query)->where('status', 'ACTIVE')->count().' active',
-                'href' => route($definition['route']),
+                'href' => route($resourceRoute($definition['resource'])),
                 'tone' => $definition['tone'],
             ];
         }
@@ -89,7 +91,7 @@ class DashboardOverviewWidget extends Widget
                 'label' => 'Subscribers',
                 'count' => $totalSubscribers,
                 'detail' => ($subscriberCounts['ACTIVE'] ?? 0).' active',
-                'href' => route('filament.admin.resources.subscribers.index'),
+                'href' => route($resourceRoute('subscribers')),
                 'tone' => 'cyan',
             ];
         }
@@ -177,10 +179,10 @@ class DashboardOverviewWidget extends Widget
                 ->limit(5)
                 ->get() : collect(),
             'quickActions' => collect([
-                'olts' => ['label' => 'Add OLT', 'href' => route('filament.admin.resources.olts.index', ['action' => 'create']), 'tone' => 'blue'],
-                'lcps' => ['label' => 'Add LCP', 'href' => route('filament.admin.resources.lcps.index', ['action' => 'create']), 'tone' => 'green'],
-                'naps' => ['label' => 'Add NAP', 'href' => route('filament.admin.resources.naps.index', ['action' => 'create']), 'tone' => 'amber'],
-                'subscribers' => ['label' => 'Add Subscriber', 'href' => route('filament.admin.resources.subscribers.index', ['action' => 'create']), 'tone' => 'cyan'],
+                'olts' => ['label' => 'Add OLT', 'href' => route($resourceRoute('olts'), ['action' => 'create']), 'tone' => 'blue'],
+                'lcps' => ['label' => 'Add LCP', 'href' => route($resourceRoute('lcps'), ['action' => 'create']), 'tone' => 'green'],
+                'naps' => ['label' => 'Add NAP', 'href' => route($resourceRoute('naps'), ['action' => 'create']), 'tone' => 'amber'],
+                'subscribers' => ['label' => 'Add Subscriber', 'href' => route($resourceRoute('subscribers'), ['action' => 'create']), 'tone' => 'cyan'],
             ])->filter(fn (array $action, string $permission): bool => $user?->hasPermission($permission) ?? false)->values(),
             'healthMetrics' => $healthMetrics,
             'systemOverview' => collect($inventoryCards)->map(fn (array $card): array => [

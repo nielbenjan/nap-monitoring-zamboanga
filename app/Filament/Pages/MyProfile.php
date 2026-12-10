@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 
 class MyProfile extends Page
@@ -22,6 +23,10 @@ class MyProfile extends Page
     protected static ?string $title = 'My profile';
 
     protected string $view = 'filament.pages.my-profile';
+
+    protected Width|string|null $maxContentWidth = Width::Full;
+
+    protected ?string $subheading = 'View and update your personal and contact information.';
 
     public static function canAccess(): bool
     {
