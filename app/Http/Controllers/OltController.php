@@ -114,47 +114,57 @@ class OltController extends Controller
     {
         $input = $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('olts', 'olt_name')->ignore($olt?->getKey(), 'olt_id')],
-            'version' => ['required', Rule::in(['X7', 'X2'])],
+            'device_id' => ['nullable', 'string', Rule::exists('devices', 'device_id')->where('status', 'ACTIVE')->whereIn('device_code', ['OLT-X7', 'OLT-X2'])],
+            'version' => ['nullable', Rule::in(['X7', 'X2'])],
             'ip' => ['required', 'ip', 'max:50', Rule::unique('olts', 'olt_ip')->ignore($olt?->getKey(), 'olt_id')],
             'location' => ['required', 'string', 'max:255'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'slots_per_frame' => ['nullable', 'integer', 'between:0,20'],
+            'ports_per_slot' => ['nullable', 'integer', 'between:0,32'],
             'status' => ['required', 'in:ACTIVE,INACTIVE'],
         ]);
-        $modelConfiguration = match ($input['version']) {
+        $modelConfiguration = match ($input['version'] ?? null) {
             'X7' => ['code' => 'OLT-X7', 'slots' => 7, 'description' => 'Seven-slot frame with 16 ports per slot.'],
             'X2' => ['code' => 'OLT-X2', 'slots' => 2, 'description' => 'Two-slot frame with 16 ports per slot.'],
+            default => null,
         };
         $frames = 1;
-        $slotsPerFrame = $modelConfiguration['slots'];
-        $portsPerSlot = 16;
+        $device = null;
+
+        if (! empty($input['device_id'])) {
+            $device = Device::query()->findOrFail($input['device_id']);
+        } elseif ($modelConfiguration !== null) {
+            $device = Device::query()->updateOrCreate(
+                ['device_code' => $modelConfiguration['code']],
+                [
+                    'manufacturer' => 'Huawei',
+                    'device_model' => $input['version'],
+                    'description' => $modelConfiguration['description'],
+                    'default_total_frames' => 1,
+                    'default_slots_per_frame' => $modelConfiguration['slots'],
+                    'default_ports_per_slot' => 16,
+                    'slot_numbering' => 'zero-based',
+                    'status' => 'ACTIVE',
+                ],
+            );
+        }
+
+        $slotsPerFrame = (int) ($input['slots_per_frame'] ?? min(20, max(0, $device?->default_slots_per_frame ?? 0)));
+        $portsPerSlot = (int) ($input['ports_per_slot'] ?? min(32, max(0, $device?->default_ports_per_slot ?? 0)));
 
         if ($olt && Lcp::query()->where('olt_id', $olt->getKey())
             ->where(fn ($query) => $query->where('frame', '>=', $frames)
                 ->orWhere('slot', '>=', $slotsPerFrame)
                 ->orWhere('port', '>=', $portsPerSlot))->exists()) {
             throw ValidationException::withMessages([
-                'version' => 'This OLT version cannot be selected because existing LCP assignments exceed its slot or port capacity.',
+                'slots_per_frame' => 'These OLT settings cannot be saved because existing LCP assignments exceed the configured capacity. Frame is fixed at 0.',
             ]);
         }
 
-        $device = Device::query()->updateOrCreate(
-            ['device_code' => $modelConfiguration['code']],
-            [
-                'manufacturer' => 'Generic',
-                'device_model' => $input['version'],
-                'description' => $modelConfiguration['description'],
-                'default_total_frames' => 1,
-                'default_slots_per_frame' => $slotsPerFrame,
-                'default_ports_per_slot' => 16,
-                'slot_numbering' => 'zero-based',
-                'status' => 'ACTIVE',
-            ],
-        );
-
         return [
             'olt_name' => $input['name'],
-            'device_id' => $device->getKey(),
+            'device_id' => $device?->getKey(),
             'olt_ip' => $input['ip'],
             'location' => $input['location'],
             'latitude' => (float) $input['latitude'],
@@ -162,7 +172,7 @@ class OltController extends Controller
             'total_frames' => (int) $frames,
             'slots_per_frame' => (int) $slotsPerFrame,
             'ports_per_slot' => (int) $portsPerSlot,
-            'total_ports' => (int) $frames * (int) $slotsPerFrame * (int) $portsPerSlot,
+            'total_ports' => (int) $slotsPerFrame * (int) $portsPerSlot,
             'status' => $input['status'],
         ];
     }

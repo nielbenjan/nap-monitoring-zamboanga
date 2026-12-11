@@ -34,19 +34,33 @@ class OltForm
                     ->getOptionLabelFromRecordUsing(fn (Device $record): string => "{$record->manufacturer} {$record->device_model} ({$record->device_code})")
                     ->searchable(['manufacturer', 'device_model', 'device_code'])
                     ->preload()
-                    ->required()
                     ->live()
                     ->afterStateUpdated(function (?string $state, Set $set): void {
                         $device = Device::query()->find($state);
-                        $frames = min(10, max(1, $device?->default_total_frames ?? 1));
-                        $slots = min(20, max(1, $device?->default_slots_per_frame ?? 2));
-                        $ports = min(32, max(1, $device?->default_ports_per_slot ?? 16));
+                        $slots = min(20, max(0, $device?->default_slots_per_frame ?? 0));
+                        $ports = min(32, max(0, $device?->default_ports_per_slot ?? 0));
 
-                        $set('total_frames', $frames);
+                        $set('total_frames', 1);
                         $set('slots_per_frame', $slots);
                         $set('ports_per_slot', $ports);
-                        $set('total_ports', $frames * $slots * $ports);
+                        $set('total_ports', $slots * $ports);
                     }),
+                Hidden::make('total_frames')
+                    ->default(1)
+                    ->dehydrateStateUsing(fn (): int => 1)
+                    ->rules(fn (?Olt $record): array => [
+                        function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            if ($record?->lcps()->where('frame', '>=', 1)->exists()) {
+                                $fail('This OLT has LCP assignments outside fixed Frame 0 and cannot be saved with a single frame.');
+                            }
+                        },
+                    ]),
+                TextInput::make('frame_number')
+                    ->label('Frame')
+                    ->default(0)
+                    ->readOnly()
+                    ->dehydrated(false)
+                    ->helperText('Huawei OLT chassis use Frame 0.'),
                 TextInput::make('olt_ip')
                     ->label('IP Address')
                     ->ip()
@@ -74,32 +88,14 @@ class OltForm
                 Hidden::make('longitude')
                     ->rules(['nullable', 'numeric', 'between:-180,180'])
                     ->default(null),
-                TextInput::make('total_frames')
-                    ->label('Frame capacity')
-                    ->required()
-                    ->numeric()
-                    ->integer()
-                    ->minValue(1)
-                    ->maxValue(10)
-                    ->default(1)
-                    ->helperText('Maximum 10 frames. LCP frame numbering starts at 0.')
-                    ->rules(fn (?Olt $record): array => [
-                        function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-                            if ($record?->lcps()->where('frame', '>=', (int) $value)->exists()) {
-                                $fail('The frame capacity cannot be reduced below an existing LCP assignment.');
-                            }
-                        },
-                    ])
-                    ->live()
-                    ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('total_frames') * (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
                 TextInput::make('slots_per_frame')
                     ->label('Slots per frame')
                     ->required()
                     ->numeric()
                     ->integer()
-                    ->minValue(1)
+                    ->minValue(0)
                     ->maxValue(20)
-                    ->default(2)
+                    ->default(0)
                     ->helperText('Maximum 20 slots. LCP slot numbering starts at 0.')
                     ->rules(fn (?Olt $record): array => [
                         function (string $attribute, mixed $value, Closure $fail) use ($record): void {
@@ -109,15 +105,15 @@ class OltForm
                         },
                     ])
                     ->live()
-                    ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('total_frames') * (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
                 TextInput::make('ports_per_slot')
                     ->label('Ports per slot')
                     ->required()
                     ->numeric()
                     ->integer()
-                    ->minValue(1)
+                    ->minValue(0)
                     ->maxValue(32)
-                    ->default(16)
+                    ->default(0)
                     ->helperText('Maximum 32 ports per slot. OLT port numbers start at 0.')
                     ->rules(fn (?Olt $record): array => [
                         function (string $attribute, mixed $value, Closure $fail) use ($record): void {
@@ -127,17 +123,17 @@ class OltForm
                         },
                     ])
                     ->live()
-                    ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('total_frames') * (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
+                    ->afterStateUpdated(fn (Get $get, Set $set) => $set('total_ports', (int) $get('slots_per_frame') * (int) $get('ports_per_slot'))),
                 TextInput::make('total_ports')
                     ->label('Total Ports')
                     ->required()
                     ->numeric()
                     ->integer()
-                    ->minValue(1)
+                    ->minValue(0)
                     ->readOnly()
                     ->dehydrated()
-                    ->helperText('Typically frames × slots per frame × ports per slot.')
-                    ->default(32),
+                    ->helperText('Calculated as slots per frame times ports per slot.')
+                    ->default(0),
                 Select::make('status')
                     ->options([
                         'ACTIVE' => 'Active',
