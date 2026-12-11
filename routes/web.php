@@ -45,7 +45,7 @@ Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth'
 Route::redirect('/landing', '/')->name('landing');
 Route::get('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'challenge'])->name('two-factor.challenge');
 Route::post('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'verifyChallenge'])->middleware('throttle:3,1')->name('two-factor.challenge.verify');
-Route::get('/session/expired', [SessionController::class, 'expired'])->middleware('signed')->name('session.expired');
+Route::get('/session/expired', [SessionController::class, 'expired'])->middleware('throttle:30,1')->name('session.expired');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/session/activity', [SessionController::class, 'activity'])->name('session.activity');

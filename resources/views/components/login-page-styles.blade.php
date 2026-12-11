@@ -77,6 +77,11 @@
     .nap-staff-login__field label { color: var(--login-text); font-size: .76rem; font-weight: 600; }
     .nap-staff-login__remember { display: flex; align-items: center; gap: .55rem; margin-top: 1rem; color: var(--login-text); font-size: .76rem; }
     .nap-staff-login__remember input { width: 1rem; height: 1rem; accent-color: var(--login-accent); }
+    .nap-captcha-field { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; }
+    .nap-captcha-field > label,
+    .nap-captcha-field .fi-fo-field-label { color: var(--login-text); font-size: .76rem; font-weight: 600; white-space: nowrap; }
+    .nap-captcha-field > input { width: 7.5rem; min-width: 0; min-height: 2.75rem; padding: .65rem .75rem; border: 1px solid var(--login-line); border-radius: .35rem; background: var(--login-panel); color: var(--login-text); font-size: .85rem; outline: none; }
+    .nap-captcha-field > input:focus { border-color: var(--login-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--login-accent) 20%, transparent); }
     .nap-staff-login__field input:not([type="checkbox"]) { width: 100%; min-height: 2.75rem; padding: .65rem .75rem; border: 1px solid var(--login-line); border-radius: .35rem; background: var(--login-panel); color: var(--login-text); font-size: .85rem; outline: none; }
     .nap-staff-login__field input:focus { border-color: var(--login-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--login-accent) 20%, transparent); }
     .nap-staff-login__password { position: relative; }
@@ -116,5 +121,6 @@
         .nap-staff-login__capabilities { gap: .65rem 1rem; margin-top: 1.75rem; }
         .nap-staff-login__capabilities span { font-size: .65rem; }
         .nap-staff-login__panel { padding: 1.3rem; }
+        .nap-captcha-field { flex-wrap: wrap; }
         .nap-staff-login__footer { align-items: flex-start; flex-direction: column; justify-content: center; gap: .45rem; }
     }

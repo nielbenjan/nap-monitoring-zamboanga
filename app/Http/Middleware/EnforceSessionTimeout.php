@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\ApplicationRouteUrl;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnforceSessionTimeout
 {
+    public function __construct(private ApplicationRouteUrl $routeUrl) {}
+
     /**
      * Handle an incoming request.
      *
@@ -34,11 +37,14 @@ class EnforceSessionTimeout
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            $response = redirect()->route(match ($role) {
+            $routeName = match ($role) {
                 'ADMIN' => 'filament.admin.auth.login',
                 'SUBSCRIBER' => 'subscriber.login',
                 default => 'filament.staff.auth.login',
-            }, $sessionTimedOut ? ['session' => 'expired'] : []);
+            };
+            $loginUrl = $this->routeUrl->to($request, $routeName, $sessionTimedOut ? ['session' => 'expired'] : []);
+
+            $response = redirect()->to($loginUrl);
 
             if ($sessionTimedOut) {
                 $response->with('status', 'Your session timed out. Please sign in again to continue.');

@@ -65,11 +65,11 @@
                     </div>
                     <label class="nap-staff-login__remember"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Remember me</label>
                     @if ($captchaPrompt)
-                        <div class="nap-staff-login__field">
+                        <div class="nap-captcha-field">
                             <label for="captcha_answer">Numeric check: {{ $captchaPrompt }}</label>
                             <input id="captcha_answer" name="captcha_answer" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" onbeforeinput="if (event.data && /[^0-9]/.test(event.data)) event.preventDefault()" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 2)" autocomplete="off" required>
-                            @error('captcha_answer')<span class="nap-staff-login__field-error">{{ $message }}</span>@enderror
                         </div>
+                        @error('captcha_answer')<span class="nap-staff-login__field-error">{{ $message }}</span>@enderror
                     @endif
                     <x-turnstile action="subscriber_login" />
                     <a class="nap-staff-login__text-link" href="{{ route('password.request', ['portal' => 'subscriber']) }}">Forgot password?</a>

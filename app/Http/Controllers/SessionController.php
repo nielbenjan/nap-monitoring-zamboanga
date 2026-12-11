@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ApplicationRouteUrl;
 use App\Services\LoginAttemptPolicy;
 use App\Services\NumericCaptcha;
 use App\Services\TurnstileVerifier;
@@ -13,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SessionController extends Controller
 {
-    public function expired(Request $request): RedirectResponse
+    public function expired(Request $request, ApplicationRouteUrl $routeUrl): RedirectResponse
     {
         $role = $request->user()?->role ?? match ($request->string('portal')->toString()) {
             'admin' => 'ADMIN',
@@ -25,11 +26,11 @@ class SessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route(match ($role) {
+        return redirect()->to($routeUrl->to($request, match ($role) {
             'ADMIN' => 'filament.admin.auth.login',
             'SUBSCRIBER' => 'subscriber.login',
             default => 'filament.staff.auth.login',
-        }, ['session' => 'expired'])->with('status', 'Your session timed out. Please sign in again to continue.');
+        }, ['session' => 'expired']))->with('status', 'Your session timed out. Please sign in again to continue.');
     }
 
     public function activity(Request $request): Response

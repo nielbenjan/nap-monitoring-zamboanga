@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApplySessionLifetime;
 use App\Http\Middleware\EnforceSessionTimeout;
+use App\Services\ApplicationRouteUrl;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,6 +33,27 @@ return Application::configure(basePath: dirname(__DIR__))
                 if ($user->role === 'ADMIN' || $user->role === 'SUBSCRIBER' || $user->isStaff()) {
                     return $user->dashboardRoute();
                 }
+            }
+
+            $portal = $request->string('portal')->toString();
+            if (! in_array($portal, ['admin', 'staff', 'subscriber'], true)) {
+                $portal = match (true) {
+                    $request->routeIs('subscriber.*') || $request->is('subscriber/*') => 'subscriber',
+                    $request->routeIs('filament.admin.*') || $request->is('admin/*') => 'admin',
+                    $request->routeIs('filament.staff.*') || $request->is('staff/*') => 'staff',
+                    default => '',
+                };
+            }
+
+            if ($portal !== '') {
+                $routeName = match ($portal) {
+                    'admin' => 'filament.admin.auth.login',
+                    'subscriber' => 'subscriber.login',
+                    default => 'filament.staff.auth.login',
+                };
+                $expiredSession = $request->routeIs('session.activity');
+
+                return app(ApplicationRouteUrl::class)->to($request, $routeName, $expiredSession ? ['session' => 'expired'] : []);
             }
 
             return route('landing');
@@ -75,11 +97,14 @@ return Application::configure(basePath: dirname(__DIR__))
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route(match ($role) {
+            $routeName = match ($role) {
                 'ADMIN' => 'filament.admin.auth.login',
                 'SUBSCRIBER' => 'subscriber.login',
                 default => 'filament.staff.auth.login',
-            }, ['session' => 'expired'])->with('status', 'Your session timed out. Please sign in again to continue.');
+            };
+            $loginUrl = app(ApplicationRouteUrl::class)->to($request, $routeName, ['session' => 'expired']);
+
+            return redirect()->to($loginUrl)->with('status', 'Your session timed out. Please sign in again to continue.');
         });
 
         $exceptions->shouldRenderJsonWhen(

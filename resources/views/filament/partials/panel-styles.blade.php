@@ -339,6 +339,13 @@
     .nap-staff-login__panel-heading p { margin: 0; color: var(--login-muted); font-size: .82rem; line-height: 1.6; }
     .nap-staff-login__form { margin-top: 1.35rem; }
     .nap-staff-login__form .fi-sc-form { gap: 1.1rem; }
+    .nap-staff-login__form .nap-captcha-field { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; }
+    .nap-staff-login__form .nap-captcha-field > .fi-fo-field-label-col { flex: 0 0 auto; }
+    .nap-staff-login__form .nap-captcha-field .fi-fo-field-label { color: var(--login-text); font-size: .76rem; font-weight: 600; white-space: nowrap; }
+    .nap-staff-login__form .nap-captcha-field > .fi-fo-field-content-col { flex: 0 0 7.5rem; min-width: 0; }
+    .nap-staff-login__form .nap-captcha-field .fi-fo-text-input { width: 7.5rem; max-width: 7.5rem; }
+    .nap-staff-login__form .nap-captcha-field .fi-input-wrp { min-height: 2.75rem; border: 1px solid var(--login-line); border-radius: .35rem; background: var(--login-panel); box-shadow: none; }
+    .nap-staff-login__form .nap-captcha-field .fi-input { min-height: 2.75rem; padding: .65rem .75rem; background: transparent; color: var(--login-text); font-size: .85rem; }
     .nap-staff-login__panel-footer { display: flex; align-items: center; gap: .6rem; margin-top: 1.15rem; padding-top: .8rem; border-top: 1px solid var(--login-line); color: var(--login-muted); font-size: .68rem; }
     .nap-staff-login__status-dot { width: .4rem; height: .4rem; }
     .nap-staff-login__footer { min-height: 4.5rem; border-top: 1px solid var(--login-line); color: var(--login-muted); font-size: .61rem; }
@@ -351,6 +358,7 @@
     }
 
     @media (max-width: 600px) {
+        .nap-staff-login__form .nap-captcha-field { flex-wrap: wrap; }
         .nap-staff-login__header, .nap-staff-login__footer { padding-right: 1rem; padding-left: 1rem; }
         .nap-staff-login__header { gap: .75rem; }
         .nap-staff-login__logo { height: 2.35rem; max-width: 7rem; }

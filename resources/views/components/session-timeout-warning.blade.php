@@ -5,14 +5,15 @@
             'SUBSCRIBER' => 'subscriber',
             default => 'staff',
         };
+        $timeoutRouteUrl = app(\App\Services\ApplicationRouteUrl::class);
     @endphp
     <div
         class="session-timeout-warning"
         data-session-timeout-warning
         data-timeout-seconds="{{ (int) config('session.lifetime') * 60 }}"
         data-warning-seconds="60"
-        data-activity-url="{{ route('session.activity') }}"
-        data-expired-url="{{ URL::signedRoute('session.expired', ['portal' => $timeoutPortal]) }}"
+        data-activity-url="{{ $timeoutRouteUrl->to(request(), 'session.activity', ['portal' => $timeoutPortal]) }}"
+        data-expired-url="{{ $timeoutRouteUrl->to(request(), 'session.expired', ['portal' => $timeoutPortal]) }}"
         data-csrf-token="{{ csrf_token() }}"
     >
         <div class="session-timeout-warning__backdrop" data-timeout-dialog hidden>

@@ -101,6 +101,7 @@ class StaffLogin extends Login
             $this->getRememberFormComponent(),
             TextInput::make('captchaAnswer')
                 ->label(fn (): string => 'Numeric check: '.$this->captchaPrompt)
+                ->extraFieldWrapperAttributes(['class' => 'nap-captcha-field'])
                 ->visible(fn (): bool => filled($this->captchaPrompt))
                 ->required()
                 ->type('text')
@@ -108,6 +109,7 @@ class StaffLogin extends Login
                 ->maxLength(2)
                 ->rule('regex:/^[0-9]{1,2}$/')
                 ->extraInputAttributes([
+                    'style' => 'width: 7.5rem; max-width: 7.5rem',
                     'onbeforeinput' => 'if (event.data && /[^0-9]/.test(event.data)) event.preventDefault()',
                     'oninput' => "this.value = this.value.replace(/[^0-9]/g, '').slice(0, 2)",
                 ])

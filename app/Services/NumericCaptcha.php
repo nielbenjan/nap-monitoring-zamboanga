@@ -18,7 +18,7 @@ class NumericCaptcha
         $answer = (string) ($firstNumber + $secondNumber);
         $request->session()->put('security.numeric_captcha', hash('sha256', $answer));
 
-        return "{$firstNumber} + {$secondNumber} = ?";
+        return "{$firstNumber} + {$secondNumber} =";
     }
 
     public function verify(Request $request, mixed $answer): bool
