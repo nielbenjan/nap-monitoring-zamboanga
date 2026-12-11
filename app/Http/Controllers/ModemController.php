@@ -83,8 +83,6 @@ class ModemController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatedData($request);
-        $action = $data['save_action'];
-        unset($data['save_action']);
         $packageIds = $data['package_ids'] ?? [];
         unset($data['package_ids']);
 
@@ -92,10 +90,6 @@ class ModemController extends Controller
             $modem = Modem::query()->create($data);
             $modem->packages()->sync($packageIds);
         });
-
-        if ($action === 'another') {
-            return redirect()->route('modems.create')->with('success', 'Modem added to inventory.');
-        }
 
         return redirect()->route('modems.index')->with('success', 'Modem added to inventory.');
     }
@@ -156,6 +150,13 @@ class ModemController extends Controller
 
     public function destroy(Modem $modem): RedirectResponse
     {
+        $this->archiveRecord($modem);
+
+        return back()->with('success', 'Modem moved to archive.');
+    }
+
+    public function archiveRecord(Modem $modem): void
+    {
         DB::transaction(function () use ($modem): void {
             $lockedModem = Modem::query()->lockForUpdate()->findOrFail($modem->getKey());
 
@@ -166,8 +167,6 @@ class ModemController extends Controller
 
             $lockedModem->delete();
         });
-
-        return back()->with('success', 'Modem moved to archive.');
     }
 
     /** @return array<string, mixed> */
@@ -183,7 +182,6 @@ class ModemController extends Controller
             'notes' => ['nullable', 'string', 'max:5000'],
             'package_ids' => [$request->input('status') === 'Available' ? 'required' : 'sometimes', 'array', 'min:1', 'max:25'],
             'package_ids.*' => ['required', 'string', 'distinct', Rule::exists('packages', 'package_id')->where('status', true)],
-            'save_action' => [$modem ? 'sometimes' : 'required', Rule::in(['list', 'another'])],
         ]);
     }
 }

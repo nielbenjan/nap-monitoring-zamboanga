@@ -15,4 +15,12 @@ class EditModem extends EditRecord
     {
         return app(ModemInventoryWriter::class)->update($record, $data);
     }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return [
+            ...$data,
+            'packages' => $this->getRecord()->packages()->pluck('packages.package_id')->all(),
+        ];
+    }
 }

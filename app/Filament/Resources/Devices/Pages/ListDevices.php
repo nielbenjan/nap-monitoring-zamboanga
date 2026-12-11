@@ -19,7 +19,8 @@ class ListDevices extends ListRecords
         return [
             CreateAction::make()
                 ->label('Add Device')
-                ->modalWidth('3xl')
+                ->createAnother(false)
+                ->modalWidth('2xl')
                 ->stickyModalHeader()
                 ->stickyModalFooter(),
         ];

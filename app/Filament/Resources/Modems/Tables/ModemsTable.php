@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Modems\Tables;
 
 use App\Filament\Resources\Modems\ModemInventoryWriter;
+use App\Http\Controllers\ModemController;
 use App\Models\Modem;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -60,7 +62,19 @@ class ModemsTable
             ])
             ->recordActions([
                 EditAction::make()
+                    ->mutateRecordDataUsing(fn (array $data, Modem $record): array => [
+                        ...$data,
+                        'packages' => $record->packages()->pluck('packages.package_id')->all(),
+                    ])
                     ->using(fn (array $data, Modem $record) => app(ModemInventoryWriter::class)->update($record, $data)),
+                Action::make('archive')
+                    ->label('Archive modem')
+                    ->icon('heroicon-o-archive-box')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription('The modem will be moved to the archive. Modems assigned to subscribers must be unassigned first.')
+                    ->action(fn (Modem $record) => app(ModemController::class)->archiveRecord($record))
+                    ->successNotificationTitle('Modem moved to archive.'),
             ])
             ->stackedOnMobile();
     }

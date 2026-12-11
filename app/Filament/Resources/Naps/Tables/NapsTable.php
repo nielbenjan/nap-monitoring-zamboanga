@@ -83,6 +83,14 @@ class NapsTable
             ->recordActions([
                 EditAction::make()
                     ->mutateDataUsing(fn (array $data): array => [...$data, 'updated_by' => auth()->id()]),
+                Action::make('archive')
+                    ->label('Archive NAP')
+                    ->icon('heroicon-o-archive-box')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription('The NAP will be moved to the archive and can be restored later.')
+                    ->action(fn (Nap $record) => $record->delete())
+                    ->successNotificationTitle('NAP moved to archive.'),
                 Action::make('deactivate')
                     ->color('gray')
                     ->requiresConfirmation()

@@ -16,7 +16,6 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -48,9 +47,11 @@ class UsersTable
                     ->description(fn (User $record): string => $record->role)
                     ->badge()
                     ->sortable(),
-                IconColumn::make('is_active')
-                    ->label('Active')
-                    ->boolean(),
+                TextColumn::make('is_active')
+                    ->label('Status')
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'ACTIVE' : 'INACTIVE')
+                    ->badge()
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
             ])
             ->filters([
                 SelectFilter::make('role')
@@ -263,6 +264,33 @@ class UsersTable
                             ->send();
                     })
                     ->visible(fn (): bool => auth()->user()?->role === 'ADMIN'),
+                Action::make('archive')
+                    ->label('Archive account')
+                    ->icon('heroicon-o-archive-box')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (User $record): string => 'Archive '.$record->display_name.'?')
+                    ->modalDescription('This staff account will be moved to the archive and can be restored later.')
+                    ->action(function (User $record): void {
+                        DB::transaction(function () use ($record): void {
+                            $user = User::query()->lockForUpdate()->findOrFail($record->getKey());
+
+                            if ($user->is(auth()->user())) {
+                                throw ValidationException::withMessages(['user' => 'You cannot archive your own account.']);
+                            }
+
+                            if ($user->role === 'ADMIN' && $user->is_active
+                                && User::query()->where('role', 'ADMIN')->where('is_active', true)->lockForUpdate()->count() <= 1) {
+                                throw ValidationException::withMessages(['user' => 'At least one active administrator must remain.']);
+                            }
+
+                            $user->delete();
+                        });
+                    })
+                    ->successNotificationTitle('User account moved to archive.')
+                    ->visible(fn (User $record): bool => auth()->user()?->role === 'ADMIN'
+                        && $record->role !== 'SUBSCRIBER'
+                        && ! $record->is(auth()->user())),
             ])
             ->stackedOnMobile();
     }

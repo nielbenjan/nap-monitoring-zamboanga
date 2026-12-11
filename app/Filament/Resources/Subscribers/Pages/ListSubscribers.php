@@ -18,7 +18,11 @@ class ListSubscribers extends ListRecords
     {
         return [
             CreateAction::make()
+                ->modalHeading('Register New Subscriber')
+                ->createAnother(false)
                 ->using(function (array $data): Subscriber {
+                    $data['subscriber_name'] = Subscriber::formatStructuredName($data);
+
                     return DB::transaction(function () use ($data): Subscriber {
                         $subscriber = new Subscriber;
                         $data['user_id'] = auth()->id();
@@ -29,7 +33,7 @@ class ListSubscribers extends ListRecords
                         return $subscriber;
                     });
                 })
-                ->modalWidth('3xl')
+                ->modalWidth('2xl')
                 ->stickyModalHeader()
                 ->stickyModalFooter(),
         ];

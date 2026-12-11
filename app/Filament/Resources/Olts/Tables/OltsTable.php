@@ -77,6 +77,14 @@ class OltsTable
             ->recordActions([
                 EditAction::make()
                     ->mutateDataUsing(fn (array $data): array => [...$data, 'updated_by' => auth()->id()]),
+                Action::make('archive')
+                    ->label('Archive OLT')
+                    ->icon('heroicon-o-archive-box')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription('The OLT will be moved to the archive and can be restored later.')
+                    ->action(fn (Olt $record) => $record->delete())
+                    ->successNotificationTitle('OLT moved to archive.'),
                 Action::make('deactivate')
                     ->color('gray')
                     ->requiresConfirmation()

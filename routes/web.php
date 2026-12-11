@@ -68,6 +68,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/profile', [UserProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [UserProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password.update');
+    Route::get('/archive', [ArchiveController::class, 'index'])->name('archive.index');
+    Route::post('/archive/{type}/{record}/restore', [ArchiveController::class, 'restore'])->name('archive.restore');
 
     Route::prefix('subscriber')->name('subscriber.')->middleware(EnsureSubscriber::class)->group(function (): void {
         Route::get('/dashboard', [SubscriberPortalController::class, 'dashboard'])->middleware(EnsureRolePermission::class.':subscriber_dashboard')->name('dashboard');
@@ -90,9 +92,6 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/network-map', fn () => redirect()->route('filament.admin.pages.network-map'))->name('network-map');
         Route::get('/reports/download', [ReportController::class, 'download'])->name('reports.download');
         Route::get('/reports', fn () => redirect()->route('filament.admin.pages.reports', request()->query()))->name('reports.index');
-        Route::get('/archive', [ArchiveController::class, 'index'])->name('archive.index');
-        Route::post('/archive/{type}/{record}/restore', [ArchiveController::class, 'restore'])->name('archive.restore');
-
         Route::get('/packages', fn () => redirect()->route('filament.admin.resources.packages.index'))->name('packages.index');
         Route::resource('/packages', PackageController::class)->only(['store', 'update', 'destroy']);
         Route::post('/packages/bulk-status', [PackageController::class, 'bulkStatus'])->name('packages.bulk-status');

@@ -16,15 +16,29 @@
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errors->first() }}</div>
         @endif
 
-        <nav aria-label="Settings sections" class="flex flex-wrap gap-2 rounded-xl bg-gray-100 p-1 dark:bg-gray-900">
-            <a href="#appearance-settings" class="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-blue-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-blue-300"><x-filament::icon icon="heroicon-o-swatch" class="size-4" />Appearance</a>
-            <a href="#account-security" class="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-blue-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-blue-300"><x-filament::icon icon="heroicon-o-lock-closed" class="size-4" />Account security</a>
-            @if ($user->role === 'ADMIN')
-                <a href="#admin-security-settings" class="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-blue-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-blue-300"><x-filament::icon icon="heroicon-o-shield-check" class="size-4" />Security policies</a>
-            @endif
-        </nav>
+        <div
+            class="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
+            x-data="{ activeSection: window.location.hash.slice(1) || 'appearance-settings' }"
+            x-init="if (!$el.querySelector('#' + activeSection)) activeSection = 'appearance-settings'"
+            x-on:hashchange.window="activeSection = document.getElementById(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'appearance-settings'"
+        >
+            <aside class="h-fit rounded-xl border border-gray-200 bg-white p-3 text-gray-900 shadow-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100">
+                <p class="mb-3 px-3 pt-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Settings menu</p>
+                <nav aria-label="Settings sections" class="grid gap-1">
+                    <a href="#appearance-settings" x-on:click="activeSection = 'appearance-settings'" x-bind:class="activeSection === 'appearance-settings' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-swatch" class="size-4 shrink-0" />Appearance</a>
+                    <a href="#account-security" x-on:click="activeSection = 'account-security'" x-bind:class="activeSection === 'account-security' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-lock-closed" class="size-4 shrink-0" />Account security</a>
+                    @if ($user->role === 'ADMIN')
+                        <a href="#admin-security-settings" x-on:click="activeSection = 'admin-security-settings'" x-bind:class="activeSection === 'admin-security-settings' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-shield-check" class="size-4 shrink-0" />Security policies</a>
+                        <a href="#account-control" x-on:click="activeSection = 'account-control'" x-bind:class="activeSection === 'account-control' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-users" class="size-4 shrink-0" />Account control</a>
+                        <a href="#role-access" x-on:click="activeSection = 'role-access'" x-bind:class="activeSection === 'role-access' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-key" class="size-4 shrink-0" />Role access</a>
+                    @endif
+                </nav>
+            </aside>
 
-        <x-filament::section id="appearance-settings" class="min-w-0" heading="Appearance" description="Choose the theme used across your workspace.">
+            <div class="grid min-w-0 gap-5">
+
+        <div x-cloak x-show="activeSection === 'appearance-settings'" x-transition.opacity>
+        <x-filament::section id="appearance-settings" class="min-w-0 scroll-mt-24" heading="Appearance" description="Choose the theme used across your workspace.">
             <div class="flex min-w-0 flex-wrap items-center justify-between gap-4">
                 <div>
                     <p class="m-0 font-medium text-gray-900 dark:text-white">Color theme</p>
@@ -33,8 +47,10 @@
                 <x-filament-panels::theme-switcher />
             </div>
         </x-filament::section>
+        </div>
 
-        <x-filament::section id="account-security" class="min-w-0" heading="Change password" description="Choose a new password to secure your account.">
+        <div x-cloak x-show="activeSection === 'account-security'" x-transition.opacity>
+        <x-filament::section id="account-security" class="min-w-0 scroll-mt-24" heading="Change password" description="Choose a new password to secure your account.">
             @if ($errors->passwordChange->any())
                 <div role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{{ $errors->passwordChange->first() }}</div>
             @endif
@@ -69,9 +85,11 @@
                 @endif
             </div>
         </x-filament::section>
+        </div>
 
         @if ($user->role === 'ADMIN')
-            <x-filament::section id="admin-security-settings" class="min-w-0" heading="Security policies" description="Manage global sign-in and password policies, staff and subscriber lockout rules, and role access.">
+            <div x-cloak x-show="activeSection === 'admin-security-settings'" x-transition.opacity>
+            <x-filament::section id="admin-security-settings" class="min-w-0 scroll-mt-24" heading="Security policies" description="Manage global sign-in and password policies, staff and subscriber lockout rules, and role access.">
                 <form method="POST" action="{{ route('admin.security.update') }}" class="grid min-w-0 gap-5">
                     @csrf
                     @method('PUT')
@@ -89,8 +107,10 @@
                     <div class="flex justify-end"><x-filament::button type="submit" icon="heroicon-o-shield-check">Save security settings</x-filament::button></div>
                 </form>
             </x-filament::section>
+            </div>
 
-            <x-filament::section class="min-w-0" heading="Staff and subscriber account control" description="After three failed password attempts, sign-in pauses for 60 seconds and allows two final attempts. A fifth failure locks the account until an administrator unlocks it.">
+            <div x-cloak x-show="activeSection === 'account-control'" x-transition.opacity>
+            <x-filament::section id="account-control" class="min-w-0 scroll-mt-24" heading="Staff and subscriber account control" description="After three failed password attempts, sign-in pauses for 60 seconds and allows two final attempts. A fifth failure locks the account until an administrator unlocks it.">
                 <div class="grid min-w-0 gap-3">
                     @foreach ($securityUsers as $account)
                         <article class="grid min-w-0 gap-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -113,8 +133,10 @@
                     <div class="mt-4">{{ $securityUsers->links() }}</div>
                 @endif
             </x-filament::section>
+            </div>
 
-            <x-filament::section class="min-w-0" heading="Role based page access" description="Choose which pages each staff role or subscriber account can open.">
+            <div x-cloak x-show="activeSection === 'role-access'" x-transition.opacity>
+            <x-filament::section id="role-access" class="min-w-0 scroll-mt-24" heading="Role based page access" description="Choose which pages each staff role or subscriber account can open.">
                 <div class="grid min-w-0 gap-4">
                     @foreach ($securityRoles as $role)
                         @php($rolePermissions = $role->role_key === 'SUBSCRIBER' ? ['subscriber_dashboard' => 'Dashboard', 'subscriber_packages' => 'Packages', 'subscriber_profile' => 'Profile & settings'] : ['olts' => 'OLT management', 'lcps' => 'LCP management', 'naps' => 'NAP management', 'subscribers' => 'Subscribers'])
@@ -126,6 +148,9 @@
                     @endforeach
                 </div>
             </x-filament::section>
+            </div>
         @endif
+            </div>
+        </div>
     </div>
 </x-filament-panels::page>

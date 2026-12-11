@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -276,14 +277,17 @@ class SubscriberController extends Controller
             'province' => [Rule::requiredIf($region !== 'National Capital Region (NCR)'), 'nullable', 'string', Rule::in($provinces)],
             'subscriber_phone' => ['nullable', 'string', 'max:11', 'regex:/^[0-9]{1,11}$/'],
             'subscriber_email' => ['nullable', 'email', 'max:100'],
-            'subscriber_address' => ['nullable', 'string', 'max:255'],
-            'nap_id' => ['nullable', 'string', 'exists:naps,nap_id'],
+            'subscriber_address' => ['required', 'string', 'max:255'],
+            'nap_id' => ['required', 'string', 'exists:naps,nap_id'],
             'nap_port' => ['nullable', 'integer', 'min:0'],
             'services' => ['sometimes', 'array', 'max:25'],
             'services.*' => ['array:modem_id,package_id'],
             'services.*.modem_id' => ['nullable', 'string', 'exists:modems,id'],
             'services.*.package_id' => ['nullable', 'string', Rule::exists('packages', 'package_id')->where('status', true)],
             'billing_frequency' => ['required', 'in:monthly,quarterly,semi_annual,annual'],
+            'subscription_start_date' => ['nullable', 'date'],
+            'next_billing_date' => ['nullable', 'date'],
+            'auto_invoice' => ['sometimes', 'boolean'],
             'payment_terms' => ['required', 'in:prepaid,postpaid'],
             'status' => ['required', 'in:ACTIVE,INACTIVE,SUSPENDED,DISCONNECTED'],
             'activation_date' => ['nullable', 'date'],
@@ -292,6 +296,7 @@ class SubscriberController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
         $data['subscriber_name'] = Subscriber::formatStructuredName($data);
+        $data['auto_invoice'] = (bool) ($data['auto_invoice'] ?? false);
 
         $selectedModemIds = [];
         $selectedPackageIds = [];
@@ -326,6 +331,19 @@ class SubscriberController extends Controller
     /** @param array<string, mixed> $data */
     public function synchronizeAssignments(array &$data, Subscriber $subscriber): void
     {
+        if (blank($data['next_billing_date'] ?? null) && filled($data['subscription_start_date'] ?? null)) {
+            $billingIntervalMonths = match ($data['billing_frequency'] ?? $subscriber->billing_frequency) {
+                'quarterly' => 3,
+                'semi_annual' => 6,
+                'annual' => 12,
+                default => 1,
+            };
+
+            $data['next_billing_date'] = Carbon::parse($data['subscription_start_date'])
+                ->addMonths($billingIntervalMonths)
+                ->toDateString();
+        }
+
         $rawServices = $data['services'] ?? [];
         $selectedModemIds = [];
         $selectedPackageIds = [];

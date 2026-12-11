@@ -94,10 +94,12 @@ class SubscribersTable
                 EditAction::make()
                     ->iconButton()
                     ->tooltip('Edit subscriber')
+                    ->modalWidth('2xl')
                     ->using(function (array $data, Subscriber $record): void {
                         DB::transaction(function () use ($data, $record): void {
                             $subscriber = Subscriber::query()->lockForUpdate()->findOrFail($record->getKey());
                             app(SubscriberController::class)->synchronizeAssignments($data, $subscriber);
+                            $data['subscriber_name'] = Subscriber::formatStructuredName($data);
                             $subscriber->update($data);
                         });
                     }),

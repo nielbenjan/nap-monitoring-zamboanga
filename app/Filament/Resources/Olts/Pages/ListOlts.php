@@ -19,8 +19,9 @@ class ListOlts extends ListRecords
         return [
             CreateAction::make()
                 ->label('Add OLT')
+                ->createAnother(false)
                 ->mutateDataUsing(fn (array $data): array => [...$data, 'user_id' => auth()->id()])
-                ->modalWidth('3xl')
+                ->modalWidth('2xl')
                 ->stickyModalHeader()
                 ->stickyModalFooter(),
         ];

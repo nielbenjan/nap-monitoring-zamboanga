@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Modems\Schemas;
 
 use App\Models\Modem;
+use App\Models\Package;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -14,6 +16,7 @@ class ModemForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 TextInput::make('serial_number')
                     ->label('Serial number')
@@ -36,12 +39,21 @@ class ModemForm
                     ->default(null),
                 Select::make('packages')
                     ->label('Compatible packages')
-                    ->relationship('packages', 'name', fn (Builder $query): Builder => $query->where('status', true))
+                    ->options(fn (?Modem $record): array => Package::query()
+                        ->where(fn (Builder $query): Builder => $query
+                            ->where('status', true)
+                            ->when($record, fn (Builder $query): Builder => $query->orWhereIn(
+                                'package_id',
+                                $record->packages()->pluck('packages.package_id'),
+                            )))
+                        ->orderBy('name')
+                        ->pluck('name', 'package_id')
+                        ->all())
                     ->multiple()
                     ->searchable()
                     ->preload()
-                    ->required()
-                    ->minItems(1)
+                    ->required(fn (Get $get): bool => $get('status') === 'Available')
+                    ->minItems(fn (Get $get): ?int => $get('status') === 'Available' ? 1 : null)
                     ->maxItems(25)
                     ->columnSpanFull(),
                 Select::make('status')
@@ -53,6 +65,7 @@ class ModemForm
                         ...($record?->status === 'In Use' ? ['In Use' => 'In Use'] : []),
                     ])
                     ->default('Available')
+                    ->live()
                     ->required()
                     ->disabled(fn (?Modem $record): bool => $record?->status === 'In Use')
                     ->dehydrated(),

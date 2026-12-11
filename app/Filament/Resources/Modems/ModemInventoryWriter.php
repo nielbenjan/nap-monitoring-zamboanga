@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\Subscriber;
 use App\Models\SubscriberModemAssignment;
 use App\Models\SubscriberPackageAssignment;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -45,7 +46,7 @@ class ModemInventoryWriter
         return DB::transaction(function () use ($modem, $data): Modem {
             $lockedModem = Modem::query()->lockForUpdate()->findOrFail($modem->getKey());
             $packageIds = $this->packageIds($data);
-            $this->validatePackageIds($packageIds);
+            $this->validatePackageIds($packageIds, $lockedModem);
 
             $hasAssignedSubscribers = SubscriberModemAssignment::query()
                 ->where('modem_id', $lockedModem->getKey())
@@ -63,6 +64,12 @@ class ModemInventoryWriter
             if (! $hasAssignedSubscribers && ($data['status'] ?? null) === 'In Use') {
                 throw ValidationException::withMessages([
                     'status' => 'A modem can only be marked In Use when assigned to a subscriber.',
+                ]);
+            }
+
+            if (($data['status'] ?? null) === 'Available' && $packageIds === []) {
+                throw ValidationException::withMessages([
+                    'packages' => 'Choose at least one package for an available modem.',
                 ]);
             }
 
@@ -103,15 +110,19 @@ class ModemInventoryWriter
     }
 
     /** @param array<int, string> $packageIds */
-    private function validatePackageIds(array $packageIds): void
+    private function validatePackageIds(array $packageIds, ?Modem $modem = null): void
     {
         if ($packageIds === []) {
             return;
         }
 
+        $existingPackageIds = $modem?->packages()->pluck('packages.package_id')->all() ?? [];
+
         $activePackageCount = Package::query()
-            ->where('status', true)
             ->whereIn('package_id', $packageIds)
+            ->where(fn (Builder $query): Builder => $query
+                ->where('status', true)
+                ->when($existingPackageIds !== [], fn (Builder $query): Builder => $query->orWhereIn('package_id', $existingPackageIds)))
             ->count();
 
         if ($activePackageCount !== count($packageIds)) {

@@ -72,6 +72,14 @@ class LcpsTable
             ->recordActions([
                 EditAction::make()
                     ->mutateDataUsing(fn (array $data): array => [...$data, 'updated_by' => auth()->id()]),
+                Action::make('archive')
+                    ->label('Archive LCP')
+                    ->icon('heroicon-o-archive-box')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription('The LCP will be moved to the archive and can be restored later.')
+                    ->action(fn (Lcp $record) => $record->delete())
+                    ->successNotificationTitle('LCP moved to archive.'),
                 Action::make('deactivate')
                     ->color('gray')
                     ->requiresConfirmation()

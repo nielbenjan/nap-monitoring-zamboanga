@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Roles\Tables;
 use App\Models\Role;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -42,12 +41,14 @@ class RolesTable
                 TextColumn::make('users_count')
                     ->label('Assigned users')
                     ->sortable(),
-                IconColumn::make('is_active')
-                    ->label('Active')
-                    ->boolean(),
+                TextColumn::make('is_active')
+                    ->label('Status')
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'ACTIVE' : 'INACTIVE')
+                    ->badge()
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
             ])
             ->filters([
-                TernaryFilter::make('is_active')->label('Active status'),
+                TernaryFilter::make('is_active')->label('Status'),
             ])
             ->recordActions([
                 EditAction::make()

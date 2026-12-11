@@ -13,6 +13,7 @@ use App\Models\Subscriber;
 use App\Models\User;
 use App\Observers\AuditableObserver;
 use App\Services\LoginAttemptPolicy;
+use App\Support\WindowsSafeFilesystem;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
@@ -25,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton('files', WindowsSafeFilesystem::class);
     }
 
     /**

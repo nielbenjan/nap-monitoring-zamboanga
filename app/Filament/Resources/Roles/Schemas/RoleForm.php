@@ -14,6 +14,7 @@ class RoleForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 TextInput::make('role_key')
                     ->label('Role key')
@@ -47,7 +48,7 @@ class RoleForm
                         ])
                     ->disabled(fn (?Role $record): bool => $record?->role_key === 'ADMIN')
                     ->helperText('Access changes apply to every user assigned to this role.')
-                    ->columns(2)
+                    ->columns(1)
                     ->columnSpanFull(),
                 Toggle::make('is_active')
                     ->label('Active and available for assignment')

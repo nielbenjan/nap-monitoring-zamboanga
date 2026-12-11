@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Packages\Tables;
 use App\Models\Package;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -25,9 +24,11 @@ class PackagesTable
                     ->label('Reference price')
                     ->money('PHP')
                     ->sortable(),
-                IconColumn::make('status')
-                    ->label('Active')
-                    ->boolean(),
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'ACTIVE' : 'INACTIVE')
+                    ->badge()
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -39,11 +40,19 @@ class PackagesTable
             ])
             ->filters([
                 TernaryFilter::make('status')
-                    ->label('Active status'),
+                    ->label('Status'),
             ])
             ->recordActions([
                 EditAction::make()
                     ->mutateDataUsing(fn (array $data): array => [...$data, 'updated_by' => auth()->id()]),
+                Action::make('archive')
+                    ->label('Archive package')
+                    ->icon('heroicon-o-archive-box')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription('The package will be moved to the archive and can be restored later.')
+                    ->action(fn (Package $record) => $record->delete())
+                    ->successNotificationTitle('Package moved to archive.'),
                 Action::make('deactivate')
                     ->color('gray')
                     ->requiresConfirmation()

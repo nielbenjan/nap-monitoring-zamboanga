@@ -14,6 +14,7 @@ class ListRoles extends ListRecords
     {
         return [
             CreateAction::make()
+                ->createAnother(false)
                 ->modalWidth('2xl')
                 ->stickyModalHeader()
                 ->stickyModalFooter(),

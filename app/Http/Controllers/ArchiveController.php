@@ -9,6 +9,7 @@ use App\Models\Olt;
 use App\Models\Package;
 use App\Models\Subscriber;
 use App\Models\SubscriberModemAssignment;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,19 +27,21 @@ class ArchiveController extends Controller
         'lcps' => ['label' => 'LCPs', 'model' => Lcp::class, 'name' => 'lcp_name'],
         'naps' => ['label' => 'NAPs', 'model' => Nap::class, 'name' => 'nap_name'],
         'modems' => ['label' => 'Modems', 'model' => Modem::class, 'name' => 'serial_number'],
+        'users' => ['label' => 'Staff accounts', 'model' => User::class, 'name' => 'name'],
     ];
 
     public function index(Request $request): View
     {
+        $availableTypes = $this->availableTypes($request->user());
         $validated = $request->validate([
-            'type' => ['nullable', 'in:all,packages,subscribers,olts,lcps,naps,modems'],
+            'type' => ['nullable', 'in:all,'.implode(',', array_keys($availableTypes))],
         ]);
         $type = $validated['type'] ?? 'all';
-        $types = $type === 'all' ? self::ARCHIVE_TYPES : [$type => self::ARCHIVE_TYPES[$type]];
+        $types = $type === 'all' ? $availableTypes : [$type => $availableTypes[$type]];
         $archives = collect();
         $counts = [];
         $formatRecord = static function (Model $record, string $key, array $configuration): array {
-            $name = $record instanceof Subscriber
+            $name = $record instanceof Subscriber || $record instanceof User
                 ? $record->display_name
                 : $record->{$configuration['name']};
 
@@ -51,13 +54,13 @@ class ArchiveController extends Controller
             ];
         };
 
-        foreach (self::ARCHIVE_TYPES as $key => $configuration) {
+        foreach ($availableTypes as $key => $configuration) {
             $model = $configuration['model'];
             $counts[$key] = $model::onlyTrashed()->count();
         }
 
         if ($type !== 'all') {
-            $configuration = self::ARCHIVE_TYPES[$type];
+            $configuration = $availableTypes[$type];
             $model = $configuration['model'];
             $archives = $model::onlyTrashed()
                 ->latest('deleted_at')
@@ -82,15 +85,16 @@ class ArchiveController extends Controller
             'archiveTotal' => $type === 'all' ? $archives->count() : $archives->total(),
             'counts' => $counts,
             'selectedType' => $type,
-            'types' => self::ARCHIVE_TYPES,
+            'types' => $availableTypes,
         ]);
     }
 
     public function restore(Request $request, string $type, string $record): RedirectResponse
     {
-        abort_unless(array_key_exists($type, self::ARCHIVE_TYPES), 404);
+        $availableTypes = $this->availableTypes($request->user());
+        abort_unless(array_key_exists($type, $availableTypes), 404);
 
-        $model = self::ARCHIVE_TYPES[$type]['model'];
+        $model = $availableTypes[$type]['model'];
 
         if ($type === 'subscribers') {
             DB::transaction(function () use ($record): void {
@@ -156,7 +160,31 @@ class ArchiveController extends Controller
             $model::onlyTrashed()->whereKey($record)->firstOrFail()->restore();
         }
 
-        return redirect()->route('archive.index', ['type' => $request->query('filter', $type)])
-            ->with('success', self::ARCHIVE_TYPES[$type]['label'].' record restored.');
+        $filter = $request->query('filter');
+        $redirectType = is_string($filter) && array_key_exists($filter, $availableTypes) ? $filter : $type;
+
+        return redirect()->route('archive.index', ['type' => $redirectType])
+            ->with('success', $availableTypes[$type]['label'].' record restored.');
+    }
+
+    /** @return array<string, array{label: string, model: class-string, name: string}> */
+    private function availableTypes(User $user): array
+    {
+        abort_unless($user->role === 'ADMIN' || $user->isStaff(), 403);
+
+        if ($user->role === 'ADMIN') {
+            return self::ARCHIVE_TYPES;
+        }
+
+        return collect(self::ARCHIVE_TYPES)
+            ->filter(fn (array $configuration, string $type): bool => match ($type) {
+                'olts' => $user->hasPermission('olts'),
+                'lcps' => $user->hasPermission('lcps'),
+                'naps' => $user->hasPermission('naps'),
+                'modems' => collect(['lcps', 'naps', 'subscribers'])->contains(fn (string $permission): bool => $user->hasPermission($permission)),
+                'subscribers' => $user->hasPermission('subscribers'),
+                default => false,
+            })
+            ->all();
     }
 }

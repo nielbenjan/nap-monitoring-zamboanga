@@ -18,6 +18,7 @@ class NapForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 Select::make('lcp_id')
                     ->label('LCP')

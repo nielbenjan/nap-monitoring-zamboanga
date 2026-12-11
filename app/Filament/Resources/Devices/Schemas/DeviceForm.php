@@ -12,6 +12,7 @@ class DeviceForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 TextInput::make('device_code')
                     ->label('Device Code')

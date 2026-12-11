@@ -14,8 +14,9 @@ class ListLcps extends ListRecords
     {
         return [
             CreateAction::make()
+                ->createAnother(false)
                 ->mutateDataUsing(fn (array $data): array => [...$data, 'user_id' => auth()->id()])
-                ->modalWidth('3xl')
+                ->modalWidth('2xl')
                 ->stickyModalHeader()
                 ->stickyModalFooter(),
         ];

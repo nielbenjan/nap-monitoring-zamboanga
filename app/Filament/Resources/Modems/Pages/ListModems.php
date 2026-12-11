@@ -15,8 +15,9 @@ class ListModems extends ListRecords
     {
         return [
             CreateAction::make()
+                ->createAnother(false)
                 ->using(fn (array $data) => app(ModemInventoryWriter::class)->create($data))
-                ->modalWidth('3xl')
+                ->modalWidth('2xl')
                 ->stickyModalHeader()
                 ->stickyModalFooter(),
         ];
