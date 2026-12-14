@@ -107,6 +107,11 @@ class Subscriber extends Model
         return $this->hasMany(SubscriberPackageAssignment::class, 'subscriber_id', 'subscriber_id');
     }
 
+    public function packageChangeRequests(): HasMany
+    {
+        return $this->hasMany(SubscriberPackageChangeRequest::class, 'subscriber_id', 'subscriber_id');
+    }
+
     public function portalAccount(): HasOne
     {
         return $this->hasOne(User::class, 'subscriber_id', 'subscriber_id');

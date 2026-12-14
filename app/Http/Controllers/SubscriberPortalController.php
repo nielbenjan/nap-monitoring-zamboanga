@@ -6,11 +6,14 @@ use App\Models\Package;
 use App\Models\Role;
 use App\Models\SecuritySetting;
 use App\Models\Subscriber;
+use App\Models\SubscriberPackageChangeRequest;
 use App\Models\User;
 use App\Services\LoginAttemptPolicy;
 use App\Services\NumericCaptcha;
 use App\Services\PasswordPolicy;
 use App\Services\TurnstileVerifier;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -127,7 +130,7 @@ class SubscriberPortalController extends Controller
             return redirect()->route('two-factor.challenge');
         }
 
-        return redirect()->intended(route('subscriber.dashboard'));
+        return redirect($user->dashboardRoute());
     }
 
     private function loginRateLimitKey(Request $request, string $email): string
@@ -221,6 +224,8 @@ class SubscriberPortalController extends Controller
         return view('subscriber.packages', [
             'subscriber' => $subscriber,
             'assignedPackageIds' => $assignedPackageIds,
+            'pendingPackageRequest' => $subscriber->packageChangeRequests()->with('package')->where('status', 'pending')->latest()->first(),
+            'latestPackageRequest' => $subscriber->packageChangeRequests()->with('package')->latest()->first(),
             'packages' => Package::query()->where('status', true)->orderBy('price')->orderBy('name')->get(),
         ]);
     }
@@ -232,12 +237,57 @@ class SubscriberPortalController extends Controller
         ]);
 
         $subscriber = $request->user()->subscriber()->firstOrFail();
-        DB::transaction(function () use ($subscriber, $data): void {
-            $subscriber->update(['package_id' => $data['package_id']]);
-            $subscriber->packageAssignments()->firstOrCreate(['package_id' => $data['package_id']]);
+        $packageRequest = DB::transaction(function () use ($subscriber, $data): ?SubscriberPackageChangeRequest {
+            $lockedSubscriber = Subscriber::query()->lockForUpdate()->findOrFail($subscriber->getKey());
+
+            if ($lockedSubscriber->packageChangeRequests()->where('status', 'pending')->exists()) {
+                return null;
+            }
+
+            if ($lockedSubscriber->packageAssignments()->where('package_id', $data['package_id'])->exists()
+                || (string) $lockedSubscriber->package_id === (string) $data['package_id']) {
+                return null;
+            }
+
+            return $lockedSubscriber->packageChangeRequests()->create([
+                'package_id' => $data['package_id'],
+                'status' => 'pending',
+            ]);
         });
 
-        return back()->with('success', 'Your package selection has been updated.');
+        if (! $packageRequest) {
+            return back()->with('info', 'You already have a pending package request, or this package is already assigned to your account.');
+        }
+
+        $packageRequest->load('package');
+        $recipients = User::query()
+            ->where('is_active', true)
+            ->where('is_locked', false)
+            ->whereHas('roleDefinition', function ($roleQuery): void {
+                $roleQuery->where('is_active', true)->where(function ($permissionsQuery): void {
+                    $permissionsQuery->where('role_key', 'ADMIN')->orWhereJsonContains('permissions', 'subscribers');
+                });
+            })
+            ->get();
+
+        foreach ($recipients as $recipient) {
+            $panelId = $recipient->role === 'ADMIN' ? 'admin' : 'staff';
+
+            Notification::make()
+                ->title('Subscriber package approval requested')
+                ->body("{$subscriber->display_name} requested the {$packageRequest->package->name} package.")
+                ->icon('heroicon-o-cube')
+                ->warning()
+                ->actions([
+                    Action::make('review')
+                        ->label('Review request')
+                        ->url(route("filament.{$panelId}.pages.subscriber-package-approvals"))
+                        ->markAsRead(),
+                ])
+                ->sendToDatabase($recipient, isEventDispatched: true);
+        }
+
+        return back()->with('success', 'Your package request was sent. It will be assigned after an administrator or authorized staff member approves it.');
     }
 
     public function profile(Request $request): View

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\AuditLog;
 use App\Models\ReportRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -78,41 +77,10 @@ class ReportData
             'metrics' => $metrics,
             'dailyRows' => $dailyRows,
             'reportRuns' => ReportRun::query()->with('user')->latest()->limit(12)->get(),
-            'activities' => $this->recentActivity(),
             'chartData' => [
                 'labels' => array_column($dailyRows, 'label'),
                 'subscribers' => array_column($dailyRows, 'subscribers'),
             ],
         ];
-    }
-
-    /** @return array<int, array{date: string, description: string, user: string}> */
-    private function recentActivity(): array
-    {
-        return AuditLog::query()
-            ->with('user:id,name')
-            ->latest()
-            ->limit(30)
-            ->get()
-            ->map(function (AuditLog $log): array {
-                $type = class_basename($log->auditable_type);
-                $type = $type === 'ReportRun' ? 'Report' : preg_replace('/(?<!^)[A-Z]/', ' $0', $type);
-                $verb = match ($log->action) {
-                    'created' => 'added',
-                    'updated' => 'updated',
-                    'archived' => 'archived',
-                    'deleted' => 'deleted',
-                    'restored' => 'restored',
-                    'generated' => 'generated',
-                    default => $log->action,
-                };
-
-                return [
-                    'date' => $log->created_at?->format('M j, Y H:i') ?? '',
-                    'description' => trim($type.' '.$verb.($log->subject_label ? ': '.$log->subject_label : '')),
-                    'user' => $log->user?->display_name ?? 'System',
-                ];
-            })
-            ->all();
     }
 }

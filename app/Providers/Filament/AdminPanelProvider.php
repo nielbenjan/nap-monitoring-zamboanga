@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Pages\StaffLogin;
 use App\Filament\Pages\AccountSettings;
+use App\Filament\Pages\AuditLogs;
 use App\Filament\Pages\MyProfile;
 use App\Filament\Widgets\DashboardOverviewWidget;
 use App\Http\Middleware\ApplySessionLifetime;
@@ -80,6 +81,10 @@ class AdminPanelProvider extends PanelProvider
                     ->label('Settings')
                     ->icon('heroicon-o-cog-6-tooth')
                     ->url(fn (): string => AccountSettings::getUrl(panel: 'admin').'#admin-security-settings'),
+                Action::make('auditLogs')
+                    ->label('Audit logs')
+                    ->icon('heroicon-o-clipboard-document-list')
+                    ->url(fn (): string => AuditLogs::getUrl(panel: 'admin')),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([

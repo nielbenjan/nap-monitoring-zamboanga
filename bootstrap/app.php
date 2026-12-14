@@ -38,7 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $portal = $request->string('portal')->toString();
             if (! in_array($portal, ['admin', 'staff', 'subscriber'], true)) {
                 $portal = match (true) {
-                    $request->routeIs('subscriber.*') || $request->is('subscriber/*') => 'subscriber',
+                    $request->routeIs('subscriber.*') || $request->is('subscriber/*', 'subscribers', 'subscribers/*') => 'subscriber',
                     $request->routeIs('filament.admin.*') || $request->is('admin/*') => 'admin',
                     $request->routeIs('filament.staff.*') || $request->is('staff/*') => 'staff',
                     default => '',

@@ -13,9 +13,9 @@
             </nav>
 
             <div class="nap-home__actions">
-                <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('subscriber.login') }}">Subscriber Sign In</a>
-                <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('filament.admin.auth.login') }}">Admin Sign In</a>
-                <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('filament.staff.auth.login') }}">Staff Sign In</a>
+                <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('portal.subscriber.login') }}">Subscriber Sign In</a>
+                <a class="fi-btn fi-size-md fi-color-gray fi-outlined" href="{{ route('portal.admin.login') }}">Admin Sign In</a>
+                <a class="fi-btn fi-size-md fi-color-primary" href="{{ route('portal.staff.login') }}">Staff Sign In</a>
             </div>
 
             <div class="nap-home__theme" role="group" aria-label="Color theme">

@@ -15,6 +15,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SubscriberController;
+use App\Http\Controllers\SubscriberPackageChangeRequestController;
 use App\Http\Controllers\SubscriberPortalController;
 use App\Http\Controllers\SubscriberSupportController;
 use App\Http\Controllers\TwoFactorAuthenticationController;
@@ -30,6 +31,10 @@ Route::get('/password/forgot', [PasswordResetController::class, 'request'])->nam
 Route::post('/password/forgot', [PasswordResetController::class, 'email'])->middleware('throttle:3,1')->name('password.email');
 Route::get('/password/reset/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
 Route::post('/password/reset', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
+
+Route::get('/admin-login', fn () => redirect()->route('filament.admin.auth.login'))->name('portal.admin.login');
+Route::get('/staff-login', fn () => redirect()->route('filament.staff.auth.login'))->name('portal.staff.login');
+Route::get('/subscriber-login', fn () => redirect()->route('subscriber.login'))->name('portal.subscriber.login');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/subscriber/login', [SubscriberPortalController::class, 'login'])->name('subscriber.login');
@@ -50,6 +55,12 @@ Route::get('/session/expired', [SessionController::class, 'expired'])->middlewar
 Route::post('/subscriber/contact-support', [SubscriberSupportController::class, 'store'])->middleware('throttle:3,1')->name('subscriber.support.store');
 
 Route::middleware('auth')->group(function (): void {
+    Route::post('/subscriber-package-requests/{subscriberPackageChangeRequest}/approve', [SubscriberPackageChangeRequestController::class, 'approve'])
+        ->middleware(EnsureRolePermission::class.':subscribers')
+        ->name('subscriber-package-requests.approve');
+    Route::post('/subscriber-package-requests/{subscriberPackageChangeRequest}/reject', [SubscriberPackageChangeRequestController::class, 'reject'])
+        ->middleware(EnsureRolePermission::class.':subscribers')
+        ->name('subscriber-package-requests.reject');
     Route::post('/session/activity', [SessionController::class, 'activity'])->name('session.activity');
     Route::get('/two-factor', [TwoFactorAuthenticationController::class, 'show'])->name('two-factor.show');
     Route::post('/two-factor/setup', [TwoFactorAuthenticationController::class, 'startSetup'])->middleware('throttle:3,1')->name('two-factor.setup');
