@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\AuditLog;
+use App\Models\Modem;
 use Illuminate\Database\Eloquent\Model;
 
 class AuditableObserver
@@ -14,7 +15,26 @@ class AuditableObserver
 
     public function updated(Model $model): void
     {
-        $this->record($model, 'updated', array_keys($model->getChanges()));
+        $changes = $model->getChanges();
+        $metadata = [];
+        $action = 'updated';
+
+        if ($model instanceof Modem) {
+            if (array_key_exists('status', $changes)) {
+                $action = 'status_changed';
+                $previous = $model->getPrevious();
+                $metadata['status'] = [
+                    'from' => $previous['status'] ?? null,
+                    'to' => $changes['status'],
+                ];
+            }
+
+            if (array_key_exists('current_location', $changes)) {
+                $metadata['location'] = $changes['current_location'];
+            }
+        }
+
+        $this->record($model, $action, array_keys($changes), $metadata);
     }
 
     public function deleted(Model $model): void
@@ -29,7 +49,7 @@ class AuditableObserver
     }
 
     /** @param array<int, string> $changedFields */
-    private function record(Model $model, string $action, array $changedFields = []): void
+    private function record(Model $model, string $action, array $changedFields = [], array $metadata = []): void
     {
         $sensitive = ['password', 'remember_token', 'api_token', 'secret', 'community', 'private_key'];
         $changedFields = array_values(array_filter(
@@ -45,7 +65,9 @@ class AuditableObserver
             'auditable_type' => $model::class,
             'auditable_id' => (string) $model->getKey(),
             'subject_label' => $this->subjectLabel($model),
-            'metadata' => $changedFields === [] ? null : ['changed_fields' => $changedFields],
+            'metadata' => ($changedFields === [] && $metadata === [])
+                ? null
+                : [...$metadata, 'changed_fields' => $changedFields],
         ]);
     }
 

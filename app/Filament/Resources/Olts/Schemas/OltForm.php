@@ -55,12 +55,6 @@ class OltForm
                             }
                         },
                     ]),
-                TextInput::make('frame_number')
-                    ->label('Frame')
-                    ->default(0)
-                    ->readOnly()
-                    ->dehydrated(false)
-                    ->helperText('Huawei OLT chassis use Frame 0.'),
                 TextInput::make('olt_ip')
                     ->label('IP Address')
                     ->ip()
@@ -88,6 +82,12 @@ class OltForm
                 Hidden::make('longitude')
                     ->rules(['nullable', 'numeric', 'between:-180,180'])
                     ->default(null),
+                TextInput::make('frame_number')
+                    ->label('Frame')
+                    ->default(0)
+                    ->readOnly()
+                    ->dehydrated(false)
+                    ->helperText('Huawei OLT chassis use Frame 0.'),
                 TextInput::make('slots_per_frame')
                     ->label('Slots per frame')
                     ->required()
