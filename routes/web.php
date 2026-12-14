@@ -16,6 +16,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\SubscriberPortalController;
+use App\Http\Controllers\SubscriberSupportController;
 use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UserProfileController;
@@ -46,6 +47,7 @@ Route::redirect('/landing', '/')->name('landing');
 Route::get('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'challenge'])->name('two-factor.challenge');
 Route::post('/two-factor-challenge', [TwoFactorAuthenticationController::class, 'verifyChallenge'])->middleware('throttle:3,1')->name('two-factor.challenge.verify');
 Route::get('/session/expired', [SessionController::class, 'expired'])->middleware('throttle:30,1')->name('session.expired');
+Route::post('/subscriber/contact-support', [SubscriberSupportController::class, 'store'])->middleware('throttle:3,1')->name('subscriber.support.store');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/session/activity', [SessionController::class, 'activity'])->name('session.activity');

@@ -99,6 +99,17 @@ class SubscriberPortalController extends Controller
         RateLimiter::clear($rateLimitKey);
         $request->session()->regenerate();
         $user = $request->user();
+
+        if ($user->role === 'SUBSCRIBER' && $user->subscriber()->where('status', 'SUSPENDED')->exists()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('subscriber.login')->withErrors([
+                'email' => 'Your subscriber account has been suspended. Contact your service administrator for assistance.',
+            ]);
+        }
+
         if (! $user->is_active || $user->role !== 'SUBSCRIBER' || ! $user->subscriber_id || ! $user->roleDefinition?->is_active) {
             Auth::logout();
             $request->session()->invalidate();

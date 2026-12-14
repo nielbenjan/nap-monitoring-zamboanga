@@ -6,6 +6,24 @@
         let themeTransitionTimeout;
         let wasDarkMode = root.classList.contains('dark');
 
+        document.addEventListener('click', (event) => {
+            if (!(event.target instanceof Element)) return;
+
+            const detailsAction = event.target.closest('.fi-no-notification-actions button, .fi-no-notification-actions a');
+
+            if (detailsAction?.textContent.trim() !== 'View details') return;
+
+            const notification = detailsAction.closest('.fi-no-notification');
+            const title = notification?.querySelector('.fi-no-notification-title')?.textContent.trim();
+            const body = notification?.querySelector('.fi-no-notification-body')?.textContent.trim();
+
+            if (!body) return;
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.alert([title, body].filter(Boolean).join('\n\n'));
+        }, true);
+
         const startThemeTransition = () => {
             root.classList.add('fi-theme-transition');
             window.clearTimeout(themeTransitionTimeout);

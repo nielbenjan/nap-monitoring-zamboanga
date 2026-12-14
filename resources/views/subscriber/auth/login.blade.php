@@ -43,6 +43,9 @@
                     @if (session('status') || request()->query('session') === 'expired')
                         <p role="status" class="nap-staff-login__notice">{{ session('status', 'Your session timed out. Please sign in again to continue.') }}</p>
                     @endif
+                    @if (session('support_status'))
+                        <p role="status" class="nap-staff-login__notice">{{ session('support_status') }}</p>
+                    @endif
                     @if ($errors->any())
                         <p role="alert" class="nap-staff-login__error" @if (str_starts_with($errors->first(), 'Too many login attempts. Try again in ')) data-login-lock-message @endif>{{ $errors->first() }}</p>
                     @endif
@@ -76,6 +79,33 @@
                     <button class="nap-staff-login__submit" type="submit">Sign in</button>
                     <p class="nap-staff-login__notice">New here? <a href="{{ route('subscriber.register') }}">Create a subscriber account</a></p>
                 </form>
+                <details class="subscriber-support">
+                    <summary>Contact administrator or support staff</summary>
+                    <p>If your account is suspended or you need help with your service, send a message to the team. This does not change your account status.</p>
+                    <form method="POST" action="{{ route('subscriber.support.store') }}">
+                        @csrf
+                        <div class="nap-staff-login__field">
+                            <label for="support-name">Your name</label>
+                            <input id="support-name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" maxlength="255" required>
+                        </div>
+                        <div class="nap-staff-login__field">
+                            <label for="support-email">Email address</label>
+                            <input id="support-email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" maxlength="255" required>
+                        </div>
+                        <div class="nap-staff-login__field">
+                            <label for="support-account-number">Account number <span>(optional)</span></label>
+                            <input id="support-account-number" name="account_no" type="text" value="{{ old('account_no') }}" maxlength="32">
+                        </div>
+                        <div class="nap-staff-login__field">
+                            <label for="support-message">How can we help?</label>
+                            <textarea id="support-message" name="message" rows="4" minlength="10" maxlength="2000" required>{{ old('message') }}</textarea>
+                        </div>
+                        <x-turnstile action="subscriber_support" />
+                        @error('turnstile')<span class="nap-staff-login__field-error">{{ $message }}</span>@enderror
+                        @error('support')<span class="nap-staff-login__field-error">{{ $message }}</span>@enderror
+                        <button class="nap-staff-login__submit" type="submit">Send message</button>
+                    </form>
+                </details>
             </section>
         </main>
 
@@ -98,5 +128,18 @@
             });
         });
     </script>
+    <style>
+        .subscriber-support { margin-top: 1.25rem; border-top: 1px solid #dbe3ee; padding-top: 1rem; }
+        .subscriber-support summary { color: #2563eb; cursor: pointer; font-weight: 600; }
+        .subscriber-support p { color: #64748b; font-size: .875rem; line-height: 1.5; }
+        .subscriber-support form { display: grid; gap: .75rem; }
+        .subscriber-support textarea { width: 100%; resize: vertical; border: 1px solid #cbd5e1; border-radius: .5rem; padding: .75rem; font: inherit; }
+        .subscriber-support label span { color: #64748b; font-weight: 400; }
+        @media (prefers-color-scheme: dark) {
+            .subscriber-support { border-color: #334155; }
+            .subscriber-support textarea { background: #111827; border-color: #475569; color: #f8fafc; }
+            .subscriber-support p, .subscriber-support label span { color: #94a3b8; }
+        }
+    </style>
 </body>
 </html>
