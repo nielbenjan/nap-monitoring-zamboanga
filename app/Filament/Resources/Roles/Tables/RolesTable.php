@@ -18,16 +18,21 @@ class RolesTable
             ->columns([
                 TextColumn::make('name')
                     ->label('Role')
+                    ->width('20%')
+                    ->wrap()
                     ->description(fn (Role $record): string => $record->role_key)
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('is_system')
                     ->label('Type')
+                    ->width('12%')
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Built-in' : 'Custom')
                     ->badge()
                     ->color(fn (bool $state): string => $state ? 'gray' : 'info'),
                 TextColumn::make('permissions')
                     ->label('Page access')
+                    ->width('34%')
+                    ->wrap()
                     ->state(function (Role $record): string {
                         $permissions = $record->permissions;
                         if (is_string($permissions)) {
@@ -40,9 +45,11 @@ class RolesTable
                     }),
                 TextColumn::make('users_count')
                     ->label('Assigned users')
+                    ->width('14%')
                     ->sortable(),
                 TextColumn::make('is_active')
                     ->label('Status')
+                    ->width('12%')
                     ->formatStateUsing(fn (bool $state): string => $state ? 'ACTIVE' : 'INACTIVE')
                     ->badge()
                     ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
@@ -52,8 +59,12 @@ class RolesTable
             ])
             ->recordActions([
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit role')
                     ->visible(fn (Role $record): bool => $record->role_key !== 'ADMIN'),
                 DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Delete role')
                     ->requiresConfirmation()
                     ->visible(fn (Role $record): bool => ! $record->is_system && $record->users_count === 0),
             ])

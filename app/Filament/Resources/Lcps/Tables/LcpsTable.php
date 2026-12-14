@@ -17,12 +17,15 @@ class LcpsTable
             ->columns([
                 TextColumn::make('lcp_name')
                     ->label('LCP name')
+                    ->width('20%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('olt.olt_name')
                     ->label('OLT')
+                    ->width('18%')
+                    ->wrap()
                     ->placeholder('Not assigned')
-                    ->searchable()
-                    ->hiddenFrom('2xl'),
+                    ->searchable(),
                 TextColumn::make('frame')
                     ->label('Frame')
                     ->numeric()
@@ -39,13 +42,16 @@ class LcpsTable
                     ->sortable()
                     ->hiddenFrom('lg'),
                 TextColumn::make('address')
-                    ->searchable()
-                    ->hiddenFrom('2xl'),
+                    ->width('26%')
+                    ->wrap()
+                    ->searchable(),
                 TextColumn::make('max_naps')
                     ->label('Maximum NAPs')
+                    ->width('16%')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('status')
+                    ->width('12%')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'ACTIVE' => 'success',
@@ -71,21 +77,33 @@ class LcpsTable
             ])
             ->recordActions([
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit LCP')
                     ->mutateDataUsing(fn (array $data): array => [...$data, 'updated_by' => auth()->id()]),
                 Action::make('archive')
                     ->label('Archive LCP')
                     ->icon('heroicon-o-archive-box')
+                    ->iconButton()
+                    ->tooltip('Archive LCP')
                     ->color('gray')
                     ->requiresConfirmation()
                     ->modalDescription('The LCP will be moved to the archive and can be restored later.')
                     ->action(fn (Lcp $record) => $record->delete())
                     ->successNotificationTitle('LCP moved to archive.'),
                 Action::make('deactivate')
+                    ->label('Deactivate')
+                    ->icon('heroicon-o-no-symbol')
+                    ->iconButton()
+                    ->tooltip('Deactivate LCP')
                     ->color('gray')
                     ->requiresConfirmation()
                     ->action(fn (Lcp $record) => $record->update(['status' => 'INACTIVE', 'updated_by' => auth()->id()]))
                     ->visible(fn (Lcp $record): bool => $record->status === 'ACTIVE'),
                 Action::make('activate')
+                    ->label('Activate')
+                    ->icon('heroicon-o-check-circle')
+                    ->iconButton()
+                    ->tooltip('Activate LCP')
                     ->color('success')
                     ->action(fn (Lcp $record) => $record->update(['status' => 'ACTIVE', 'updated_by' => auth()->id()]))
                     ->visible(fn (Lcp $record): bool => $record->status === 'INACTIVE'),

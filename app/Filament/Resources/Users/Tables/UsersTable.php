@@ -34,21 +34,30 @@ class UsersTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->width('16%')
+                    ->wrap()
                     ->formatStateUsing(fn (User $record): string => $record->display_name)
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('email')
+                    ->width('24%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('department.name')
                     ->label('Department')
+                    ->width('18%')
+                    ->wrap()
                     ->placeholder('-'),
                 TextColumn::make('roleDefinition.name')
                     ->label('Role')
+                    ->width('23%')
+                    ->wrap()
                     ->description(fn (User $record): string => $record->role)
                     ->badge()
                     ->sortable(),
                 TextColumn::make('is_active')
                     ->label('Status')
+                    ->width('11%')
                     ->formatStateUsing(fn (bool $state): string => $state ? 'ACTIVE' : 'INACTIVE')
                     ->badge()
                     ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
@@ -67,6 +76,8 @@ class UsersTable
                 Action::make('editAccount')
                     ->label('Edit account')
                     ->icon(Heroicon::PencilSquare)
+                    ->iconButton()
+                    ->tooltip('Edit account')
                     ->modalHeading(fn (User $record): string => 'Edit account for '.$record->display_name)
                     ->modalWidth('2xl')
                     ->fillForm(fn (User $record): array => [
@@ -267,6 +278,8 @@ class UsersTable
                 Action::make('archive')
                     ->label('Archive account')
                     ->icon('heroicon-o-archive-box')
+                    ->iconButton()
+                    ->tooltip('Archive account')
                     ->color('gray')
                     ->requiresConfirmation()
                     ->modalHeading(fn (User $record): string => 'Archive '.$record->display_name.'?')

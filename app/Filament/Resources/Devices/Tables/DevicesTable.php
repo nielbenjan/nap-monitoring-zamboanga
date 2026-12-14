@@ -17,27 +17,39 @@ class DevicesTable
             ->columns([
                 TextColumn::make('device_code')
                     ->label('Device code')
+                    ->width('13%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('manufacturer')
+                    ->width('12%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('device_model')
                     ->label('Model')
+                    ->width('18%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('default_total_frames')
                     ->label('Frames')
+                    ->width('8%')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('default_slots_per_frame')
                     ->label('Slots / Frame')
+                    ->width('10%')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('default_ports_per_slot')
                     ->label('Ports / Slot')
+                    ->width('10%')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('slot_numbering')
-                    ->label('Slot Numbering'),
+                    ->label('Slot Numbering')
+                    ->width('12%')
+                    ->wrap(),
                 TextColumn::make('status')
+                    ->width('9%')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'ACTIVE' => 'success',
@@ -62,13 +74,23 @@ class DevicesTable
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit device'),
                 Action::make('deactivate')
+                    ->label('Deactivate')
+                    ->icon('heroicon-o-no-symbol')
+                    ->iconButton()
+                    ->tooltip('Deactivate device')
                     ->color('gray')
                     ->requiresConfirmation()
                     ->action(fn (Device $record) => $record->update(['status' => 'INACTIVE']))
                     ->visible(fn (Device $record): bool => $record->status === 'ACTIVE'),
                 Action::make('activate')
+                    ->label('Activate')
+                    ->icon('heroicon-o-check-circle')
+                    ->iconButton()
+                    ->tooltip('Activate device')
                     ->color('success')
                     ->action(fn (Device $record) => $record->update(['status' => 'ACTIVE']))
                     ->visible(fn (Device $record): bool => $record->status === 'INACTIVE'),

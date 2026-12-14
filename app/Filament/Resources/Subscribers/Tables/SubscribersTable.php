@@ -19,24 +19,31 @@ class SubscribersTable
             ->columns([
                 TextColumn::make('account_no')
                     ->label('Account number')
+                    ->width('8%')
                     ->searchable(),
                 TextColumn::make('subscriber_name')
                     ->label('Subscriber')
+                    ->width('12%')
                     ->formatStateUsing(fn (Subscriber $record): string => $record->display_name)
                     ->searchable(),
                 TextColumn::make('subscriber_phone')
                     ->label('Phone')
+                    ->width('12%')
                     ->searchable(),
                 TextColumn::make('nap.nap_name')
                     ->label('NAP')
+                    ->width('8%')
                     ->placeholder('Not assigned')
                     ->searchable(),
                 TextColumn::make('nap_port')
                     ->label('NAP port (0-based)')
+                    ->width('11%')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('service_assignments')
                     ->label('Modems and packages')
+                    ->width('22%')
+                    ->wrap()
                     ->state(function (Subscriber $record): array {
                         $assignments = $record->packageAssignments
                             ->map(fn ($assignment): string => ($assignment->modem?->serial_number ?? 'Package only').' → '.($assignment->package?->name ?? 'Unavailable package'))
@@ -59,10 +66,12 @@ class SubscribersTable
                     ->bulleted(),
                 TextColumn::make('activation_date')
                     ->label('Activation date')
+                    ->width('12%')
                     ->date()
                     ->sortable(),
                 TextColumn::make('status')
                     ->label('Status')
+                    ->width('9%')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'ACTIVE' => 'success',

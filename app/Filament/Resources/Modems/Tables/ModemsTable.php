@@ -33,16 +33,25 @@ class ModemsTable
             ->columns([
                 TextColumn::make('serial_number')
                     ->label('Serial number')
+                    ->width('15%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('model')
+                    ->width('12%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('mac_address')
                     ->label('MAC address')
+                    ->width('14%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('ip_address')
                     ->label('IP address')
+                    ->width('11%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('status')
+                    ->width('9%')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'Available' => 'success',
@@ -54,6 +63,8 @@ class ModemsTable
                     }),
                 TextColumn::make('current_location')
                     ->label('Current location')
+                    ->width('29%')
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -123,6 +134,8 @@ class ModemsTable
                 ViewAction::make()
                     ->label('View details')
                     ->icon('heroicon-o-eye')
+                    ->iconButton()
+                    ->tooltip('View modem details')
                     ->modalHeading(fn (Modem $record): string => 'Modem details - '.$record->serial_number)
                     ->modalWidth('5xl')
                     ->mutateRecordDataUsing(function (array $data, Modem $record): array {
@@ -194,6 +207,8 @@ class ModemsTable
                             ]),
                     ]),
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit modem')
                     ->visible(fn (Modem $record): bool => ! $record->trashed())
                     ->mutateRecordDataUsing(fn (array $data, Modem $record): array => [
                         ...$data,
@@ -203,6 +218,8 @@ class ModemsTable
                 Action::make('updateStatus')
                     ->label('Update status')
                     ->icon('heroicon-o-arrow-path')
+                    ->iconButton()
+                    ->tooltip('Update modem status')
                     ->color('warning')
                     ->visible(fn (Modem $record): bool => ! $record->trashed())
                     ->modalHeading('Update modem status')
@@ -277,6 +294,8 @@ class ModemsTable
                 Action::make('archive')
                     ->label('Archive modem')
                     ->icon('heroicon-o-archive-box')
+                    ->iconButton()
+                    ->tooltip('Archive modem')
                     ->color('gray')
                     ->visible(fn (Modem $record): bool => ! $record->trashed())
                     ->requiresConfirmation()
