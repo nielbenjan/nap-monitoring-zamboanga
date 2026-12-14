@@ -47,10 +47,10 @@ class SubscriberSupportController extends Controller
 
         $accountReference = filled($data['account_no'] ?? null) ? $data['account_no'] : 'Not provided';
         $details = "Name: {$data['name']}\nEmail: {$data['email']}\nAccount number: {$accountReference}\n\nMessage:\n{$data['message']}";
-        $alertDetails = 'window.alert('.json_encode(
+        $alertHandler = 'event.preventDefault(); event.stopPropagation(); window.alert('.json_encode(
             $details,
             JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR,
-        ).')';
+        ).'); return false;';
 
         foreach ($recipients as $recipient) {
             $subscribersRoute = $recipient->role === 'ADMIN'
@@ -66,8 +66,10 @@ class SubscriberSupportController extends Controller
                     Action::make('viewDetails')
                         ->label('View details')
                         ->button()
-                        ->url(route($subscribersRoute))
-                        ->alpineClickHandler($alertDetails.'; markAsRead()')
+                        ->extraAttributes([
+                            'type' => 'button',
+                            'onclick' => $alertHandler,
+                        ])
                         ->markAsRead(),
                     Action::make('openSubscribers')
                         ->label('Open subscriber management')
