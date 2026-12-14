@@ -143,7 +143,6 @@
         <span class="nav-label">Administration</span>
         <nav class="nav" aria-label="Administration navigation">
             <a class="{{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/></svg><span>Reports &amp; activity</span></a>
-            <a class="{{ request()->routeIs('filament.admin.pages.password-reset-approvals') ? 'active' : '' }}" href="{{ route('filament.admin.pages.password-reset-approvals') }}"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 3 3-8 8m-3-3 3 3m5-8 3 3"/></svg><span>Password reset approvals</span></a>
             <a class="{{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Roles</span></a>
             <a class="{{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-11a3 3 0 1 1 0 6m1 3a4 4 0 0 1 2 4v1"/></svg><span>Users</span></a>
             <a class="{{ request()->routeIs('archive.*') ? 'active' : '' }}" href="{{ route('archive.index') }}"><svg viewBox="0 0 24 24"><path d="M3 5h18v4H3zM5 9v11h14V9m-9 4h4"/></svg><span>Archived</span></a>

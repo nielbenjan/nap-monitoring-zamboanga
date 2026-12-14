@@ -28,6 +28,12 @@ class StaffLogin extends Login
 
     public function mount(): void
     {
+        if (! Filament::auth()->check()) {
+            redirect()->route('landing');
+
+            return;
+        }
+
         parent::mount();
         $this->captchaPrompt = app(NumericCaptcha::class)->issue(request());
     }

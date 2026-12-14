@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Subscribers\Tables;
 use App\Http\Controllers\SubscriberController;
 use App\Models\Subscriber;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -100,30 +102,35 @@ class SubscribersTable
                     ]),
             ])
             ->recordActions([
-                EditAction::make()
-                    ->iconButton()
-                    ->tooltip('Edit subscriber')
-                    ->modalWidth('2xl')
-                    ->using(function (array $data, Subscriber $record): void {
-                        DB::transaction(function () use ($data, $record): void {
-                            $subscriber = Subscriber::query()->lockForUpdate()->findOrFail($record->getKey());
-                            app(SubscriberController::class)->synchronizeAssignments($data, $subscriber);
-                            $data['subscriber_name'] = Subscriber::formatStructuredName($data);
-                            $subscriber->update($data);
-                        });
-                    }),
-                Action::make('archive')
-                    ->label('Archive subscriber')
-                    ->icon('heroicon-o-archive-box')
-                    ->iconButton()
-                    ->color('gray')
-                    ->tooltip('Archive subscriber')
-                    ->modalHeading(fn (Subscriber $record): string => "Archive {$record->display_name}?")
-                    ->modalDescription('This will release the assigned modem and free the subscriber port. The subscriber can be restored from the archive later.')
-                    ->requiresConfirmation()
-                    ->action(fn (Subscriber $record) => app(SubscriberController::class)->archiveRecord($record))
-                    ->successNotificationTitle('Subscriber moved to archive.'),
+                ActionGroup::make([
+                    ViewAction::make()->icon('heroicon-o-eye'),
+                    EditAction::make()
+                        ->label('Edit subscriber')
+                        ->icon('heroicon-o-pencil-square')
+                        ->modalWidth('2xl')
+                        ->using(function (array $data, Subscriber $record): void {
+                            DB::transaction(function () use ($data, $record): void {
+                                $subscriber = Subscriber::query()->lockForUpdate()->findOrFail($record->getKey());
+                                app(SubscriberController::class)->synchronizeAssignments($data, $subscriber);
+                                $data['subscriber_name'] = Subscriber::formatStructuredName($data);
+                                $subscriber->update($data);
+                            });
+                        }),
+                    Action::make('archive')
+                        ->label('Archive subscriber')
+                        ->icon('heroicon-o-archive-box')
+                        ->color('gray')
+                        ->modalHeading(fn (Subscriber $record): string => "Archive {$record->display_name}?")
+                        ->modalDescription('This will release the assigned modem and free the subscriber port. The subscriber can be restored from the archive later.')
+                        ->requiresConfirmation()
+                        ->action(fn (Subscriber $record) => app(SubscriberController::class)->archiveRecord($record))
+                        ->successNotificationTitle('Subscriber moved to archive.'),
+                ])
+                    ->label('Actions')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->iconButton(),
             ])
+            ->recordActionsColumnLabel('Actions')
             ->stackedOnMobile();
     }
 }

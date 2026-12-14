@@ -1,4 +1,3 @@
-<x-filament-panels::page>
     <style>
         .password-reset-approvals { display:grid; gap:1rem; }
         .password-reset-approvals__summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
@@ -33,7 +32,7 @@
     <div class="password-reset-approvals">
         <div class="password-reset-approvals__summary">
             <p>Review password reset requests before sending a reset link.</p>
-            <span class="password-reset-approvals__count">{{ $pendingCount }} pending</span>
+            <span class="password-reset-approvals__count">{{ $pendingPasswordResetCount }} pending</span>
         </div>
 
         @if (session('success'))
@@ -43,15 +42,14 @@
             <div class="password-reset-approvals__alert password-reset-approvals__alert--error" role="alert">{{ $errors->first() }}</div>
         @endif
 
-        <x-filament::section>
-            @if ($requests->isEmpty())
+        @if ($passwordResetRequests->isEmpty())
                 <div class="password-reset-approvals__empty">No password reset requests yet.</div>
             @else
                 <div class="password-reset-approvals__table-wrap">
                     <table>
                         <thead><tr><th>User</th><th>Email</th><th>Requested</th><th>Status</th><th>Reviewed by</th><th>Actions</th></tr></thead>
                         <tbody>
-                            @foreach ($requests as $passwordResetRequest)
+                            @foreach ($passwordResetRequests as $passwordResetRequest)
                                 <tr>
                                     <td>{{ $passwordResetRequest->user?->display_name ?? 'Unmatched email address' }}<span class="password-reset-approvals__muted">{{ $passwordResetRequest->user?->role_label ?? 'Unknown role' }}</span></td>
                                     <td>{{ $passwordResetRequest->email }}</td>
@@ -73,8 +71,6 @@
                         </tbody>
                     </table>
                 </div>
-                {{ $requests->links() }}
+                {{ $passwordResetRequests->links() }}
             @endif
-        </x-filament::section>
     </div>
-</x-filament-panels::page>

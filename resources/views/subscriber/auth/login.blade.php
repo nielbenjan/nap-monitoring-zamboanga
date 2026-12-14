@@ -19,8 +19,6 @@
                 <span class="nap-staff-login__divider" aria-hidden="true"></span>
                 <span class="nap-staff-login__brand-name">NAP Monitoring System</span>
             </a>
-            <div class="nap-staff-login__header-meta"><span></span> Subscriber Access</div>
-            <x-history-back-link :fallback="route('landing')" class="nap-staff-login__home-link">Back to previous page <span aria-hidden="true">←</span></x-history-back-link>
         </header>
 
         <main class="nap-staff-login__main">

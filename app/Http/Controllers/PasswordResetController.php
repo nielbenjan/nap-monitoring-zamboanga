@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\AccountSettings;
 use App\Models\PasswordResetRequest as PasswordResetApproval;
 use App\Models\User;
 use App\Services\PasswordPolicy;
@@ -23,13 +24,15 @@ class PasswordResetController extends Controller
 {
     public function request(Request $request, PasswordPolicy $passwordPolicy): View
     {
-        $portal = $request->query('portal') === 'staff' ? 'staff' : 'subscriber';
+        $portal = in_array($request->query('portal'), ['staff', 'subscriber', 'unified'], true)
+            ? $request->query('portal')
+            : 'subscriber';
 
         return view('auth.password.request', [
             'portal' => $portal,
-            'signInUrl' => $portal === 'subscriber'
-                ? route('subscriber.login')
-                : route('filament.staff.auth.login'),
+            'signInUrl' => $portal === 'unified'
+                ? route('landing')
+                : ($portal === 'subscriber' ? route('subscriber.login') : route('filament.staff.auth.login')),
             'signUpUrl' => $portal === 'subscriber' ? route('subscriber.register') : null,
             'passwordPolicyDescription' => $passwordPolicy->description(),
         ]);
@@ -43,12 +46,40 @@ class PasswordResetController extends Controller
 
         $credentials = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'portal' => ['nullable', 'in:subscriber,staff'],
+            'portal' => ['nullable', 'in:subscriber,staff,unified'],
         ]);
 
         $user = $accountResolver->findUser($credentials['email']);
         $email = $user?->email ?? mb_strtolower($credentials['email']);
         $portal = $credentials['portal'] ?? 'subscriber';
+
+        if ($portal === 'unified') {
+            if ($user?->role === 'SUBSCRIBER') {
+                try {
+                    Password::sendResetLink(['email' => $user->email]);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            } elseif ($user && ($user->role === 'ADMIN' || $user->isStaff())) {
+                $pendingRequest = PasswordResetApproval::query()
+                    ->where('status', 'pending')
+                    ->whereRaw('LOWER(email) = ?', [$email])
+                    ->first();
+
+                if (! $pendingRequest) {
+                    PasswordResetApproval::query()->create([
+                        'user_id' => $user->getKey(),
+                        'email' => $email,
+                    ]);
+
+                    $this->notifyAdministrators($email, $user);
+                }
+            }
+
+            return redirect()
+                ->route('password.request', ['portal' => 'unified'])
+                ->with('status', 'If the email belongs to an account, password reset instructions will be sent or reviewed.');
+        }
 
         if ($portal === 'subscriber') {
             if ($user?->role === 'SUBSCRIBER') {
@@ -99,24 +130,17 @@ class PasswordResetController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string', $passwordPolicy->rules(), 'confirmed'],
         ]);
-        $role = null;
-
-        $status = Password::reset($credentials, function (User $user, string $password) use (&$role): void {
+        $status = Password::reset($credentials, function (User $user, string $password): void {
             $user->forceFill([
                 'password' => $password,
                 'remember_token' => Str::random(60),
             ])->save();
 
-            $role = $user->role;
             event(new PasswordReset($user));
         });
 
         if ($status === Password::PASSWORD_RESET) {
-            $route = $role === 'SUBSCRIBER'
-                ? 'subscriber.login'
-                : ($role === 'ADMIN' ? 'filament.admin.auth.login' : 'filament.staff.auth.login');
-
-            return redirect()->route($route)->with('status', 'Your password has been reset. You can now sign in.');
+            return redirect()->route('landing')->with('status', 'Your password has been reset. You can now sign in.');
         }
 
         return back()
@@ -126,7 +150,7 @@ class PasswordResetController extends Controller
 
     private function notifyAdministrators(string $email, ?User $user): void
     {
-        $approvalUrl = route('filament.admin.pages.password-reset-approvals');
+        $approvalUrl = AccountSettings::getUrl(panel: 'admin').'#password-reset-approvals';
         $administrators = User::query()
             ->where('role', 'ADMIN')
             ->where('is_active', true)

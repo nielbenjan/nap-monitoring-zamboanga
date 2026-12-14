@@ -24,15 +24,9 @@ use Illuminate\View\View;
 
 class SubscriberPortalController extends Controller
 {
-    public function login(Request $request, NumericCaptcha $captcha): View|RedirectResponse
+    public function login(): RedirectResponse
     {
-        if (Auth::check()) {
-            return Auth::user()->role === 'SUBSCRIBER'
-                ? redirect()->route('subscriber.dashboard')
-                : redirect()->route('landing');
-        }
-
-        return view('subscriber.auth.login', ['captchaPrompt' => $captcha->issue($request)]);
+        return redirect()->route('landing');
     }
 
     public function register(PasswordPolicy $passwordPolicy): View|RedirectResponse

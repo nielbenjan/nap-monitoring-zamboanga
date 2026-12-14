@@ -41,7 +41,7 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/subscriber/login', [SubscriberPortalController::class, 'authenticate'])->name('subscriber.login.store');
     Route::get('/subscriber/register', [SubscriberPortalController::class, 'register'])->name('subscriber.register');
     Route::post('/subscriber/register', [SubscriberPortalController::class, 'store'])->middleware('throttle:3,1')->name('subscriber.register.store');
-    Route::get('/login', fn () => redirect()->route('filament.staff.auth.login'))->name('login');
+    Route::get('/login', fn () => redirect()->route('landing'))->name('login');
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
     Route::get('/setup', [FirstAdminController::class, 'create'])->name('setup');
     Route::post('/setup', [FirstAdminController::class, 'store'])->middleware('throttle:3,1')->name('setup.store');
@@ -96,6 +96,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware(EnsureAdministrator::class)->group(function (): void {
         Route::put('/admin/security-settings', [AdminSecuritySettingsController::class, 'update'])->name('admin.security.update');
+        Route::patch('/admin/security-settings/login-captcha', [AdminSecuritySettingsController::class, 'updateLoginCaptcha'])->name('admin.security.login-captcha.update');
         Route::patch('/admin/security-accounts/{user}', [AdminSecuritySettingsController::class, 'updateAccount'])->name('admin.security.accounts.update');
         Route::put('/admin/security-roles/{role}', [AdminSecuritySettingsController::class, 'updateRole'])->name('admin.security.roles.update');
         Route::get('/dashboard', fn () => redirect()->route('filament.admin.pages.dashboard'))->name('dashboard');

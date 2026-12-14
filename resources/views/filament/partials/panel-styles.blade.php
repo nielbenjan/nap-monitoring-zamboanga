@@ -190,6 +190,128 @@
 
     .fi-page { position: relative; }
 
+    body.modem-create-page-body .fi-main {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: calc(100dvh - 4rem) !important;
+        padding: 0 !important;
+    }
+
+    body.modem-create-page-body .fi-page {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+        min-height: calc(100dvh - 4rem);
+        padding: .5rem 1.25rem 1rem;
+    }
+
+    body.modem-create-page-body .fi-page > .fi-page-header-main-ctn {
+        flex: 1;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        min-height: 0;
+    }
+
+    body.modem-create-page-body .fi-page-header-main-ctn {
+        align-items: stretch;
+        gap: 0;
+        padding: 0 0 1rem !important;
+        text-align: left;
+    }
+
+    body.modem-create-page-body .fi-page-main {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+    }
+
+    body.modem-create-page-body .fi-page-content {
+        display: flex;
+        flex: 1;
+        width: 100%;
+        max-width: 100%;
+        min-height: 0;
+        flex-direction: column;
+        gap: 0;
+    }
+
+    body.modem-create-page-body .fi-page-content > * {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    body.modem-create-page-body .fi-sc-form {
+        flex: 1;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0;
+        padding: clamp(1.25rem, 2vw, 2rem);
+        border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+        border-radius: .75rem;
+        background: color-mix(in srgb, currentColor 2%, transparent);
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-fo-field-label-content {
+        font-size: .75rem !important;
+        line-height: 1.25rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-fo-field-helper-text {
+        font-size: .625rem !important;
+        line-height: 1rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-fo-field {
+        row-gap: .25rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-input,
+    body.modem-create-page-body .fi-sc-form .fi-select-input {
+        font-size: .75rem !important;
+        line-height: 1.25rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-input-wrp,
+    body.modem-create-page-body .fi-sc-form .fi-select-input-ctn div[x-ref="select"] {
+        min-height: 1.75rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-input {
+        padding: .25rem .5rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-select-input {
+        min-height: 1.75rem;
+        padding: .25rem 2rem .25rem .5rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-select-input-btn,
+    body.modem-create-page-body .fi-sc-form .fi-select-input-value-ctn {
+        min-height: 1.75rem;
+        padding-block: .25rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-fo-textarea textarea {
+        height: 3rem;
+        min-height: 3rem;
+        padding: .35rem .5rem;
+        line-height: 1.25rem;
+    }
+
+    body.modem-create-page-body .fi-sc-form .fi-btn {
+        padding: .3rem .65rem;
+        font-size: .75rem !important;
+    }
+
+    @media (max-width: 640px) {
+        body.modem-create-page-body .fi-page { padding: .5rem .75rem .75rem; }
+        body.modem-create-page-body .fi-page-header-main-ctn { padding-bottom: .5rem !important; }
+        body.modem-create-page-body .fi-sc-form { padding: 1rem; }
+    }
+
     .nap-enter-pending { opacity: 0 !important; }
 
     .nap-enter-item {

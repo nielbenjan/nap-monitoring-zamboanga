@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Modems;
 
 use App\Filament\Resources\Concerns\AuthorizesNetworkPermission;
+use App\Filament\Resources\Modems\Pages\CreateModem;
 use App\Filament\Resources\Modems\Pages\EditModem;
+use App\Filament\Resources\Modems\Pages\ListArchivedModems;
 use App\Filament\Resources\Modems\Pages\ListModems;
 use App\Filament\Resources\Modems\Schemas\ModemForm;
 use App\Filament\Resources\Modems\Tables\ModemsTable;
@@ -56,6 +58,8 @@ class ModemResource extends Resource
     public static function getPages(): array
     {
         return [
+            'create' => CreateModem::route('/create'),
+            'archive' => ListArchivedModems::route('/archive'),
             'index' => ListModems::route('/'),
             'edit' => EditModem::route('/{record}/edit'),
         ];

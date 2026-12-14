@@ -4,7 +4,9 @@ namespace App\Filament\Resources\Devices\Tables;
 
 use App\Models\Device;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -74,6 +76,7 @@ class DevicesTable
                     ]),
             ])
             ->recordActions([
+<<<<<<< Updated upstream
                 EditAction::make()
                     ->iconButton()
                     ->tooltip('Edit device'),
@@ -94,7 +97,30 @@ class DevicesTable
                     ->color('success')
                     ->action(fn (Device $record) => $record->update(['status' => 'ACTIVE']))
                     ->visible(fn (Device $record): bool => $record->status === 'INACTIVE'),
+=======
+                ActionGroup::make([
+                    ViewAction::make()->icon('heroicon-o-eye'),
+                    EditAction::make()->icon('heroicon-o-pencil-square'),
+                    Action::make('deactivate')
+                        ->label('Deactivate')
+                        ->icon('heroicon-o-no-symbol')
+                        ->color('gray')
+                        ->requiresConfirmation()
+                        ->action(fn (Device $record) => $record->update(['status' => 'INACTIVE']))
+                        ->visible(fn (Device $record): bool => $record->status === 'ACTIVE'),
+                    Action::make('activate')
+                        ->label('Activate')
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->action(fn (Device $record) => $record->update(['status' => 'ACTIVE']))
+                        ->visible(fn (Device $record): bool => $record->status === 'INACTIVE'),
+                ])
+                    ->label('Actions')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->iconButton(),
+>>>>>>> Stashed changes
             ])
+            ->recordActionsColumnLabel('Actions')
             ->stackedOnMobile();
     }
 }

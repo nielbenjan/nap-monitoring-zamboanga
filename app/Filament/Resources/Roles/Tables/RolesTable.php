@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Roles\Tables;
 
 use App\Models\Role;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -58,6 +60,7 @@ class RolesTable
                 TernaryFilter::make('is_active')->label('Status'),
             ])
             ->recordActions([
+<<<<<<< Updated upstream
                 EditAction::make()
                     ->iconButton()
                     ->tooltip('Edit role')
@@ -67,7 +70,23 @@ class RolesTable
                     ->tooltip('Delete role')
                     ->requiresConfirmation()
                     ->visible(fn (Role $record): bool => ! $record->is_system && $record->users_count === 0),
+=======
+                ActionGroup::make([
+                    ViewAction::make()->icon('heroicon-o-eye'),
+                    EditAction::make()
+                        ->icon('heroicon-o-pencil-square')
+                        ->visible(fn (Role $record): bool => $record->role_key !== 'ADMIN'),
+                    DeleteAction::make()
+                        ->icon('heroicon-o-trash')
+                        ->requiresConfirmation()
+                        ->visible(fn (Role $record): bool => ! $record->is_system && $record->users_count === 0),
+                ])
+                    ->label('Actions')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->iconButton(),
+>>>>>>> Stashed changes
             ])
+            ->recordActionsColumnLabel('Actions')
             ->stackedOnMobile();
     }
 }

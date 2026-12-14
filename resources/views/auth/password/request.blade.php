@@ -14,7 +14,9 @@
         <div class="mark">NM</div>
         <div class="brand">{{ config('app.name', 'NAP Monitoring') }}<small>Secure account recovery</small></div>
         <h1>Forgot your password?</h1>
-        @if ($portal === 'subscriber')
+        @if ($portal === 'unified')
+            <p class="intro">Enter the email address on your account. Subscriber reset links are emailed, while staff account requests are reviewed by an administrator.</p>
+        @elseif ($portal === 'subscriber')
             <p class="intro">Enter the email address on your subscriber account. If it matches your account, we will email you a secure reset link that expires after 60 minutes.</p>
         @else
             <p class="intro">Enter the email address on your account. An administrator will review the request. If approved, you will receive a secure reset link that expires after 60 minutes.</p>

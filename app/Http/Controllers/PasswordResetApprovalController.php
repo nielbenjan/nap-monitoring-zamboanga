@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\AccountSettings;
 use App\Models\PasswordResetRequest;
 use App\Services\PasswordResetAccountResolver;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,7 @@ class PasswordResetApprovalController extends Controller
 {
     public function index(): RedirectResponse
     {
-        return redirect()->route('filament.admin.pages.password-reset-approvals');
+        return redirect()->to(AccountSettings::getUrl(panel: 'admin').'#password-reset-approvals');
     }
 
     public function approve(Request $request, PasswordResetRequest $passwordResetRequest, PasswordResetAccountResolver $accountResolver): RedirectResponse
@@ -22,7 +23,7 @@ class PasswordResetApprovalController extends Controller
         $user = $accountResolver->findUser($passwordResetRequest->email);
 
         if (! $user) {
-            return back()->withErrors([
+            return $this->redirectToApprovals()->withErrors([
                 'approval' => 'No login account is linked to this email. Link or create the user account before approving this request.',
             ]);
         }
@@ -30,7 +31,7 @@ class PasswordResetApprovalController extends Controller
         $status = Password::sendResetLink(['email' => $user->email]);
 
         if ($status !== Password::RESET_LINK_SENT) {
-            return back()->withErrors(['approval' => __($status)]);
+            return $this->redirectToApprovals()->withErrors(['approval' => __($status)]);
         }
 
         $passwordResetRequest->update([
@@ -41,7 +42,7 @@ class PasswordResetApprovalController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return back()->with('success', "Approved. A secure password reset link was emailed to {$passwordResetRequest->email}.");
+        return $this->redirectToApprovals()->with('success', "Approved. A secure password reset link was emailed to {$passwordResetRequest->email}.");
     }
 
     public function reject(Request $request, PasswordResetRequest $passwordResetRequest): RedirectResponse
@@ -54,6 +55,11 @@ class PasswordResetApprovalController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return back()->with('success', 'The password reset request was rejected.');
+        return $this->redirectToApprovals()->with('success', 'The password reset request was rejected.');
+    }
+
+    private function redirectToApprovals(): RedirectResponse
+    {
+        return redirect()->to(AccountSettings::getUrl(panel: 'admin').'#password-reset-approvals');
     }
 }

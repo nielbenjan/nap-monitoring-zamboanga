@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subscribers\Pages;
 
+use App\Filament\Resources\Concerns\ArchiveHeaderAction;
 use App\Filament\Resources\Subscribers\SubscriberResource;
 use App\Http\Controllers\SubscriberController;
 use App\Models\Subscriber;
@@ -17,6 +18,7 @@ class ListSubscribers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ArchiveHeaderAction::make('subscribers'),
             CreateAction::make()
                 ->modalHeading('Register New Subscriber')
                 ->createAnother(false)

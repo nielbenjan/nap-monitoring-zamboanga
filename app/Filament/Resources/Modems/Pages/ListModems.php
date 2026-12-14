@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Modems\Pages;
 
-use App\Filament\Resources\Modems\ModemInventoryWriter;
+use App\Filament\Resources\Concerns\ArchiveHeaderAction;
 use App\Filament\Resources\Modems\ModemResource;
 use App\Filament\Widgets\ModemInventoryOverview;
-use Filament\Actions\CreateAction;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
 
 class ListModems extends ListRecords
@@ -25,15 +25,11 @@ class ListModems extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()
+            ArchiveHeaderAction::make('modems'),
+            Action::make('addModem')
                 ->label('Add Modem')
-                ->modalHeading('Add Modem')
-                ->modalSubmitActionLabel('Add')
-                ->createAnother(false)
-                ->using(fn (array $data) => app(ModemInventoryWriter::class)->create($data))
-                ->modalWidth('2xl')
-                ->stickyModalHeader()
-                ->stickyModalFooter(),
+                ->icon('heroicon-o-plus')
+                ->url(ModemResource::getUrl('create')),
         ];
     }
 }

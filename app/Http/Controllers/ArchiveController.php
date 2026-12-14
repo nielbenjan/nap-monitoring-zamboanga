@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\ArchiveRecords;
 use App\Models\Lcp;
 use App\Models\Modem;
 use App\Models\Nap;
@@ -10,12 +11,12 @@ use App\Models\Package;
 use App\Models\Subscriber;
 use App\Models\SubscriberModemAssignment;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 class ArchiveController extends Controller
 {
@@ -30,13 +31,26 @@ class ArchiveController extends Controller
         'users' => ['label' => 'Staff accounts', 'model' => User::class, 'name' => 'name'],
     ];
 
-    public function index(Request $request): View
+    public function index(Request $request): RedirectResponse
+    {
+        $panel = $request->user()->role === 'ADMIN' ? 'admin' : 'staff';
+
+        return redirect()->to(ArchiveRecords::getUrl(
+            parameters: $request->query(),
+            panel: $panel,
+        ));
+    }
+
+    /** @return array<string, mixed> */
+    public function getArchiveData(Request $request): array
     {
         $availableTypes = $this->availableTypes($request->user());
         $validated = $request->validate([
             'type' => ['nullable', 'in:all,'.implode(',', array_keys($availableTypes))],
+            'q' => ['nullable', 'string', 'max:100'],
         ]);
         $type = $validated['type'] ?? 'all';
+        $search = trim($validated['q'] ?? '');
         $types = $type === 'all' ? $availableTypes : [$type => $availableTypes[$type]];
         $archives = collect();
         $counts = [];
@@ -62,7 +76,7 @@ class ArchiveController extends Controller
         if ($type !== 'all') {
             $configuration = $availableTypes[$type];
             $model = $configuration['model'];
-            $archives = $model::onlyTrashed()
+            $archives = $this->applyArchiveFilters($model::onlyTrashed(), $configuration, $search)
                 ->latest('deleted_at')
                 ->paginate(50)
                 ->withQueryString()
@@ -70,7 +84,7 @@ class ArchiveController extends Controller
         } else {
             foreach ($types as $key => $configuration) {
                 $model = $configuration['model'];
-                $model::onlyTrashed()
+                $this->applyArchiveFilters($model::onlyTrashed(), $configuration, $search)
                     ->latest('deleted_at')
                     ->limit(15)
                     ->get()
@@ -80,19 +94,24 @@ class ArchiveController extends Controller
             $archives = $archives->sortByDesc('deleted_at')->values();
         }
 
-        return view('archives', [
+        return [
             'archives' => $archives,
             'archiveTotal' => $type === 'all' ? $archives->count() : $archives->total(),
             'counts' => $counts,
             'selectedType' => $type,
             'types' => $availableTypes,
-        ]);
+            'search' => $search,
+        ];
     }
 
     public function restore(Request $request, string $type, string $record): RedirectResponse
     {
         $availableTypes = $this->availableTypes($request->user());
         abort_unless(array_key_exists($type, $availableTypes), 404);
+        $validated = $request->validate([
+            'filter' => ['nullable', 'in:all,'.implode(',', array_keys($availableTypes))],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
 
         $model = $availableTypes[$type]['model'];
 
@@ -160,11 +179,30 @@ class ArchiveController extends Controller
             $model::onlyTrashed()->whereKey($record)->firstOrFail()->restore();
         }
 
-        $filter = $request->query('filter');
+        $filter = $validated['filter'] ?? null;
         $redirectType = is_string($filter) && array_key_exists($filter, $availableTypes) ? $filter : $type;
+        $redirectParameters = ['type' => $redirectType];
 
-        return redirect()->route('archive.index', ['type' => $redirectType])
+        if (($validated['q'] ?? '') !== '') {
+            $redirectParameters['q'] = $validated['q'];
+        }
+
+        $panel = $request->user()->role === 'ADMIN' ? 'admin' : 'staff';
+
+        return redirect()->to(ArchiveRecords::getUrl(
+            parameters: $redirectParameters,
+            panel: $panel,
+        ))
             ->with('success', $availableTypes[$type]['label'].' record restored.');
+    }
+
+    /** @param array{label: string, model: class-string, name: string} $configuration */
+    private function applyArchiveFilters(Builder $query, array $configuration, string $search): Builder
+    {
+        return $query
+            ->when($search !== '', fn (Builder $query): Builder => $query->where(fn (Builder $query): Builder => $query
+                ->where($configuration['name'], 'like', '%'.$search.'%')
+                ->orWhereKey($search)));
     }
 
     /** @return array<string, array{label: string, model: class-string, name: string}> */

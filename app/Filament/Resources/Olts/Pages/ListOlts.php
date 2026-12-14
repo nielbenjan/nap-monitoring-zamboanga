@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Olts\Pages;
 
+use App\Filament\Resources\Concerns\ArchiveHeaderAction;
 use App\Filament\Resources\Olts\OltResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -17,6 +18,7 @@ class ListOlts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ArchiveHeaderAction::make('olts'),
             CreateAction::make()
                 ->label('Add OLT')
                 ->createAnother(false)

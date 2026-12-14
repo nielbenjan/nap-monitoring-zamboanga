@@ -16,21 +16,12 @@ class SessionController extends Controller
 {
     public function expired(Request $request, ApplicationRouteUrl $routeUrl): RedirectResponse
     {
-        $role = $request->user()?->role ?? match ($request->string('portal')->toString()) {
-            'admin' => 'ADMIN',
-            'subscriber' => 'SUBSCRIBER',
-            default => 'STAFF',
-        };
-
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->to($routeUrl->to($request, match ($role) {
-            'ADMIN' => 'filament.admin.auth.login',
-            'SUBSCRIBER' => 'subscriber.login',
-            default => 'filament.staff.auth.login',
-        }, ['session' => 'expired']))->with('status', 'Your session timed out. Please sign in again to continue.');
+        return redirect()->to($routeUrl->to($request, 'landing', ['session' => 'expired']))
+            ->with('status', 'Your session timed out. Please sign in again to continue.');
     }
 
     public function activity(Request $request): Response
@@ -51,7 +42,7 @@ class SessionController extends Controller
             return back()->withErrors(['captcha_answer' => 'Solve the numeric check before signing in.'])->onlyInput('email');
         }
 
-        if (! $turnstile->verify($request->input('cf-turnstile-response'), 'staff_login', $request->ip())) {
+        if (! $turnstile->verify($request->input('cf-turnstile-response'), 'portal_login', $request->ip())) {
             return back()->withErrors(['turnstile' => 'Please complete the security check.'])->onlyInput('email');
         }
 
@@ -81,12 +72,16 @@ class SessionController extends Controller
         $request->session()->regenerate();
         $user = $request->user();
 
-        if (! $user->is_active || in_array($user->role, ['ADMIN', 'SUBSCRIBER'], true) || ! $user->roleDefinition?->is_active) {
+        $hasPortalAccess = $user->role === 'ADMIN'
+            || ($user->role === 'SUBSCRIBER' && filled($user->subscriber_id))
+            || $user->isStaff();
+
+        if (! $user->is_active || ! $user->roleDefinition?->is_active || ! $hasPortalAccess) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return back()->withErrors(['email' => 'This account cannot access staff sign-in. Use the correct portal for your account.'])->onlyInput('email');
+            return back()->withErrors(['email' => 'This account cannot access an active workspace.'])->onlyInput('email');
         }
 
         if ($user->hasTwoFactorEnabled()) {
@@ -103,16 +98,11 @@ class SessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        $role = $request->user()?->role;
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route(match ($role) {
-            'ADMIN' => 'filament.admin.auth.login',
-            'SUBSCRIBER' => 'subscriber.login',
-            default => 'filament.staff.auth.login',
-        });
+        return redirect()->route('landing');
     }
 
     private function homeFor(?User $user): RedirectResponse

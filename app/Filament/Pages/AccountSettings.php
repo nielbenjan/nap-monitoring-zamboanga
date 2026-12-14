@@ -2,10 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\PasswordResetRequest;
 use App\Models\Role;
 use App\Models\SecuritySetting;
 use App\Models\User;
 use App\Services\PasswordPolicy;
+use App\Services\PasswordResetAccountResolver;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -28,6 +30,21 @@ class AccountSettings extends Page
 
     protected function getViewData(): array
     {
+        $isAdministrator = Filament::auth()->user()?->role === 'ADMIN';
+        $passwordResetRequests = $isAdministrator
+            ? PasswordResetRequest::query()->with(['user', 'reviewer'])->latest()->paginate(20, ['*'], 'passwordResetApprovalsPage')->fragment('password-reset-approvals')
+            : null;
+
+        if ($passwordResetRequests !== null) {
+            $accountResolver = app(PasswordResetAccountResolver::class);
+
+            foreach ($passwordResetRequests as $passwordResetRequest) {
+                if (! $passwordResetRequest->user) {
+                    $passwordResetRequest->setRelation('user', $accountResolver->findUser($passwordResetRequest->email));
+                }
+            }
+        }
+
         return [
             'securitySettings' => SecuritySetting::current(),
             'securityUsers' => User::query()
@@ -38,6 +55,10 @@ class AccountSettings extends Page
                 ->paginate(25, ['*'], 'securityUsersPage'),
             'securityRoles' => Role::query()->where('role_key', '<>', 'ADMIN')->orderBy('name')->get(),
             'passwordPolicyDescription' => app(PasswordPolicy::class)->description(),
+            'passwordResetRequests' => $passwordResetRequests,
+            'pendingPasswordResetCount' => $isAdministrator
+                ? PasswordResetRequest::query()->where('status', 'pending')->count()
+                : 0,
         ];
     }
 

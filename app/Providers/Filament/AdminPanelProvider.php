@@ -81,10 +81,18 @@ class AdminPanelProvider extends PanelProvider
                     ->label('Settings')
                     ->icon('heroicon-o-cog-6-tooth')
                     ->url(fn (): string => AccountSettings::getUrl(panel: 'admin').'#admin-security-settings'),
+<<<<<<< Updated upstream
                 Action::make('auditLogs')
                     ->label('Audit logs')
                     ->icon('heroicon-o-clipboard-document-list')
                     ->url(fn (): string => AuditLogs::getUrl(panel: 'admin')),
+=======
+                Action::make('logout')
+                    ->label('Sign out')
+                    ->icon('heroicon-o-arrow-left-on-rectangle')
+                    ->url(fn (): string => route('logout'))
+                    ->postToUrl(),
+>>>>>>> Stashed changes
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([

@@ -28,9 +28,11 @@
                     <a href="#appearance-settings" x-on:click="activeSection = 'appearance-settings'" x-bind:class="activeSection === 'appearance-settings' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-swatch" class="size-4 shrink-0" />Appearance</a>
                     <a href="#account-security" x-on:click="activeSection = 'account-security'" x-bind:class="activeSection === 'account-security' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-lock-closed" class="size-4 shrink-0" />Account security</a>
                     @if ($user->role === 'ADMIN')
+                        <a href="#login-captcha" x-on:click="activeSection = 'login-captcha'" x-bind:class="activeSection === 'login-captcha' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-shield-check" class="size-4 shrink-0" />Login CAPTCHA</a>
                         <a href="#admin-security-settings" x-on:click="activeSection = 'admin-security-settings'" x-bind:class="activeSection === 'admin-security-settings' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-shield-check" class="size-4 shrink-0" />Security policies</a>
                         <a href="#account-control" x-on:click="activeSection = 'account-control'" x-bind:class="activeSection === 'account-control' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-users" class="size-4 shrink-0" />Account control</a>
                         <a href="#role-access" x-on:click="activeSection = 'role-access'" x-bind:class="activeSection === 'role-access' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-key" class="size-4 shrink-0" />Role access</a>
+                        <a href="#password-reset-approvals" x-on:click="activeSection = 'password-reset-approvals'" x-bind:class="activeSection === 'password-reset-approvals' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition"><x-filament::icon icon="heroicon-o-key" class="size-4 shrink-0" />Password reset approvals @if ($pendingPasswordResetCount > 0)<span class="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ $pendingPasswordResetCount }}</span>@endif</a>
                     @endif
                 </nav>
             </aside>
@@ -88,13 +90,24 @@
         </div>
 
         @if ($user->role === 'ADMIN')
+            <div x-cloak x-show="activeSection === 'login-captcha'" x-transition.opacity>
+            <x-filament::section id="login-captcha" class="min-w-0 scroll-mt-24" heading="Login CAPTCHA" description="Require a numeric CAPTCHA on shared, staff, admin, and subscriber sign-in pages.">
+                <form method="POST" action="{{ route('admin.security.login-captcha.update') }}" class="grid min-w-0 gap-5">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="numeric_captcha_enabled" value="0">
+                    <label class="flex min-w-0 items-start gap-3 rounded-xl border border-gray-200 p-4 text-sm dark:border-gray-700"><input type="checkbox" name="numeric_captcha_enabled" value="1" @checked($securitySettings->numeric_captcha_enabled) class="mt-0.5 shrink-0 rounded border-gray-300 text-blue-600"><span class="min-w-0 break-words"><span class="block font-medium text-gray-900 dark:text-white">Enable login CAPTCHA</span><span class="mt-1 block text-gray-500 dark:text-gray-400">When enabled, users must solve a short numeric check before they can sign in.</span></span></label>
+                    <div class="flex justify-end"><x-filament::button type="submit" icon="heroicon-o-shield-check">Save CAPTCHA setting</x-filament::button></div>
+                </form>
+            </x-filament::section>
+            </div>
+
             <div x-cloak x-show="activeSection === 'admin-security-settings'" x-transition.opacity>
             <x-filament::section id="admin-security-settings" class="min-w-0 scroll-mt-24" heading="Security policies" description="Manage global sign-in and password policies, staff and subscriber lockout rules, and role access.">
                 <form method="POST" action="{{ route('admin.security.update') }}" class="grid min-w-0 gap-5">
                     @csrf
                     @method('PUT')
                     <div class="grid min-w-0 gap-4 sm:grid-cols-2">
-                        <label class="flex min-w-0 items-start gap-3 rounded-xl border border-gray-200 p-4 text-sm dark:border-gray-700"><input type="checkbox" name="numeric_captcha_enabled" value="1" @checked($securitySettings->numeric_captcha_enabled) class="mt-0.5 shrink-0 rounded border-gray-300 text-blue-600"><span class="min-w-0 break-words">Enable numeric CAPTCHA on sign-in pages</span></label>
                         <label class="flex min-w-0 items-start gap-3 rounded-xl border border-gray-200 p-4 text-sm dark:border-gray-700"><input type="checkbox" name="two_factor_available" value="1" @checked($securitySettings->two_factor_available) class="mt-0.5 shrink-0 rounded border-gray-300 text-blue-600"><span class="min-w-0 break-words">Allow staff and subscribers to enroll in two-factor authentication</span></label>
                         <label class="grid min-w-0 gap-2 text-sm font-medium">Session timeout (minutes)<input type="number" name="session_timeout_minutes" min="5" max="1440" value="{{ $securitySettings->session_timeout_minutes }}" required class="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-700 dark:bg-gray-900"></label>
                         <label class="grid min-w-0 gap-2 text-sm font-medium">Minimum password length<input type="number" name="password_min_length" min="8" max="128" value="{{ $securitySettings->password_min_length }}" required class="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-700 dark:bg-gray-900"></label>
@@ -107,6 +120,12 @@
                     <div class="flex justify-end"><x-filament::button type="submit" icon="heroicon-o-shield-check">Save security settings</x-filament::button></div>
                 </form>
             </x-filament::section>
+            </div>
+
+            <div x-cloak x-show="activeSection === 'password-reset-approvals'" x-transition.opacity>
+                <x-filament::section id="password-reset-approvals" class="min-w-0 scroll-mt-24" heading="Password reset approvals" description="Review staff and administrator password reset requests before sending a reset link.">
+                    @include('filament.pages.password-reset-approvals')
+                </x-filament::section>
             </div>
 
             <div x-cloak x-show="activeSection === 'account-control'" x-transition.opacity>

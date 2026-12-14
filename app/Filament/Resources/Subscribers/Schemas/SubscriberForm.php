@@ -12,9 +12,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -306,36 +304,6 @@ class SubscriberForm
                             ->prefixIcon(Heroicon::OutlinedMapPin)
                             ->placeholder('e.g., 120.9842')
                             ->default(null),
-                    ]),
-                Section::make('Billing Settings')
-                    ->icon(Heroicon::OutlinedCurrencyDollar)
-                    ->columns(1)
-                    ->schema([
-                        DatePicker::make('subscription_start_date')
-                            ->label('Subscription Start Date')
-                            ->default(now()),
-                        Select::make('billing_frequency')
-                            ->label('Billing Frequency')
-                            ->options([
-                                'monthly' => 'Monthly',
-                                'quarterly' => 'Quarterly',
-                                'semi_annual' => 'Semi-annual',
-                                'annual' => 'Annual',
-                            ])
-                            ->default('monthly')
-                            ->required(),
-                        DatePicker::make('next_billing_date')
-                            ->label('Next Billing Date')
-                            ->helperText('Leave blank to auto-calculate based on start date and frequency.'),
-                        Toggle::make('auto_invoice')
-                            ->label('Auto-generate invoices')
-                            ->helperText('When enabled, invoices will be generated automatically based on the billing cycle.')
-                            ->default(false),
-                        Select::make('payment_terms')
-                            ->label('Payment Terms')
-                            ->options(['prepaid' => 'Prepaid', 'postpaid' => 'Postpaid'])
-                            ->default('prepaid')
-                            ->required(),
                         Select::make('status')
                             ->label('Connection status')
                             ->options([

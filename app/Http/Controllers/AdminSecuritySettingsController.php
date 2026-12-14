@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\AccountSettings;
 use App\Models\Role;
 use App\Models\SecuritySetting;
 use App\Models\User;
@@ -14,7 +15,6 @@ class AdminSecuritySettingsController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'numeric_captcha_enabled' => ['nullable', 'boolean'],
             'session_timeout_minutes' => ['required', 'integer', 'min:5', 'max:1440'],
             'password_min_length' => ['required', 'integer', 'min:8', 'max:128'],
             'password_require_uppercase' => ['nullable', 'boolean'],
@@ -24,13 +24,28 @@ class AdminSecuritySettingsController extends Controller
             'two_factor_available' => ['nullable', 'boolean'],
         ]);
 
-        foreach (['numeric_captcha_enabled', 'password_require_uppercase', 'password_require_lowercase', 'password_require_number', 'password_require_symbol', 'two_factor_available'] as $field) {
+        foreach (['password_require_uppercase', 'password_require_lowercase', 'password_require_number', 'password_require_symbol', 'two_factor_available'] as $field) {
             $data[$field] = $request->boolean($field);
         }
 
         SecuritySetting::current()->update($data);
 
         return back()->with('security_status', 'Security settings updated and applied to all accounts.');
+    }
+
+    public function updateLoginCaptcha(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'numeric_captcha_enabled' => ['required', 'boolean'],
+        ]);
+
+        SecuritySetting::current()->update([
+            'numeric_captcha_enabled' => $request->boolean('numeric_captcha_enabled'),
+        ]);
+
+        return redirect()
+            ->to(AccountSettings::getUrl(panel: 'admin').'#login-captcha')
+            ->with('security_status', 'Login CAPTCHA setting updated.');
     }
 
     public function updateAccount(Request $request, User $user): RedirectResponse

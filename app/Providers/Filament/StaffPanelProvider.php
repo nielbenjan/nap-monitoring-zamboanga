@@ -79,6 +79,11 @@ class StaffPanelProvider extends PanelProvider
                     ->label('Settings')
                     ->icon('heroicon-o-cog-6-tooth')
                     ->url(fn (): string => AccountSettings::getUrl(panel: 'staff').'#account-security'),
+                Action::make('logout')
+                    ->label('Sign out')
+                    ->icon('heroicon-o-arrow-left-on-rectangle')
+                    ->url(fn (): string => route('logout'))
+                    ->postToUrl(),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
