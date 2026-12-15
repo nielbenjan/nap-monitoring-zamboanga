@@ -81,6 +81,54 @@ class OltsTable
                     ]),
             ])
             ->recordActions([
+                Action::make('viewPortLayout')
+                    ->label('View port layout')
+                    ->icon('heroicon-o-table-cells')
+                    ->iconButton()
+                    ->tooltip('View OLT port layout')
+                    ->modalHeading(fn (Olt $record): string => 'Port layout · '.$record->olt_name)
+                    ->modalWidth('7xl')
+                    ->modalContent(function (Olt $record) {
+                        $record->loadMissing('device');
+                        $slotCount = max(0, min(20, (int) $record->slots_per_frame));
+                        $portCount = max(0, min(32, (int) $record->ports_per_slot));
+                        $usedPorts = [];
+                        $outsideCapacityCount = 0;
+
+                        foreach ($record->lcps()->get(['frame', 'slot', 'port', 'lcp_name']) as $lcp) {
+                            $slot = (int) $lcp->slot;
+                            $port = (int) $lcp->port;
+
+                            if ((int) $lcp->frame !== 0 || $slot < 0 || $slot >= $slotCount || $port < 0 || $port >= $portCount) {
+                                $outsideCapacityCount++;
+
+                                continue;
+                            }
+
+                            $usedPorts[$slot.':'.$port] = $lcp->lcp_name;
+                        }
+
+                        $version = match ($record->device?->device_code) {
+                            'OLT-X2' => 'X2',
+                            'OLT-X7' => 'X7',
+                            default => $record->device?->device_model ?? 'Custom configuration',
+                        };
+                        $hardwareLabel = $record->device
+                            ? trim($record->device->manufacturer.' '.$version)
+                            : 'Custom configuration';
+
+                        return view('filament.resources.olts.port-layout', [
+                            'olt' => $record,
+                            'hardwareLabel' => $hardwareLabel,
+                            'slotCount' => $slotCount,
+                            'portCount' => $portCount,
+                            'usedPorts' => $usedPorts,
+                            'usedCount' => count($usedPorts),
+                            'outsideCapacityCount' => $outsideCapacityCount,
+                        ]);
+                    })
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close'),
                 EditAction::make()
                     ->iconButton()
                     ->tooltip('Edit OLT')
